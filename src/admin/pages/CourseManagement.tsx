@@ -709,11 +709,22 @@ export default function CourseManagement() {
   };
 
   const handleTitleChange = (val: string) => {
-    const slug = val
+    let slug = val
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9\s-]/g, '')
-      .replace(/\s+/g, '-');
+      .replace(/\s+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+    if (!slug && form.courseCode) {
+      slug = form.courseCode
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
     setForm(prev => ({ ...prev, title: val, slug: editingId ? prev.slug : slug }));
   };
 
@@ -775,9 +786,33 @@ export default function CourseManagement() {
     setErrorMsg('');
 
     try {
+      let cleanSlug = (form.slug || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+      if (!cleanSlug) {
+        cleanSlug = (form.title || '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+
+      if (!cleanSlug && form.courseCode) {
+        cleanSlug = form.courseCode
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+      }
+
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => {
-        if (k === 'mediums' || k === 'venueLocations' || k === 'relatedJobIds') {
+        if (k === 'slug') {
+          fd.append('slug', cleanSlug);
+        } else if (k === 'mediums' || k === 'venueLocations' || k === 'relatedJobIds') {
           fd.append(k, JSON.stringify(v));
         } else if (k === 'applicationCalled') {
           fd.append(k, String(v));
@@ -1962,7 +1997,17 @@ export default function CourseManagement() {
                         required
                         placeholder="e.g. AGRI-ORG-2026"
                         value={form.courseCode}
-                        onChange={e => setForm({ ...form, courseCode: e.target.value })}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setForm(prev => {
+                            const codeSlug = val.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/^-+|-+$/g, '');
+                            return {
+                              ...prev,
+                              courseCode: val,
+                              slug: (!prev.slug && !editingId) ? codeSlug : prev.slug
+                            };
+                          });
+                        }}
                         className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm font-mono focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
                       />
                     </div>
@@ -1976,7 +2021,7 @@ export default function CourseManagement() {
                         required
                         placeholder="commercial-organic-gardening-2026"
                         value={form.slug}
-                        onChange={e => setForm({ ...form, slug: e.target.value })}
+                        onChange={e => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') })}
                         className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm font-mono text-gray-600 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
                       />
                     </div>

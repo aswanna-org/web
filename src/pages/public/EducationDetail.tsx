@@ -181,31 +181,31 @@ export default function EducationDetail() {
   const isSinhala = i18n.language === 'si';
   const { isAuthenticated, user, openLoginModal } = useAuth();
 
-  // Redirect if slug is a known category slug
+  // Redirect if slug is a known category or section slug (must be exact match, not substring)
   useEffect(() => {
     if (!slug) return;
-    const lower = slug.toLowerCase();
+    const lower = slug.toLowerCase().trim();
     if (lower === 'academic-courses') {
       navigate('/education?type=all', { replace: true });
       return;
     }
-    if (lower.includes('short')) {
+    if (lower === 'short-courses' || lower === 'short-courses-workshops') {
       navigate('/short-courses', { replace: true });
       return;
     }
-    if (lower.includes('research')) {
+    if (lower === 'research-papers' || lower === 'research') {
       navigate('/research-papers', { replace: true });
       return;
     }
-    if (lower.includes('publication') || lower.includes('manual') || lower.includes('handbook')) {
+    if (lower === 'publications-manuals' || lower === 'publications' || lower === 'manuals') {
       navigate('/publications-manuals', { replace: true });
       return;
     }
-    if (lower.includes('learning') || lower.includes('extension') || lower.includes('material')) {
+    if (lower === 'agri-extension-learning-materials' || lower === 'agri-extension-materials' || lower === 'extension-materials') {
       navigate('/agri-extension-materials', { replace: true });
       return;
     }
-    if (lower.includes('institute') || lower.includes('educational')) {
+    if (lower === 'agricultural-educational-institutes' || lower === 'educational-institutes') {
       navigate('/agricultural-educational-institutes', { replace: true });
       return;
     }
@@ -240,8 +240,9 @@ export default function EducationDetail() {
   };
 
   useEffect(() => {
+    if (!slug) return;
     setLoading(true);
-    fetch(`${API_BASE_URL}/courses/${slug}`)
+    fetch(`${API_BASE_URL}/courses/${encodeURIComponent(slug.trim())}`)
       .then(res => {
         if (!res.ok) throw new Error('Course not found');
         return res.json();
