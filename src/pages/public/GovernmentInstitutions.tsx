@@ -275,7 +275,7 @@ export default function GovernmentInstitutions() {
         gradientColor="#0f4d30"
         icon={Landmark}
         badgeBg="bg-[#0f4d30]"
-        waveColor="text-[#fbfdfa]"
+        waveColor="text-white"
       />
 
 

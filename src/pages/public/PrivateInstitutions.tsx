@@ -253,7 +253,7 @@ export default function PrivateInstitutions() {
         gradientColor="#034e7b"
         icon={Building2}
         badgeBg="bg-[#0284c7]"
-        waveColor="text-[#fbfdfa]"
+        waveColor="text-white"
       />
 
       {/* ── Search & Filter Controls (Sleek, Modern, Right-Aligned) ── */}

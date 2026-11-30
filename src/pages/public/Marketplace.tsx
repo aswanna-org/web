@@ -413,7 +413,7 @@ export default function Marketplace() {
         icon={Store}
         image={activeCategory?.imageUrl || "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&q=80"}
         badgeBg="bg-[#2E7D32]"
-        waveColor="text-[#fcfdfa]"
+        waveColor="text-white"
       />
 
       {/* ── VIEW 1: CATEGORIES OVERVIEW (When no category is selected) ── */}

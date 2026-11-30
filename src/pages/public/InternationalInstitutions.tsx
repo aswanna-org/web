@@ -232,7 +232,7 @@ export default function InternationalInstitutions() {
         gradientColor="#0e4f5a"
         icon={Globe2}
         badgeBg="bg-[#0891b2]"
-        waveColor="text-[#fbfdfa]"
+        waveColor="text-white"
       />
 
       {/* ── Search & Filter Controls (Sleek, Modern, Right-Aligned) ── */}

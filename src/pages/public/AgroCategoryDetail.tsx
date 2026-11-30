@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getAgroTheme } from '../../utils/agroTheme';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import { useLocalizedPath } from '../../utils/language';
 
 const CLOUD_PALETTE = [
   { fill: '#e2f5dc' }, // 1. Soft Leaf Green
@@ -74,6 +75,7 @@ function CloudBackground({ index }: { index: number }) {
 export default function AgroCategoryDetail() {
   const { mainSlug, subSlug } = useParams<{ mainSlug: string; subSlug: string }>();
   const { t, i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   
   const [mainCategory, setMainCategory] = useState<any>(null);
   const [category, setCategory] = useState<any>(null);
@@ -135,7 +137,7 @@ export default function AgroCategoryDetail() {
     );
   }
 
-  if (!mainCategory || !category) return <Navigate to="/agro" replace />;
+  if (!mainCategory || !category) return <Navigate to={l('/agro')} replace />;
 
   const items = (category.items || []).sort((a: any, b: any) => a.order - b.order);
   const theme = getAgroTheme(category.slug || subSlug, category.name);
@@ -179,7 +181,7 @@ export default function AgroCategoryDetail() {
             viewBox="0 0 1440 120"
             preserveAspectRatio="none"
           >
-            <path d="M0,32 C240,65 480,80 720,45 C960,10 1200,55 1440,30 L1440,120 Z" />
+            <path d="M0,32 C240,65 480,80 720,45 C960,10 1200,55 1440,30 L1440,120 L0,120 Z" />
           </svg>
 
           {/* Circular Badge Icon with Category Image from Backend */}
@@ -204,7 +206,7 @@ export default function AgroCategoryDetail() {
         <div className="container mx-auto px-4 lg:px-12 relative z-10 flex flex-col justify-center h-full pt-20 sm:pt-20 md:pt-24 pb-8 sm:pb-12 lg:pb-16">
           {/* Breadcrumb */}
           <Link
-            to={`/agro/${mainCategory.slug}`}
+            to={l(`/agro/${mainCategory.slug}`)}
             className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mb-1 sm:mb-2 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {isSinhala ? (mainCategory.sinhalaName || mainCategory.name) : mainCategory.name}
@@ -295,7 +297,7 @@ export default function AgroCategoryDetail() {
               return (
                 <Link 
                   key={product.id}
-                  to={`/agro/${mainCategory.slug}/${category.slug}/${product.slug}`}
+                  to={l(`/agro/${mainCategory.slug}/${category.slug}/${product.slug}`)}
                   style={{ animationDelay: `${Math.min(index * 45, 600)}ms` }}
                   className="animate-card-pop group relative flex flex-col items-center justify-between p-1.5 sm:p-2.5 md:p-3 rounded-xl sm:rounded-2xl bg-white border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.04)] hover:shadow-xl hover:border-emerald-200/80 hover:-translate-y-1 transition-all duration-300"
                 >

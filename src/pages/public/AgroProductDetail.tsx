@@ -6,10 +6,12 @@ import { getAgroTheme } from '../../utils/agroTheme';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { sanitizeHtml } from '../../utils/sanitize';
+import { useLocalizedPath } from '../../utils/language';
 
 export default function AgroProductDetail() {
   const { mainSlug, subSlug, productId } = useParams<{ mainSlug: string; subSlug: string; productId: string }>();
   const { t, i18n } = useTranslation();
+  const { l } = useLocalizedPath();
 
   const [mainCategory, setMainCategory] = useState<any>(null);
   const [category, setCategory] = useState<any>(null);
@@ -88,9 +90,9 @@ export default function AgroProductDetail() {
     );
   }
 
-  if (!mainCategory || !category || !product) return <Navigate to="/agro" replace />;
+  if (!mainCategory || !category || !product) return <Navigate to={l('/agro')} replace />;
   if (product.status === 'UNAVAILABLE') {
-    return <Navigate to={`/agro/${mainCategory.slug}/${category.slug}`} replace />;
+    return <Navigate to={l(`/agro/${mainCategory.slug}/${category.slug}`)} replace />;
   }
 
   let productImages: string[] = [];
@@ -195,7 +197,7 @@ export default function AgroProductDetail() {
         </div>
 
         <div className="relative z-10 container mx-auto px-4 lg:px-12 flex flex-col justify-center h-full pt-20 sm:pt-20 md:pt-24 pb-8 sm:pb-12 lg:pb-16">
-          <Link to={`/agro/${mainCategory.slug}/${category.slug}`} className="inline-flex items-center w-fit gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm transition-colors group mb-1 sm:mb-2">
+          <Link to={l(`/agro/${mainCategory.slug}/${category.slug}`)} className="inline-flex items-center w-fit gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm transition-colors group mb-1 sm:mb-2">
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:-translate-x-1 transition-transform" />
             {isSinhala ? (category.sinhalaName || category.name) : category.name}
           </Link>

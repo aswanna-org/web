@@ -308,7 +308,7 @@ export default function Gallery() {
         gradientColor="#9f1239"
         icon={ImageIcon}
         badgeBg="bg-[#e11d48]"
-        waveColor="text-gray-50"
+        waveColor="text-white"
       />
 
       {/* ── Main Content ── */}
