@@ -157,7 +157,7 @@ export default function JobDetail() {
       navigator.share({
         title: job?.designationSi || job?.designation || 'Aswanna Careers',
         url: jobUrl
-      }).catch(() => {});
+      }).catch(() => { });
     } else {
       navigator.clipboard.writeText(jobUrl);
       setCopiedLink(true);
@@ -226,8 +226,8 @@ export default function JobDetail() {
   const companyOrInstitution = job.companyNameSi || job.companyName
     ? (isSi && job.companyNameSi ? job.companyNameSi : (job.companyName || job.companyNameSi))
     : (job.countrySi || job.country)
-    ? `${isSi && job.countrySi ? job.countrySi : job.country} ${job.agency ? `• ${job.agency}` : ''}`
-    : (isSi && job.institution?.nameSi ? job.institution.nameSi : (job.institution?.name || job.location || 'Sri Lanka'));
+      ? `${isSi && job.countrySi ? job.countrySi : job.country} ${job.agency ? `• ${job.agency}` : ''}`
+      : (isSi && job.institution?.nameSi ? job.institution.nameSi : (job.institution?.name || job.location || 'Sri Lanka'));
 
   const effectiveApplyLink = formatExternalUrl(job.applyLink || job.applicationInfo?.applyLink);
 
@@ -240,7 +240,7 @@ export default function JobDetail() {
 
   return (
     <div className="w-full min-h-screen bg-[#fafbfc] font-roboto">
-      <SEO 
+      <SEO
         title={`${displayTitle} | Aswanna Careers`}
         description={job.description ? job.description.slice(0, 160) : `Agricultural career opportunity: ${displayTitle}`}
         canonical={job.jobCategory?.slug ? `/careers/jobs/${job.jobCategory.slug}/${job.slug || job.id}` : `/careers/jobs/${job.slug || job.id}`}
@@ -273,8 +273,8 @@ export default function JobDetail() {
       />
 
       {/* Hero Header */}
-      <PageHero 
-        title={displayTitle} 
+      <PageHero
+        title={displayTitle}
         titleClassName="text-white text-base sm:text-xl md:text-2xl lg:text-3xl font-bold leading-snug drop-shadow-md mb-1 sm:mb-2 max-w-3xl line-clamp-2"
         description=""
         image={formatImageUrl(job.bannerImage) || "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"}
@@ -419,46 +419,46 @@ export default function JobDetail() {
               job.salaryDetails.allowances ||
               job.salaryDetails.salaryDisplay
             ) && (
-              <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
-                <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
-                  <DollarSign className="w-5 h-5 text-emerald-700" />
-                  <span>{isSi ? 'වැටුප් සහ දීමනා විස්තර' : 'Salary & Allowance Details'}</span>
-                </h3>
+                <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
+                  <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <DollarSign className="w-5 h-5 text-emerald-700" />
+                    <span>{isSi ? 'වැටුප් සහ දීමනා විස්තර' : 'Salary & Allowance Details'}</span>
+                  </h3>
 
-                <div className={`grid gap-4 ${job.salaryDetails.salaryCode && (job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-                  {job.salaryDetails.salaryCode && (
-                    <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
-                      <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'වැටුප් කේතය' : 'Salary Code'}</span>
-                      <span className="font-bold text-gray-900 text-sm">{job.salaryDetails.salaryCode}</span>
-                    </div>
-                  )}
-                  {(job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay) && (
-                    <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
-                      <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'මූලික වැටුප' : 'Basic Salary'}</span>
-                      <span className="font-bold text-emerald-800 text-sm">
-                        {isSi && job.salaryDetails.basicSalarySi ? job.salaryDetails.basicSalarySi : (job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay)}
+                  <div className={`grid gap-4 ${job.salaryDetails.salaryCode && (job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                    {job.salaryDetails.salaryCode && (
+                      <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
+                        <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'වැටුප් කේතය' : 'Salary Code'}</span>
+                        <span className="font-bold text-gray-900 text-sm">{job.salaryDetails.salaryCode}</span>
+                      </div>
+                    )}
+                    {(job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay) && (
+                      <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
+                        <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'මූලික වැටුප' : 'Basic Salary'}</span>
+                        <span className="font-bold text-emerald-800 text-sm">
+                          {isSi && job.salaryDetails.basicSalarySi ? job.salaryDetails.basicSalarySi : (job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {job.salaryDetails.salaryScale && (
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-medium block mb-1">{isSi ? 'වැටුප් පරිමාණය' : 'Salary Scale'}</span>
+                      <span className="font-medium text-gray-800">
+                        {isSi && job.salaryDetails.salaryScaleSi ? job.salaryDetails.salaryScaleSi : job.salaryDetails.salaryScale}
                       </span>
                     </div>
                   )}
+
+                  {job.salaryDetails.allowances && (
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">{isSi ? 'හිමිවන දීමනා' : 'Allowances'}</span>
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.salaryDetails.allowancesSi ? job.salaryDetails.allowancesSi : job.salaryDetails.allowances) }} />
+                    </div>
+                  )}
                 </div>
-
-                {job.salaryDetails.salaryScale && (
-                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-medium block mb-1">{isSi ? 'වැටුප් පරිමාණය' : 'Salary Scale'}</span>
-                    <span className="font-medium text-gray-800">
-                      {isSi && job.salaryDetails.salaryScaleSi ? job.salaryDetails.salaryScaleSi : job.salaryDetails.salaryScale}
-                    </span>
-                  </div>
-                )}
-
-                {job.salaryDetails.allowances && (
-                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">{isSi ? 'හිමිවන දීමනා' : 'Allowances'}</span>
-                    <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.salaryDetails.allowancesSi ? job.salaryDetails.allowancesSi : job.salaryDetails.allowances) }} />
-                  </div>
-                )}
-              </div>
-            )}
+              )}
 
             {/* 3. Eligibility & Qualifications */}
             {job.eligibility && (
@@ -467,77 +467,77 @@ export default function JobDetail() {
               job.eligibility.ageLimit ||
               job.eligibility.ageRelaxation
             ) && (
-              <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
-                <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
-                  <GraduationCap className="w-5 h-5 text-emerald-700" />
-                  <span>{isSi ? 'සුදුසුකම් සහ සේවා කොන්දේසි' : 'Eligibility & Qualifications'}</span>
-                </h3>
+                <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
+                  <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <GraduationCap className="w-5 h-5 text-emerald-700" />
+                    <span>{isSi ? 'සුදුසුකම් සහ සේවා කොන්දේසි' : 'Eligibility & Qualifications'}</span>
+                  </h3>
 
-                {(job.eligibility.ageLimit || job.eligibility.ageRelaxation) && (
-                  <div className={`grid gap-4 text-sm ${job.eligibility.ageLimit && job.eligibility.ageRelaxation ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-                    {job.eligibility.ageLimit && (
-                      <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
-                        <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1.5">{isSi ? 'වයස් සීමාව' : 'Age Limit'}</span>
-                        <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi && job.eligibility.ageLimitSi ? job.eligibility.ageLimitSi : job.eligibility.ageLimit}</div>
-                      </div>
-                    )}
-                    {job.eligibility.ageRelaxation && (
-                      <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
-                        <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1.5">{isSi ? 'වයස් ලිහිල් කිරීම්' : 'Age Relaxation'}</span>
-                        <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi && job.eligibility.ageRelaxationSi ? job.eligibility.ageRelaxationSi : job.eligibility.ageRelaxation}</div>
-                      </div>
-                    )}
-                  </div>
-                )}
+                  {(job.eligibility.ageLimit || job.eligibility.ageRelaxation) && (
+                    <div className={`grid gap-4 text-sm ${job.eligibility.ageLimit && job.eligibility.ageRelaxation ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                      {job.eligibility.ageLimit && (
+                        <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
+                          <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1.5">{isSi ? 'වයස් සීමාව' : 'Age Limit'}</span>
+                          <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi && job.eligibility.ageLimitSi ? job.eligibility.ageLimitSi : job.eligibility.ageLimit}</div>
+                        </div>
+                      )}
+                      {job.eligibility.ageRelaxation && (
+                        <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
+                          <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1.5">{isSi ? 'වයස් ලිහිල් කිරීම්' : 'Age Relaxation'}</span>
+                          <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi && job.eligibility.ageRelaxationSi ? job.eligibility.ageRelaxationSi : job.eligibility.ageRelaxation}</div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-                {job.eligibility.qualifications && (
-                  <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
-                      {isSi ? 'අධ්‍යාපනික සහ වෘත්තීය සුදුසුකම්' : 'Educational & Professional Qualifications'}
-                    </span>
-                    <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.eligibility.qualificationsSi ? job.eligibility.qualificationsSi : job.eligibility.qualifications) }} />
-                  </div>
-                )}
+                  {job.eligibility.qualifications && (
+                    <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
+                        {isSi ? 'අධ්‍යාපනික සහ වෘත්තීය සුදුසුකම්' : 'Educational & Professional Qualifications'}
+                      </span>
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.eligibility.qualificationsSi ? job.eligibility.qualificationsSi : job.eligibility.qualifications) }} />
+                    </div>
+                  )}
 
-                {job.eligibility.basicExperience && (
-                  <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
-                      {isSi ? 'අවශ්‍ය සේවා පළපුරුද්ද හා පුරවැසිභාවය' : 'Required Experience & Citizenship'}
-                    </span>
-                    <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.eligibility.basicExperienceSi ? job.eligibility.basicExperienceSi : job.eligibility.basicExperience) }} />
-                  </div>
-                )}
-              </div>
-            )}
+                  {job.eligibility.basicExperience && (
+                    <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
+                        {isSi ? 'අවශ්‍ය සේවා පළපුරුද්ද හා පුරවැසිභාවය' : 'Required Experience & Citizenship'}
+                      </span>
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.eligibility.basicExperienceSi ? job.eligibility.basicExperienceSi : job.eligibility.basicExperience) }} />
+                    </div>
+                  )}
+                </div>
+              )}
 
             {/* 4. Selection Procedure */}
             {job.selectionProcedure && (
               job.selectionProcedure.method ||
               job.selectionProcedure.examDetails
             ) && (
-              <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
-                <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                  <span>{isSi ? 'තෝරා ගැනීමේ ක්‍රමවේදය' : 'Selection Procedure'}</span>
-                </h3>
+                <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
+                  <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                    <span>{isSi ? 'තෝරා ගැනීමේ ක්‍රමවේදය' : 'Selection Procedure'}</span>
+                  </h3>
 
-                {job.selectionProcedure.method && (
-                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-medium block mb-1">{isSi ? 'තේරීම් ක්‍රමය' : 'Method of Selection'}</span>
-                    <span className="font-semibold text-gray-900">{isSi && job.selectionProcedure.methodSi ? job.selectionProcedure.methodSi : job.selectionProcedure.method}</span>
-                  </div>
-                )}
+                  {job.selectionProcedure.method && (
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-medium block mb-1">{isSi ? 'තේරීම් ක්‍රමය' : 'Method of Selection'}</span>
+                      <span className="font-semibold text-gray-900">{isSi && job.selectionProcedure.methodSi ? job.selectionProcedure.methodSi : job.selectionProcedure.method}</span>
+                    </div>
+                  )}
 
-                {job.selectionProcedure.examDetails && (
-                  <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
-                      {isSi ? 'විභාගය / සම්මුඛ පරීක්ෂණ විස්තර' : 'Examination & Interview Details'}
-                    </span>
-                    <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.selectionProcedure.examDetailsSi ? job.selectionProcedure.examDetailsSi : job.selectionProcedure.examDetails) }} />
-                  </div>
-                )}
-              </div>
-            )}
+                  {job.selectionProcedure.examDetails && (
+                    <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
+                        {isSi ? 'විභාගය / සම්මුඛ පරීක්ෂණ විස්තර' : 'Examination & Interview Details'}
+                      </span>
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.selectionProcedure.examDetailsSi ? job.selectionProcedure.examDetailsSi : job.selectionProcedure.examDetails) }} />
+                    </div>
+                  )}
+                </div>
+              )}
 
             {/* 5. Application Instructions */}
             {job.applicationInfo && (
@@ -547,60 +547,60 @@ export default function JobDetail() {
               job.applicationInfo.envelopeMarking ||
               job.applicationInfo.submissionDetails
             ) && (
-              <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
-                <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
-                  <FileText className="w-5 h-5 text-emerald-700" />
-                  <span>{isSi ? 'අයදුම්පත් සහ ගැසට් උපදෙස්' : 'Application & Gazette Instructions'}</span>
-                </h3>
+                <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
+                  <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <FileText className="w-5 h-5 text-emerald-700" />
+                    <span>{isSi ? 'අයදුම්පත් සහ ගැසට් උපදෙස්' : 'Application & Gazette Instructions'}</span>
+                  </h3>
 
-                {(job.applicationInfo.gazetteNo || job.applicationInfo.examFee) && (
-                  <div className={`grid gap-4 text-sm ${job.applicationInfo.gazetteNo && job.applicationInfo.examFee ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-                    {job.applicationInfo.gazetteNo && (
-                      <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
-                        <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'ගැසට් අංකය' : 'Gazette Number'}</span>
-                        <span className="font-semibold text-gray-900">
-                          {job.applicationInfo.gazetteNo}
-                          {job.applicationInfo.gazetteDate && ` (${new Date(job.applicationInfo.gazetteDate).toLocaleDateString()})`}
-                        </span>
-                      </div>
-                    )}
-                    {job.applicationInfo.examFee && (
-                      <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
-                        <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'විභාග ගාස්තුව' : 'Application / Exam Fee'}</span>
-                        <span className="font-semibold text-gray-900">{isSi && job.applicationInfo.examFeeSi ? job.applicationInfo.examFeeSi : job.applicationInfo.examFee}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                  {(job.applicationInfo.gazetteNo || job.applicationInfo.examFee) && (
+                    <div className={`grid gap-4 text-sm ${job.applicationInfo.gazetteNo && job.applicationInfo.examFee ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                      {job.applicationInfo.gazetteNo && (
+                        <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
+                          <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'ගැසට් අංකය' : 'Gazette Number'}</span>
+                          <span className="font-semibold text-gray-900">
+                            {job.applicationInfo.gazetteNo}
+                            {job.applicationInfo.gazetteDate && ` (${new Date(job.applicationInfo.gazetteDate).toLocaleDateString()})`}
+                          </span>
+                        </div>
+                      )}
+                      {job.applicationInfo.examFee && (
+                        <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
+                          <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'විභාග ගාස්තුව' : 'Application / Exam Fee'}</span>
+                          <span className="font-semibold text-gray-900">{isSi && job.applicationInfo.examFeeSi ? job.applicationInfo.examFeeSi : job.applicationInfo.examFee}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
-                {job.applicationInfo.postalAddress && (
-                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1">
-                      {isSi ? 'අයදුම්පත් යොමු කළ යුතු ලිපිනය' : 'Send Applications To (Postal Address)'}
-                    </span>
-                    <div className="font-medium text-gray-800 whitespace-pre-line">{isSi && job.applicationInfo.postalAddressSi ? job.applicationInfo.postalAddressSi : job.applicationInfo.postalAddress}</div>
-                  </div>
-                )}
+                  {job.applicationInfo.postalAddress && (
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1">
+                        {isSi ? 'අයදුම්පත් යොමු කළ යුතු ලිපිනය' : 'Send Applications To (Postal Address)'}
+                      </span>
+                      <div className="font-medium text-gray-800 whitespace-pre-line">{isSi && job.applicationInfo.postalAddressSi ? job.applicationInfo.postalAddressSi : job.applicationInfo.postalAddress}</div>
+                    </div>
+                  )}
 
-                {job.applicationInfo.envelopeMarking && (
-                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">
-                      {isSi ? 'ලිපි කවරයේ වම්පස ඉහළ කෙළවරේ සටහන' : 'Marking on the Top-Left Corner of Envelope'}
-                    </span>
-                    <div className="prose prose-sm max-w-none text-gray-800 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.applicationInfo.envelopeMarkingSi ? job.applicationInfo.envelopeMarkingSi : job.applicationInfo.envelopeMarking) }} />
-                  </div>
-                )}
+                  {job.applicationInfo.envelopeMarking && (
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">
+                        {isSi ? 'ලිපි කවරයේ වම්පස ඉහළ කෙළවරේ සටහන' : 'Marking on the Top-Left Corner of Envelope'}
+                      </span>
+                      <div className="prose prose-sm max-w-none text-gray-800 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.applicationInfo.envelopeMarkingSi ? job.applicationInfo.envelopeMarkingSi : job.applicationInfo.envelopeMarking) }} />
+                    </div>
+                  )}
 
-                {job.applicationInfo.submissionDetails && (
-                  <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
-                    <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">
-                      {isSi ? 'අමතර ඉදිරිපත් කිරීමේ විස්තර සහ උපදෙස්' : 'Additional Submission Details'}
-                    </span>
-                    <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.applicationInfo.submissionDetailsSi ? job.applicationInfo.submissionDetailsSi : job.applicationInfo.submissionDetails) }} />
-                  </div>
-                )}
-              </div>
-            )}
+                  {job.applicationInfo.submissionDetails && (
+                    <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
+                      <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">
+                        {isSi ? 'අමතර ඉදිරිපත් කිරීමේ විස්තර සහ උපදෙස්' : 'Additional Submission Details'}
+                      </span>
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.applicationInfo.submissionDetailsSi ? job.applicationInfo.submissionDetailsSi : job.applicationInfo.submissionDetails) }} />
+                    </div>
+                  )}
+                </div>
+              )}
 
             {/* 6. Official PDF Documents Download */}
             {hasAnyPdfs && (
