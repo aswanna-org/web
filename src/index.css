@@ -6,7 +6,8 @@
   --color-primary: #f8c146; /* Yellow from design */
   --color-primary-dark: #e8b135;
   --color-secondary: #4a7454; /* Green from design */
-  --font-sans: "Roboto", "Noto Sans Sinhala", sans-serif;
+  --font-sans: "Noto Sans", "Noto Sans Display", "Noto Sans Sinhala", sans-serif;
+  --font-roboto: "Noto Sans", "Noto Sans Display", "Noto Sans Sinhala", sans-serif;
   --font-caveat: "Caveat Brush", cursive;
 }
 
@@ -92,10 +93,14 @@ html[data-font-size="large"] {
   }
 }
 
-body {
+html, body {
   font-family: var(--font-sans);
   background-color: #f9f9f9;
   color: #333;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
 }
 
 @layer utilities {

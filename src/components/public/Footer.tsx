@@ -171,6 +171,25 @@ export default function Footer() {
 
                     <hr className="border-gray-900/10 my-3 sm:my-5" />
 
+                    {/* Legal Links Bar */}
+                    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] sm:text-xs font-semibold text-gray-800 pt-1 pb-2">
+                        <Link to="/privacy-policy" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                            {isSinhala ? 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය (Privacy Policy)' : 'Privacy Policy'}
+                        </Link>
+                        <span className="text-gray-400">•</span>
+                        <Link to="/terms-of-service" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                            {isSinhala ? 'සේවා කොන්දේසි (Terms of Service)' : 'Terms of Service'}
+                        </Link>
+                        <span className="text-gray-400">•</span>
+                        <Link to="/faq" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                            {isSinhala ? 'නිතර අසන ප්‍රශ්න (FAQ)' : 'FAQ'}
+                        </Link>
+                        <span className="text-gray-400">•</span>
+                        <Link to="/contact" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                            {isSinhala ? 'අප අමතන්න (Contact Us)' : 'Contact Us'}
+                        </Link>
+                    </div>
+
                     {/* Bottom Legal Notice & Copyright */}
                     <div className="flex flex-col items-center gap-2.5 pt-1 pb-16 lg:pb-0 text-center">
                         <p className="text-gray-700 text-[9px] sm:text-[10px] leading-relaxed font-normal opacity-85 max-w-6xl mx-auto">

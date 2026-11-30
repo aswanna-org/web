@@ -55,6 +55,9 @@ import LoanBranchSubCategories from './pages/public/LoanBranchSubCategories';
 import LoanSubCategoryInstitutions from './pages/public/LoanSubCategoryInstitutions';
 import LoanInstitutionDetail from './pages/public/LoanInstitutionDetail';
 import LoanDetail from './pages/public/LoanDetail';
+import PrivacyPolicy from './pages/public/PrivacyPolicy';
+import TermsOfService from './pages/public/TermsOfService';
+import FAQ from './pages/public/FAQ';
 import NotFound from './pages/public/NotFound';
 
 // Admin imports
@@ -131,7 +134,8 @@ function App() {
             <Route path="/" element={<PublicLayout />}>
               <Route index element={<Home />} />
               <Route path="about" element={<About />} />
-              <Route path="pages/team" element={<div className="p-20 text-center font-roboto">Team Page Placeholder <br /><a href="/" className="text-blue-500 underline">Back</a></div>} />
+              <Route path="pages/team" element={<About />} />
+              <Route path="team" element={<About />} />
               <Route path="careers" element={<Careers />} />
               <Route path="careers/category/:categorySlug" element={<Careers />} />
               <Route path="careers/categories/:categorySlug" element={<Careers />} />
@@ -139,10 +143,16 @@ function App() {
               <Route path="careers/jobs/:id" element={<JobDetail />} />
               <Route path="careers/jobs/slug/:slug" element={<JobDetail />} />
               <Route path="careers/:slug" element={<CareerDispatcher />} />
-              <Route path="pages/faq" element={<div className="p-20 text-center font-roboto">FAQ Page Placeholder <br /><a href="/" className="text-blue-500 underline">Back</a></div>} />
+              <Route path="pages/faq" element={<FAQ />} />
+              <Route path="faq" element={<FAQ />} />
               <Route path="pages/contact" element={<Contact />} />
               <Route path="contact" element={<Contact />} />
-              <Route path="projects" element={<div className="p-20 text-center font-roboto">Projects Placeholder <br /><a href="/" className="text-blue-500 underline">Back</a></div>} />
+              <Route path="projects" element={<About />} />
+              <Route path="privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="privacy" element={<PrivacyPolicy />} />
+              <Route path="terms-of-service" element={<TermsOfService />} />
+              <Route path="terms-and-conditions" element={<TermsOfService />} />
+              <Route path="terms" element={<TermsOfService />} />
               <Route path="news" element={<News />} />
               <Route path="news/:slug" element={<NewsDetail />} />
               <Route path="blog" element={<Blog />} />
