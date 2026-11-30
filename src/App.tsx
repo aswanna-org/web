@@ -145,7 +145,9 @@ function App() {
                     <Route path="news" element={<News />} />
                     <Route path="news/:slug" element={<NewsDetail />} />
                     <Route path="blog" element={<Blog />} />
+                    <Route path="blogs" element={<Blog />} />
                     <Route path="blog/:slug" element={<BlogDetail />} />
+                    <Route path="blogs/:slug" element={<BlogDetail />} />
                     <Route path="education" element={<Education />} />
                     <Route path="education/category/:slug" element={<Education />} />
                     <Route path="education/type/:slug" element={<Education />} />

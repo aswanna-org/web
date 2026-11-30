@@ -12,6 +12,7 @@ import PageHero from '../../components/public/PageHero';
 import CommentSection from '../../components/public/CommentSection';
 import { getShareUrl } from '../../utils/shareUrl';
 import { sanitizeHtml } from '../../utils/sanitize';
+import { useLocalizedPath } from '../../utils/language';
 
 const YoutubeIcon = ({ size = 20, className = "" }: { size?: number; className?: string }) => (
   <svg
@@ -55,6 +56,7 @@ export default function NewsDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   const isSinhala = i18n.language === 'si';
 
   const [news, setNews] = useState<NewsItem | null>(null);
@@ -232,18 +234,18 @@ export default function NewsDetail() {
 
         {/* ── Breadcrumbs Bar ── */}
         <nav className="flex items-center gap-2 text-xs text-gray-500 mb-6 flex-wrap">
-          <Link to="/" className="hover:text-emerald-700 transition-colors font-medium">
+          <Link to={l('/')} className="hover:text-emerald-700 transition-colors font-medium">
             {isSinhala ? 'මුල් පිටුව' : 'Home'}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          <Link to="/news" className="hover:text-emerald-700 transition-colors font-medium">
+          <Link to={l('/news')} className="hover:text-emerald-700 transition-colors font-medium">
             {isSinhala ? 'පුවත්' : 'News'}
           </Link>
           {news?.category && (
             <>
               <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
               <Link
-                to={`/news?category=${encodeURIComponent(news.category)}`}
+                to={l(`/news?category=${encodeURIComponent(news.category)}`)}
                 className="hover:text-emerald-700 transition-colors font-medium text-emerald-800"
               >
                 {news.category}
@@ -263,7 +265,7 @@ export default function NewsDetail() {
               if (window.history.state && window.history.state.idx > 0) {
                 navigate(-1);
               } else {
-                navigate('/news');
+                navigate(l('/news'));
               }
             }}
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full transition-all cursor-pointer shadow-2xs"
@@ -329,7 +331,7 @@ export default function NewsDetail() {
               {isSinhala ? 'මෙම පුවත ඉවත් කර හෝ වෙනත් ලිපිනයකට මාරු කර ඇත.' : 'The requested article could not be found or may have been moved.'}
             </p>
             <Link
-              to="/news"
+              to={l('/news')}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#14532d] text-white font-bold text-xs sm:text-sm rounded-lg hover:bg-[#0f3f22] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />

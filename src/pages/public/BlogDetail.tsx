@@ -12,6 +12,7 @@ import PageHero from '../../components/public/PageHero';
 import CommentSection from '../../components/public/CommentSection';
 import { getShareUrl } from '../../utils/shareUrl';
 import { sanitizeHtml } from '../../utils/sanitize';
+import { useLocalizedPath } from '../../utils/language';
 
 interface BlogItem {
   id: string;
@@ -39,6 +40,7 @@ export default function BlogDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   const isSinhala = i18n.language === 'si';
 
   const [blog, setBlog] = useState<BlogItem | null>(null);
@@ -215,11 +217,11 @@ export default function BlogDetail() {
 
         {/* ── Breadcrumbs Bar ── */}
         <nav className="flex items-center gap-2 text-xs text-gray-500 mb-6 flex-wrap">
-          <Link to="/" className="hover:text-emerald-700 transition-colors font-medium">
+          <Link to={l('/')} className="hover:text-emerald-700 transition-colors font-medium">
             {isSinhala ? 'මුල් පිටුව' : 'Home'}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          <Link to="/blog" className="hover:text-emerald-700 transition-colors font-medium">
+          <Link to={l('/blog')} className="hover:text-emerald-700 transition-colors font-medium">
             {isSinhala ? 'බ්ලොග් ලිපි' : 'Blog'}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
@@ -235,7 +237,7 @@ export default function BlogDetail() {
               if (window.history.state && window.history.state.idx > 0) {
                 navigate(-1);
               } else {
-                navigate('/blog');
+                navigate(l('/blog'));
               }
             }}
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full transition-all cursor-pointer shadow-2xs"
@@ -301,7 +303,7 @@ export default function BlogDetail() {
               {isSinhala ? 'මෙම ලිපිය ඉවත් කර හෝ වෙනත් ලිපිනයකට මාරු කර ඇත.' : 'The requested article could not be found or may have been moved.'}
             </p>
             <Link
-              to="/blog"
+              to={l('/blog')}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#14532d] text-white font-bold text-xs sm:text-sm rounded-lg hover:bg-[#0f3f22] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />

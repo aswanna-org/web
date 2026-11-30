@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin } from 'lucide-react';
+import { useLocalizedPath } from '../../utils/language';
 
 export interface CardMetaItem {
   icon?: React.ElementType;
@@ -224,9 +225,15 @@ export default function Card({
     </div>
   );
 
+  const { l } = useLocalizedPath();
+
   if (to) {
+    const isExternal = to.startsWith('http://') || to.startsWith('https://');
+    const isAlreadyPrefixed = to.startsWith('/en/') || to.startsWith('/si/') || to === '/en' || to === '/si';
+    const targetUrl = isExternal || isAlreadyPrefixed ? to : l(to);
+
     return (
-      <Link to={to} className="block h-full">
+      <Link to={targetUrl} className="block h-full">
         {content}
       </Link>
     );

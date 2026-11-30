@@ -8,6 +8,7 @@ import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import Pagination from '../../components/admin/Pagination';
 import SEO from '../../components/common/SEO';
+import { useLocalizedPath } from '../../utils/language';
 
 export interface BlogItem {
   id: string;
@@ -35,6 +36,7 @@ export default function Blog() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   const isSinhala = i18n.language === 'si';
 
   const [blogList, setBlogList] = useState<BlogItem[]>([]);
@@ -48,9 +50,9 @@ export default function Blog() {
   useEffect(() => {
     const slugFromUrl = searchParams.get('slug') || searchParams.get('id');
     if (slugFromUrl) {
-      navigate(`/blog/${slugFromUrl}`, { replace: true });
+      navigate(l(`/blog/${slugFromUrl}`), { replace: true });
     }
-  }, [searchParams, navigate]);
+  }, [searchParams, navigate, l]);
 
   // Fetch paginated blog posts
   useEffect(() => {
@@ -156,7 +158,7 @@ export default function Blog() {
             <>
               {/* ── 1. Featured / Latest Blog Post (Top) ── */}
               {featuredBlog && (() => {
-                const featuredUrl = `/blog/${encodeURIComponent(featuredBlog.slug || featuredBlog.id)}`;
+                const featuredUrl = l(`/blog/${encodeURIComponent(featuredBlog.slug || featuredBlog.id)}`);
                 const featuredTitle = isSinhala
                   ? (featuredBlog.sinhalaTitle || featuredBlog.title || 'Untitled')
                   : (featuredBlog.title || featuredBlog.sinhalaTitle || 'Untitled');
@@ -230,7 +232,7 @@ export default function Blog() {
               {/* ── 2. List of Subsequent Blog Stories (2 blogs per row) ── */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 lg:gap-x-12 gap-y-8 sm:gap-y-10">
                 {regularBlogList.map((item) => {
-                  const itemUrl = `/blog/${encodeURIComponent(item.slug || item.id)}`;
+                  const itemUrl = l(`/blog/${encodeURIComponent(item.slug || item.id)}`);
                   const itemTitle = isSinhala
                     ? (item.sinhalaTitle || item.title || 'Untitled')
                     : (item.title || item.sinhalaTitle || 'Untitled');

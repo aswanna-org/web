@@ -11,6 +11,7 @@ import AgroLoader from '../../components/common/AgroLoader';
 import Pagination from '../../components/admin/Pagination';
 import SEO from '../../components/common/SEO';
 import GoogleAd from '../../components/common/GoogleAd';
+import { useLocalizedPath } from '../../utils/language';
 
 export interface NewsItem {
   id: string;
@@ -150,6 +151,7 @@ export default function News() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   const isSinhala = i18n.language === 'si';
 
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
@@ -182,9 +184,9 @@ export default function News() {
   useEffect(() => {
     const slugFromUrl = searchParams.get('slug') || searchParams.get('id');
     if (slugFromUrl) {
-      navigate(`/news/${slugFromUrl}`, { replace: true });
+      navigate(l(`/news/${slugFromUrl}`), { replace: true });
     }
-  }, [searchParams, navigate]);
+  }, [searchParams, navigate, l]);
 
   // Fetch category counts
   useEffect(() => {
@@ -499,7 +501,7 @@ export default function News() {
               <>
                 {/* ── 1. Featured / Latest Story (Top) ── */}
                 {featuredNews && (() => {
-                  const featuredUrl = `/news/${encodeURIComponent(featuredNews.slug || featuredNews.id)}`;
+                  const featuredUrl = l(`/news/${encodeURIComponent(featuredNews.slug || featuredNews.id)}`);
                   const featuredTitle = isSinhala
                     ? (featuredNews.sinhalaTitle || featuredNews.title || 'Untitled')
                     : (featuredNews.title || featuredNews.sinhalaTitle || 'Untitled');
@@ -583,7 +585,7 @@ export default function News() {
                 {/* ── 2. List of Subsequent News Stories ── */}
                 <div className="space-y-6 sm:space-y-7">
                   {regularNewsList.map((item) => {
-                    const itemUrl = `/news/${encodeURIComponent(item.slug || item.id)}`;
+                    const itemUrl = l(`/news/${encodeURIComponent(item.slug || item.id)}`);
                     const itemTitle = isSinhala
                       ? (item.sinhalaTitle || item.title || 'Untitled')
                       : (item.title || item.sinhalaTitle || 'Untitled');
