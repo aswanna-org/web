@@ -1,17 +1,19 @@
 import { useLocation, Navigate } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
 
 /**
  * Handles legacy unprefixed routes (e.g. /about, /marketplace, /contact, /)
- * and safely redirects them to the default English-prefixed URL (/en/about, /en/marketplace, etc.)
- * preserving search params and hashes without redirect loops.
+ * and dynamically redirects them to the active user language prefix (/en/* or /si/*)
+ * determined by the LanguageProvider.
  */
 export default function LegacyRedirect() {
   const location = useLocation();
+  const { currentLang } = useLanguage();
   const pathname = location.pathname;
 
-  // Root path / redirects to /en
+  // Root path / redirects to active language root
   if (pathname === '/' || pathname === '') {
-    return <Navigate to={`/en${location.search}${location.hash}`} replace />;
+    return <Navigate to={`/${currentLang}${location.search}${location.hash}`} replace />;
   }
 
   // Already prefixed - shouldn't happen here, but safe check
@@ -28,7 +30,7 @@ export default function LegacyRedirect() {
     return null;
   }
 
-  // Redirect to /en/<path>
-  const target = `/en${pathname.startsWith('/') ? pathname : '/' + pathname}${location.search}${location.hash}`;
+  // Redirect to /<currentLang>/<path>
+  const target = `/${currentLang}${pathname.startsWith('/') ? pathname : '/' + pathname}${location.search}${location.hash}`;
   return <Navigate to={target} replace />;
 }
