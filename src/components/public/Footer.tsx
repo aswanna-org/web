@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CONTACT_INFO } from '../../data/contactInfo';
+import { useLocalizedPath } from '../../utils/language';
 
 // --- Brand SVG Icons for Footer ---
 function FacebookIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -69,6 +70,7 @@ function PinterestIcon({ className = "w-4 h-4" }: { className?: string }) {
 
 export default function Footer() {
     const { t, i18n } = useTranslation();
+    const { l } = useLocalizedPath();
     const isSinhala = i18n.language === 'si';
     const currentYear = new Date().getFullYear();
 
@@ -109,7 +111,7 @@ export default function Footer() {
                     <div className="relative z-10 flex flex-col lg:flex-row justify-between items-center lg:items-center gap-6 sm:gap-8 lg:gap-12 mb-6 sm:mb-8">
                         {/* Left Column - Brand & Socials */}
                         <div className="lg:w-2/5 flex flex-col items-center lg:items-start text-center lg:text-left gap-4">
-                            <Link to="/" onClick={scrollToTop} className="inline-flex items-center justify-center transition-transform hover:scale-105 duration-200">
+                            <Link to={l('/')} onClick={scrollToTop} className="inline-flex items-center justify-center transition-transform hover:scale-105 duration-200">
                                <img 
                                  src="/images/aswanna_logo.png" 
                                  alt="Aswanna Logo" 
@@ -142,29 +144,29 @@ export default function Footer() {
                             {/* Column 1: Main Menu */}
                             <div className="flex flex-col gap-1 sm:gap-2">
                                 <h4 className="font-extrabold text-gray-900 text-[11px] sm:text-sm mb-0.5 truncate">{t('footer.mainMenu', 'Main Menu')}</h4>
-                                <Link to="/" onClick={scrollToTop} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.home', 'Home')}</Link>
-                                <Link to="/about" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.about', 'About Us')}</Link>
-                                <Link to="/agro" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.agroTechnology', 'Agro Tech')}</Link>
-                                <Link to="/news" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.news', 'News')}</Link>
-                                <Link to="/blog" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.blog', 'Blog')}</Link>
+                                <Link to={l('/')} onClick={scrollToTop} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.home', 'Home')}</Link>
+                                <Link to={l('/about')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.about', 'About Us')}</Link>
+                                <Link to={l('/agro')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.agroTechnology', 'Agro Tech')}</Link>
+                                <Link to={l('/news')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.news', 'News')}</Link>
+                                <Link to={l('/blog')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.blog', 'Blog')}</Link>
                             </div>
 
                             {/* Column 2: Resources */}
                             <div className="flex flex-col gap-1 sm:gap-2">
                                 <h4 className="font-extrabold text-gray-900 text-[11px] sm:text-sm mb-0.5 truncate">{t('footer.resources', 'Resources')}</h4>
-                                <Link to="/careers" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.careers', 'Careers')}</Link>
-                                <Link to="/education" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.education', 'Education')}</Link>
-                                <Link to="/gallery" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.gallery', 'Gallery')}</Link>
-                                <Link to="/pages/contact" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.contact', 'Contact Us')}</Link>
+                                <Link to={l('/careers')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.careers', 'Careers')}</Link>
+                                <Link to={l('/education')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.education', 'Education')}</Link>
+                                <Link to={l('/gallery')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.gallery', 'Gallery')}</Link>
+                                <Link to={l('/contact')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{t('header.contact', 'Contact Us')}</Link>
                             </div>
 
                             {/* Column 3: Services */}
                             <div className="flex flex-col gap-1 sm:gap-2">
                                 <h4 className="font-extrabold text-gray-900 text-[11px] sm:text-sm mb-0.5 truncate">{t('footer.services', 'Services')}</h4>
-                                <Link to="/marketplace" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'අලෙවිසැල' : 'Market'}</Link>
-                                <Link to="/plant-finder" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'පැළ සොයන්න' : 'Plants'}</Link>
-                                <Link to="/agro-lands" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'කෘෂි ඉඩම්' : 'Agro Lands'}</Link>
-                                <Link to="/govijana-sewa" className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'ගොවිජන සේවා' : 'Govijana'}</Link>
+                                <Link to={l('/marketplace')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'අලෙවිසැල' : 'Market'}</Link>
+                                <Link to={l('/plant-finder')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'පැළ සොයන්න' : 'Plants'}</Link>
+                                <Link to={l('/agro-lands')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'කෘෂි ඉඩම්' : 'Agro Lands'}</Link>
+                                <Link to={l('/govijana-sewa')} className="text-gray-800 hover:text-[#1c7454] text-[10px] sm:text-[13px] font-semibold transition-colors truncate">{isSinhala ? 'ගොවිජන සේවා' : 'Govijana'}</Link>
                             </div>
                         </div>
                     </div>
@@ -173,19 +175,19 @@ export default function Footer() {
 
                     {/* Legal Links Bar */}
                     <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] sm:text-xs font-semibold text-gray-800 pt-1 pb-2">
-                        <Link to="/privacy-policy" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                        <Link to={l('/privacy-policy')} onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
                             {isSinhala ? 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය (Privacy Policy)' : 'Privacy Policy'}
                         </Link>
                         <span className="text-gray-400">•</span>
-                        <Link to="/terms-of-service" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                        <Link to={l('/terms-of-service')} onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
                             {isSinhala ? 'සේවා කොන්දේසි (Terms of Service)' : 'Terms of Service'}
                         </Link>
                         <span className="text-gray-400">•</span>
-                        <Link to="/faq" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                        <Link to={l('/faq')} onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
                             {isSinhala ? 'නිතර අසන ප්‍රශ්න (FAQ)' : 'FAQ'}
                         </Link>
                         <span className="text-gray-400">•</span>
-                        <Link to="/contact" onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
+                        <Link to={l('/contact')} onClick={scrollToTop} className="hover:text-[#1c7454] transition-colors">
                             {isSinhala ? 'අප අමතන්න (Contact Us)' : 'Contact Us'}
                         </Link>
                     </div>

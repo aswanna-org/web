@@ -149,6 +149,12 @@ export interface Loan {
   closingDate?: string | null;
   isOngoing: boolean;
   isActive: boolean;
+  description?: string | null;
+  descriptionSi?: string | null;
+  descriptionEn?: string | null;
+  additionalDetails?: string | null;
+  additionalDetailsSi?: string | null;
+  additionalDetailsEn?: string | null;
   eligibilityCriteria?: string | null;
   eligibilityCriteriaSi?: string | null;
   eligibilityCriteriaEn?: string | null;
@@ -244,6 +250,9 @@ export default function LoanManagement() {
   const [formClosingDate, setFormClosingDate] = useState('');
   const [formIsOngoing, setFormIsOngoing] = useState(false);
   const [formIsActive, setFormIsActive] = useState(true);
+  const [formDescriptionSi, setFormDescriptionSi] = useState('');
+  const [formDescriptionEn, setFormDescriptionEn] = useState('');
+  const [formAdditionalDetails, setFormAdditionalDetails] = useState('');
   const [formEligibilityCriteriaSi, setFormEligibilityCriteriaSi] = useState('');
   const [formEligibilityCriteriaEn, setFormEligibilityCriteriaEn] = useState('');
   const [formRequiredDocumentsSi, setFormRequiredDocumentsSi] = useState('');
@@ -394,6 +403,9 @@ export default function LoanManagement() {
     setFormClosingDate('');
     setFormIsOngoing(false);
     setFormIsActive(true);
+    setFormDescriptionSi('');
+    setFormDescriptionEn('');
+    setFormAdditionalDetails('');
     setFormEligibilityCriteriaSi('');
     setFormEligibilityCriteriaEn('');
     setFormRequiredDocumentsSi('');
@@ -444,6 +456,9 @@ export default function LoanManagement() {
     setFormClosingDate(loan.closingDate ? loan.closingDate.substring(0, 10) : '');
     setFormIsOngoing(Boolean(loan.isOngoing));
     setFormIsActive(loan.isActive !== undefined ? Boolean(loan.isActive) : true);
+    setFormDescriptionSi(loan.descriptionSi || loan.description || '');
+    setFormDescriptionEn(loan.descriptionEn || '');
+    setFormAdditionalDetails(loan.additionalDetails || loan.additionalDetailsSi || '');
     setFormEligibilityCriteriaSi(loan.eligibilityCriteriaSi || loan.eligibilityCriteria || '');
     setFormEligibilityCriteriaEn(loan.eligibilityCriteriaEn || '');
     setFormRequiredDocumentsSi(loan.requiredDocumentsSi || loan.requiredDocuments || '');
@@ -616,6 +631,10 @@ export default function LoanManagement() {
       if (formClosingDate) formData.append('closingDate', formClosingDate);
       formData.append('isOngoing', String(formIsOngoing));
       formData.append('isActive', String(formIsActive));
+      formData.append('descriptionSi', formDescriptionSi);
+      formData.append('descriptionEn', formDescriptionEn);
+      formData.append('description', formDescriptionSi || formDescriptionEn);
+      formData.append('additionalDetails', formAdditionalDetails);
       formData.append('eligibilityCriteriaSi', formEligibilityCriteriaSi);
       formData.append('eligibilityCriteriaEn', formEligibilityCriteriaEn);
       formData.append('eligibilityCriteria', formEligibilityCriteriaSi || formEligibilityCriteriaEn);
@@ -2040,6 +2059,19 @@ export default function LoanManagement() {
                         />
                       </div>
                     </div>
+
+                    <div className="pt-1">
+                      <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                        අමතර විස්තර (Additional Details) <span className="text-gray-400 font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="උදා: විශේෂ පොලී සහන, ණය ඇප කොන්දේසි හෝ අතිරේක තොරතුරු..."
+                        value={formAdditionalDetails}
+                        onChange={e => setFormAdditionalDetails(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs focus:ring-1 focus:ring-blue-500 focus:outline-hidden"
+                      />
+                    </div>
                   </div>
                 ) : (
                   <div className="border border-amber-200 rounded-xl p-3.5 bg-amber-50/20 space-y-3">
@@ -2086,6 +2118,19 @@ export default function LoanManagement() {
                           className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs focus:ring-1 focus:ring-amber-500 focus:outline-hidden"
                         />
                       </div>
+                    </div>
+
+                    <div className="pt-1">
+                      <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                        අමතර විස්තර (Additional Details) <span className="text-gray-400 font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="උදා: විශේෂ කොන්දේසි, වාරික සහන, අතිරේක සේවා හෝ යෙදවුම් විස්තර..."
+                        value={formAdditionalDetails}
+                        onChange={e => setFormAdditionalDetails(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs focus:ring-1 focus:ring-amber-500 focus:outline-hidden"
+                      />
                     </div>
                   </div>
                 );
@@ -2277,7 +2322,7 @@ export default function LoanManagement() {
                 <div className="flex flex-wrap items-center justify-between border-b border-gray-200 pb-2.5 gap-2">
                   <div className="flex items-center gap-1.5 font-bold text-gray-800 text-xs">
                     <FileText size={15} className="text-emerald-600" />
-                    <span>5. Eligibility Criteria, Required Documents & How to Apply</span>
+                    <span>5. Program Overview, Eligibility Criteria, Required Documents & How to Apply</span>
                   </div>
 
                   {/* Language Tab Switcher */}
@@ -2292,7 +2337,7 @@ export default function LoanManagement() {
                       }`}
                     >
                       <span>🇱🇰 සිංහල (Sinhala)</span>
-                      {(formEligibilityCriteriaSi || formRequiredDocumentsSi || formHowToApplySi) && (
+                      {(formDescriptionSi || formEligibilityCriteriaSi || formRequiredDocumentsSi || formHowToApplySi) && (
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                       )}
                     </button>
@@ -2306,7 +2351,7 @@ export default function LoanManagement() {
                       }`}
                     >
                       <span>🇬🇧 English</span>
-                      {(formEligibilityCriteriaEn || formRequiredDocumentsEn || formHowToApplyEn) && (
+                      {(formDescriptionEn || formEligibilityCriteriaEn || formRequiredDocumentsEn || formHowToApplyEn) && (
                         <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
                       )}
                     </button>
@@ -2323,6 +2368,43 @@ export default function LoanManagement() {
                       <span>Both (දෙකම)</span>
                     </button>
                   </div>
+                </div>
+
+                {/* 0. Program Overview / Description (විස්තරය) */}
+                <div className="space-y-3">
+                  {(activeGuidelineLang === 'si' || activeGuidelineLang === 'all') && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-[11px] font-bold text-gray-800 flex items-center gap-1.5">
+                          <span>විස්තරය (Program Overview / Description)</span>
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold">සිංහල</span>
+                        </label>
+                      </div>
+                      <RichTextEditor
+                        value={formDescriptionSi}
+                        onChange={setFormDescriptionSi}
+                        placeholder="e.g. මෙම ණය / ආධාර යෝජනා ක්‍රමයේ මූලික අරමුණ, පසුබිම සහ ලබාදෙන සහන පිළිබඳ හැඳින්වීම..."
+                        minHeight="140px"
+                      />
+                    </div>
+                  )}
+
+                  {(activeGuidelineLang === 'en' || activeGuidelineLang === 'all') && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-[11px] font-bold text-gray-800 flex items-center gap-1.5">
+                          <span>Program Overview / Description</span>
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 font-bold">English</span>
+                        </label>
+                      </div>
+                      <RichTextEditor
+                        value={formDescriptionEn}
+                        onChange={setFormDescriptionEn}
+                        placeholder="e.g. Brief introduction and general overview of this financial facility or support scheme..."
+                        minHeight="140px"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* 1. Eligibility Criteria */}
@@ -3023,6 +3105,43 @@ export default function LoanManagement() {
                   <span className="font-semibold text-gray-800">{viewingLoan.repaymentPeriod || 'N/A'}</span>
                 </div>
               </div>
+
+              {/* Additional Details if present */}
+              {viewingLoan.additionalDetails && (
+                <div className="p-3 bg-purple-50/70 rounded-xl border border-purple-100">
+                  <span className="text-[10px] font-bold text-purple-800 uppercase tracking-wide block mb-0.5">
+                    අමතර විස්තර (Additional Details)
+                  </span>
+                  <p className="text-gray-800">{viewingLoan.additionalDetails}</p>
+                </div>
+              )}
+
+              {/* Program Overview / Description */}
+              {(viewingLoan.descriptionSi || viewingLoan.descriptionEn || viewingLoan.description) && (
+                <div>
+                  <span className="font-bold text-gray-900 block mb-1">විස්තරය (Program Overview / Description)</span>
+                  <div className={(viewingLoan.descriptionSi || viewingLoan.description) && viewingLoan.descriptionEn ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : 'space-y-2'}>
+                    {(viewingLoan.descriptionSi || (!viewingLoan.descriptionEn && viewingLoan.description)) && (
+                      <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                        <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide block mb-1">🇱🇰 Sinhala (සිංහල)</span>
+                        <div
+                          className="text-gray-700 leading-relaxed prose prose-xs max-w-none text-xs"
+                          dangerouslySetInnerHTML={{ __html: sanitizeHtml(viewingLoan.descriptionSi || viewingLoan.description || '') }}
+                        />
+                      </div>
+                    )}
+                    {viewingLoan.descriptionEn && (
+                      <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                        <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wide block mb-1">🇬🇧 English</span>
+                        <div
+                          className="text-gray-700 leading-relaxed prose prose-xs max-w-none text-xs"
+                          dangerouslySetInnerHTML={{ __html: sanitizeHtml(viewingLoan.descriptionEn) }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Eligibility Criteria */}
               {(viewingLoan.eligibilityCriteriaSi || viewingLoan.eligibilityCriteriaEn || viewingLoan.eligibilityCriteria) && (

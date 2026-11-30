@@ -12,7 +12,8 @@ import {
   CheckCircle2,
   Building2,
   FileText,
-  HelpCircle
+  HelpCircle,
+  Info
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -61,6 +62,12 @@ interface LoanDetailData {
   closingDate: string | null;
   isOngoing: boolean;
   isActive: boolean;
+  description?: string | null;
+  descriptionSi?: string | null;
+  descriptionEn?: string | null;
+  additionalDetails?: string | null;
+  additionalDetailsSi?: string | null;
+  additionalDetailsEn?: string | null;
   eligibilityCriteria: string | null;
   eligibilityCriteriaSi: string | null;
   eligibilityCriteriaEn: string | null;
@@ -204,8 +211,8 @@ export default function LoanDetail() {
   const bannerImg = loan.coverBannerUrl || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&q=80&w=1600';
 
   // Check language availability for guidelines
-  const hasSiContent = Boolean(loan.eligibilityCriteriaSi || loan.requiredDocumentsSi || loan.howToApplySi || loan.eligibilityCriteria);
-  const hasEnContent = Boolean(loan.eligibilityCriteriaEn || loan.requiredDocumentsEn || loan.howToApplyEn);
+  const hasSiContent = Boolean(loan.descriptionSi || loan.description || loan.eligibilityCriteriaSi || loan.requiredDocumentsSi || loan.howToApplySi || loan.eligibilityCriteria);
+  const hasEnContent = Boolean(loan.descriptionEn || loan.eligibilityCriteriaEn || loan.requiredDocumentsEn || loan.howToApplyEn);
 
   return (
     <div className="min-h-screen bg-[#fbfdfa] flex flex-col">
@@ -252,75 +259,107 @@ export default function LoanDetail() {
           </div>
           {/* Top Key Financial Highlights Bar */}
           {loan.benefitOrValue || (loan.subCategory && loan.subCategory.nameEn?.toLowerCase() !== 'loans') ? (
-            <div className="bg-white rounded-2xl border border-amber-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/60">
-                <span className="text-[10px] text-amber-800 uppercase font-bold block mb-0.5">
-                  {isSinhala ? 'ප්‍රතිලාභය / වටිනාකම' : 'Benefit / Value'}
-                </span>
-                <span className="text-base sm:text-lg font-black text-amber-950">
-                  {loan.benefitOrValue || (isSinhala ? 'නොමිලේ / රාජ්‍ය ප්‍රදානය' : 'Free / Grant')}
-                </span>
-              </div>
+            <div className="bg-white rounded-2xl border border-amber-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 mb-8">
+              <div className={`grid grid-cols-1 ${loan.additionalDetails || loan.additionalDetailsSi || loan.additionalDetailsEn ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'} gap-4`}>
+                <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200/60">
+                  <span className="text-[10px] text-amber-800 uppercase font-bold block mb-0.5">
+                    {isSinhala ? 'ප්‍රතිලාභය / වටිනාකම' : 'Benefit / Value'}
+                  </span>
+                  <span className="text-base sm:text-lg font-black text-amber-950">
+                    {loan.benefitOrValue || (isSinhala ? 'නොමිලේ / රාජ්‍ය ප්‍රදානය' : 'Free / Grant')}
+                  </span>
+                </div>
 
-              <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100/60">
-                <span className="text-[10px] text-gray-500 uppercase font-bold block mb-0.5">
-                  {isSinhala ? 'ආයතනයේ දායකත්වය' : 'Institution Share'}
-                </span>
-                <span className="text-base sm:text-lg font-black text-emerald-800">
-                  {loan.institutionContribution !== undefined && loan.institutionContribution !== null
-                    ? `${loan.institutionContribution}%`
-                    : '100%'}
-                </span>
-              </div>
+                <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100/60">
+                  <span className="text-[10px] text-gray-500 uppercase font-bold block mb-0.5">
+                    {isSinhala ? 'ආයතනයේ දායකත්වය' : 'Institution Share'}
+                  </span>
+                  <span className="text-base sm:text-lg font-black text-emerald-800">
+                    {loan.institutionContribution !== undefined && loan.institutionContribution !== null
+                      ? `${loan.institutionContribution}%`
+                      : '100%'}
+                  </span>
+                </div>
 
-              <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-100/60">
-                <span className="text-[10px] text-gray-500 uppercase font-bold block mb-0.5">
-                  {isSinhala ? 'ගොවියාගේ දායකත්වය' : 'Farmer Share'}
-                </span>
-                <span className="text-base sm:text-lg font-black text-blue-900">
-                  {loan.farmerContribution !== undefined && loan.farmerContribution !== null
-                    ? `${loan.farmerContribution}%`
-                    : '0%'}
-                </span>
+                <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-100/60">
+                  <span className="text-[10px] text-gray-500 uppercase font-bold block mb-0.5">
+                    {isSinhala ? 'ගොවියාගේ දායකත්වය' : 'Farmer Share'}
+                  </span>
+                  <span className="text-base sm:text-lg font-black text-blue-900">
+                    {loan.farmerContribution !== undefined && loan.farmerContribution !== null
+                      ? `${loan.farmerContribution}%`
+                      : '0%'}
+                  </span>
+                </div>
+
+                {/* Additional Details (Optional) */}
+                {(loan.additionalDetails || loan.additionalDetailsSi || loan.additionalDetailsEn) && (
+                  <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-100/60">
+                    <span className="text-[10px] text-purple-800 uppercase font-bold block mb-0.5">
+                      {isSinhala ? 'අමතර විස්තර' : 'Additional Details'}
+                    </span>
+                    <span className="text-xs sm:text-sm font-semibold text-purple-950 block leading-tight">
+                      {isSinhala
+                        ? (loan.additionalDetailsSi || loan.additionalDetails || loan.additionalDetailsEn)
+                        : (loan.additionalDetailsEn || loan.additionalDetails || loan.additionalDetailsSi)}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 mb-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100/60">
-                <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
-                  {isSinhala ? 'උපරිම ණය මුදල' : 'Max Loan Amount'}
-                </span>
-                <span className="text-base sm:text-lg font-black text-emerald-800">
-                  {loan.maxLoanAmount ? `රු. ${loan.maxLoanAmount}` : 'විමසන්න'}
-                </span>
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 mb-8">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100/60">
+                  <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
+                    {isSinhala ? 'උපරිම ණය මුදල' : 'Max Loan Amount'}
+                  </span>
+                  <span className="text-base sm:text-lg font-black text-emerald-800">
+                    {loan.maxLoanAmount ? `රු. ${loan.maxLoanAmount}` : 'විමසන්න'}
+                  </span>
+                </div>
+
+                <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-100/60">
+                  <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
+                    {isSinhala ? 'වාර්ෂික පොලී අනුපාතය' : 'Annual Interest'}
+                  </span>
+                  <span className="text-base sm:text-lg font-black text-blue-900">
+                    {loan.annualInterestRate || 'විමසන්න'}
+                  </span>
+                </div>
+
+                <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-100/60">
+                  <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
+                    {isSinhala ? 'ආපසු ගෙවීමේ කාලය' : 'Repayment Period'}
+                  </span>
+                  <span className="text-base sm:text-lg font-black text-amber-900">
+                    {loan.repaymentPeriod || 'නියමිතයි'}
+                  </span>
+                </div>
+
+                <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-100/60">
+                  <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
+                    {isSinhala ? 'සහන කාලය' : 'Grace Period'}
+                  </span>
+                  <span className="text-base sm:text-lg font-black text-purple-900">
+                    {loan.gracePeriod || 'අදාළ නොවේ'}
+                  </span>
+                </div>
               </div>
 
-              <div className="p-3 bg-blue-50/60 rounded-xl border border-blue-100/60">
-                <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
-                  {isSinhala ? 'වාර්ෂික පොලී අනුපාතය' : 'Annual Interest'}
-                </span>
-                <span className="text-base sm:text-lg font-black text-blue-900">
-                  {loan.annualInterestRate || 'විමසන්න'}
-                </span>
-              </div>
-
-              <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-100/60">
-                <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
-                  {isSinhala ? 'ආපසු ගෙවීමේ කාලය' : 'Repayment Period'}
-                </span>
-                <span className="text-base sm:text-lg font-black text-amber-900">
-                  {loan.repaymentPeriod || 'නියමිතයි'}
-                </span>
-              </div>
-
-              <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-100/60">
-                <span className="text-[10px] text-gray-400 uppercase font-bold block mb-0.5">
-                  {isSinhala ? 'සහන කාලය' : 'Grace Period'}
-                </span>
-                <span className="text-base sm:text-lg font-black text-purple-900">
-                  {loan.gracePeriod || 'අදාළ නොවේ'}
-                </span>
-              </div>
+              {/* Additional Details for Standard Loans if present */}
+              {(loan.additionalDetails || loan.additionalDetailsSi || loan.additionalDetailsEn) && (
+                <div className="mt-3.5 p-3 bg-purple-50/60 rounded-xl border border-purple-100/60 flex items-start gap-2">
+                  <span className="text-[10px] text-purple-800 uppercase font-bold shrink-0">
+                    {isSinhala ? 'අමතර විස්තර:' : 'Additional Details:'}
+                  </span>
+                  <span className="text-xs text-purple-950 font-medium leading-relaxed">
+                    {isSinhala
+                      ? (loan.additionalDetailsSi || loan.additionalDetails || loan.additionalDetailsEn)
+                      : (loan.additionalDetailsEn || loan.additionalDetails || loan.additionalDetailsSi)}
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
@@ -361,6 +400,50 @@ export default function LoanDetail() {
                     >
                       දෙකම (Both)
                     </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 0. Program Overview / Description Section */}
+              {(loan.descriptionSi || loan.descriptionEn || loan.description) && (
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6">
+                  <div className="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
+                    <Info className="w-5 h-5 text-emerald-700" />
+                    <h2 className="text-base sm:text-lg font-bold text-gray-900">
+                      {isSinhala ? 'විස්තරය (Program Overview)' : 'Program Overview & Details'}
+                    </h2>
+                  </div>
+
+                  <div className="space-y-4">
+                    {(activeLangTab === 'si' || activeLangTab === 'both') && (loan.descriptionSi || loan.description) && (
+                      <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed">
+                        {activeLangTab === 'both' && (
+                          <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide block mb-1">
+                            🇱🇰 සිංහල (Sinhala)
+                          </span>
+                        )}
+                        <div
+                          dangerouslySetInnerHTML={{
+                            __html: sanitizeHtml(loan.descriptionSi || loan.description || ''),
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {(activeLangTab === 'en' || activeLangTab === 'both') && loan.descriptionEn && (
+                      <div className="prose prose-sm max-w-none text-gray-700 leading-relaxed pt-3 border-t border-gray-100/80">
+                        {activeLangTab === 'both' && (
+                          <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wide block mb-1">
+                            🇬🇧 English
+                          </span>
+                        )}
+                        <div
+                          dangerouslySetInnerHTML={{
+                            __html: sanitizeHtml(loan.descriptionEn),
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

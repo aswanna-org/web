@@ -3,13 +3,15 @@ import { Store, Sprout, Map, Building, ShoppingBag } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../../context/CartContext';
+import { useLocalizedPath } from '../../utils/language';
 
 export default function SecondaryNav() {
   const { i18n } = useTranslation();
   const location = useLocation();
+  const { l } = useLocalizedPath();
   const { isCartOpen, setIsCartOpen, itemCount } = useCart();
   const isSinhala = i18n.language === 'si';
-  const isHomePage = location.pathname === '/';
+  const isHomePage = location.pathname === '/' || location.pathname === '/en' || location.pathname === '/si';
 
   // Desktop 4 main services
   const desktopLinks = [
@@ -124,7 +126,7 @@ export default function SecondaryNav() {
   const getActiveIndex = () => {
     if (isCartOpen) return 4;
     return mobileTabs.findIndex(
-      (tab) => !tab.isCart && (location.pathname === tab.to || (tab.to !== '/' && location.pathname.startsWith(tab.to)))
+      (tab) => !tab.isCart && (location.pathname === l(tab.to) || (tab.to !== '/' && location.pathname.startsWith(l(tab.to))))
     );
   };
 
@@ -142,7 +144,7 @@ export default function SecondaryNav() {
             {desktopLinks.map((link) => (
               <Link
                 key={link.id}
-                to={link.to}
+                to={l(link.to)}
                 title={isSinhala ? `${link.titleSi} - ${link.descSi}` : `${link.titleEn} - ${link.descEn}`}
                 className={`relative overflow-hidden ${link.bgColor} rounded-full transition-all duration-300 group hover:shadow-[0_8px_32px_0_rgba(255,255,255,0.25)] hover:-translate-y-0.5 flex items-center justify-start ${
                   isFloating
@@ -240,7 +242,7 @@ export default function SecondaryNav() {
             return (
               <Link
                 key={tab.id}
-                to={tab.to}
+                to={l(tab.to)}
                 className="flex items-center justify-center w-full focus:outline-none"
               >
                 {tabContent}

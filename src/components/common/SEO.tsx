@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { trackPageView } from '../../utils/analytics';
+import { getLanguageFromPath, switchLanguageInPath, type SupportedLanguage } from '../../utils/language';
 
 export interface BreadcrumbItem {
   name: string;
@@ -21,7 +22,8 @@ export interface SEOProps {
 }
 
 const DEFAULT_TITLE = 'Aswanna - Digital Hub for Sri Lankan Agriculture | අස්වැන්න';
-const DEFAULT_DESC = 'ශ්‍රී ලාංකේය කෘෂිකර්මාන්තයට නවීන තාක්ෂණයේ සවිය එක් කරමින්, බිම් මට්ටමේ ගොවියාගේ සිට වාණිජ ව්‍යවසායකයා දක්වා නිවැරදි දැනුමෙන් සන්නද්ධ කරන පුරෝගාමී ඩිජිටල් කේන්ද්‍රස්ථානය - Aswanna Ceylon Agro.';
+const DEFAULT_DESC_EN = 'Aswanna is Sri Lanka’s premier digital agriculture hub, empowering farmers and agri-entrepreneurs with modern farming knowledge, verified plant nurseries, agricultural courses, loan schemes, and government services directory.';
+const DEFAULT_DESC_SI = 'ශ්‍රී ලාංකේය කෘෂිකර්මාන්තයට නවීන තාක්ෂණයේ සවිය එක් කරමින්, බිම් මට්ටමේ ගොවියාගේ සිට වාණිජ ව්‍යවසායකයා දක්වා නිවැරදි දැනුමෙන් සන්නද්ධ කරන පුරෝගාමී ඩිජිටල් කේන්ද්‍රස්ථානය - Aswanna Ceylon Agro.';
 const DEFAULT_IMAGE = 'https://aswanna.lk/images/aswanna_logo_square.png';
 const BASE_URL = 'https://aswanna.lk';
 
@@ -45,6 +47,17 @@ function setCanonical(url: string) {
   link.setAttribute('href', url);
 }
 
+function setHreflang(lang: string, url: string) {
+  let link = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${lang}"]`);
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', lang);
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', url);
+}
+
 function cleanCanonicalUrl(inputUrl?: string, pathname: string = '/'): string {
   let target = inputUrl 
     ? (inputUrl.startsWith('http') ? inputUrl : `${BASE_URL}${inputUrl.startsWith('/') ? '' : '/'}${inputUrl}`)
@@ -61,7 +74,7 @@ function cleanCanonicalUrl(inputUrl?: string, pathname: string = '/'): string {
 
 export default function SEO({
   title,
-  description = DEFAULT_DESC,
+  description,
   keywords,
   canonical,
   image = DEFAULT_IMAGE,
@@ -74,46 +87,66 @@ export default function SEO({
   const { i18n } = useTranslation();
 
   useEffect(() => {
-    // 1. Title
-    const fullTitle = title 
-      ? (title.includes('Aswanna') ? title : `${title} | Aswanna`) 
-      : DEFAULT_TITLE;
-    document.title = fullTitle;
-
-    // 2. Language attribute on <html>
-    const currentLang = i18n.language || 'si';
+    // 1. Language detection from current URL path or i18n state
+    const currentLang: SupportedLanguage = getLanguageFromPath(location.pathname) || (i18n.language === 'si' ? 'si' : 'en');
+    
+    // Sync document element lang attribute strictly
     document.documentElement.lang = currentLang;
 
-    // 3. Robots directive (noindex for private/auth/admin/error views)
+    // 2. Title
+    const fullTitle = title 
+      ? (title.includes('Aswanna') ? title : `${title} | Aswanna`) 
+      : (currentLang === 'en' ? 'Aswanna | Digital Hub for Sri Lankan Agriculture' : DEFAULT_TITLE);
+    document.title = fullTitle;
+
+    // Default description based on language
+    const metaDescription = description || (currentLang === 'si' ? DEFAULT_DESC_SI : DEFAULT_DESC_EN);
+
+    // 3. Robots directive
     if (noindex) {
       setMetaTag('name', 'robots', 'noindex, nofollow');
     } else {
       setMetaTag('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
     }
 
-    // 4. Canonical URL
+    // 4. Canonical & Hreflang Tags
     const canonicalUrl = cleanCanonicalUrl(canonical, location.pathname);
     setCanonical(canonicalUrl);
 
+    // Compute alternate URLs for both language versions
+    const rawPath = location.pathname.split('?')[0].split('#')[0];
+    const enPath = switchLanguageInPath(rawPath, 'en');
+    const siPath = switchLanguageInPath(rawPath, 'si');
+
+    const enUrl = `${BASE_URL}${enPath === '/en/' ? '/en' : enPath}`;
+    const siUrl = `${BASE_URL}${siPath === '/si/' ? '/si' : siPath}`;
+
+    // Emit multilingual hreflangs
+    setHreflang('en', enUrl);
+    setHreflang('si', siUrl);
+    // x-default points to default English language version
+    setHreflang('x-default', enUrl);
+
     // 5. Meta Description & Keywords
-    setMetaTag('name', 'description', description);
+    setMetaTag('name', 'description', metaDescription);
     if (keywords) {
       setMetaTag('name', 'keywords', keywords);
     }
 
     // 6. OpenGraph Tags
     setMetaTag('property', 'og:title', fullTitle);
-    setMetaTag('property', 'og:description', description);
+    setMetaTag('property', 'og:description', metaDescription);
     setMetaTag('property', 'og:url', canonicalUrl);
     setMetaTag('property', 'og:image', image.startsWith('http') ? image : `${BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`);
     setMetaTag('property', 'og:type', type);
     setMetaTag('property', 'og:site_name', 'Aswanna Ceylon Agro');
     setMetaTag('property', 'og:locale', currentLang === 'si' ? 'si_LK' : 'en_US');
+    setMetaTag('property', 'og:locale:alternate', currentLang === 'si' ? 'en_US' : 'si_LK');
 
     // 7. Twitter Card Tags
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', fullTitle);
-    setMetaTag('name', 'twitter:description', description);
+    setMetaTag('name', 'twitter:description', metaDescription);
     setMetaTag('name', 'twitter:image', image.startsWith('http') ? image : `${BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`);
 
     // 8. JSON-LD Structured Data (combines custom schema & BreadcrumbList)

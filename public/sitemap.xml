@@ -2,190 +2,364 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
 
-  <!-- Home Page -->
+  <!-- Home Pages -->
   <url>
-    <loc>https://aswanna.lk/</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/?lang=si"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en"/>
   </url>
 
   <!-- Marketplace / Products -->
   <url>
-    <loc>https://aswanna.lk/marketplace</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/marketplace</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/marketplace"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/marketplace"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/marketplace"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/marketplace</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/marketplace"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/marketplace"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/marketplace"/>
   </url>
 
   <!-- Agro Knowledge Hub -->
   <url>
-    <loc>https://aswanna.lk/agro</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/agro</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/agro"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/agro"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/agro"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/agro</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/agro"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/agro"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/agro"/>
   </url>
 
   <!-- Education & Courses -->
   <url>
-    <loc>https://aswanna.lk/education</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/education</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/education"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/education"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/education"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/education</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/education"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/education"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/education"/>
   </url>
 
   <!-- Short Courses & Practical Workshops -->
   <url>
-    <loc>https://aswanna.lk/short-courses</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/short-courses</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/short-courses"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/short-courses"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/short-courses"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/short-courses</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/short-courses"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/short-courses"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/short-courses"/>
   </url>
 
   <!-- Plant Finder & Nurseries -->
   <url>
-    <loc>https://aswanna.lk/plant-finder</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/plant-finder</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/plant-finder"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/plant-finder"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/plant-finder"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/plant-finder</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/plant-finder"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/plant-finder"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/plant-finder"/>
   </url>
 
   <!-- Mushroom Cultivation & Spawn Directory -->
   <url>
-    <loc>https://aswanna.lk/mushrooms</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/mushrooms</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.80</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/mushrooms"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/mushrooms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/mushrooms"/>
   </url>
-
-  <!-- Govijana Sewa Agrarian Services Centers -->
   <url>
-    <loc>https://aswanna.lk/govijana-sewa</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <!-- Daily Agri News -->
-  <url>
-    <loc>https://aswanna.lk/news</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <!-- Blogs & Agri Articles -->
-  <url>
-    <loc>https://aswanna.lk/blog</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-  </url>
-
-  <!-- Agricultural Lands Directory -->
-  <url>
-    <loc>https://aswanna.lk/agro-lands</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/si/mushrooms</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.80</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/mushrooms"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/mushrooms"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/mushrooms"/>
   </url>
 
-  <!-- Agri Information Hub -->
+  <!-- Govijana Sewa Agrarian Services Directory -->
   <url>
-    <loc>https://aswanna.lk/agri-info-hub</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/govijana-sewa</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/govijana-sewa"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/govijana-sewa"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/govijana-sewa"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/govijana-sewa</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/govijana-sewa"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/govijana-sewa"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/govijana-sewa"/>
+  </url>
+
+  <!-- Agricultural Loans & Financial Assistance -->
+  <url>
+    <loc>https://aswanna.lk/en/loans</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/loans"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/loans"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/loans"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/loans</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/loans"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/loans"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/loans"/>
+  </url>
+
+  <!-- Agricultural News -->
+  <url>
+    <loc>https://aswanna.lk/en/news</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/news"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/news"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/news"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/news</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/news"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/news"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/news"/>
+  </url>
+
+  <!-- Agri Knowledge Blog -->
+  <url>
+    <loc>https://aswanna.lk/en/blog</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/blog"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/blog"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/blog"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/blog</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/blog"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/blog"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/blog"/>
+  </url>
+
+  <!-- Agricultural Lands -->
+  <url>
+    <loc>https://aswanna.lk/en/agro-lands</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.80</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/agro-lands"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/agro-lands"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/agro-lands"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/agro-lands</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.80</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/agro-lands"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/agro-lands"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/agro-lands"/>
   </url>
 
-  <!-- Government Agri Institutions -->
+  <!-- Careers & Agro Jobs -->
   <url>
-    <loc>https://aswanna.lk/government-institutions</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-
-  <!-- Private Agri Institutions -->
-  <url>
-    <loc>https://aswanna.lk/private-institutions</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-
-  <!-- International Agri Organizations -->
-  <url>
-    <loc>https://aswanna.lk/international-institutions</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-
-  <!-- Careers & Job Opportunities -->
-  <url>
-    <loc>https://aswanna.lk/careers</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/careers</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.80</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/careers"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/careers"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/careers"/>
   </url>
-
-  <!-- Publications & Handbooks -->
   <url>
-    <loc>https://aswanna.lk/publications-manuals</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-
-  <!-- Agri Extension Materials -->
-  <url>
-    <loc>https://aswanna.lk/agri-extension-materials</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-
-  <!-- Agricultural Educational Institutes -->
-  <url>
-    <loc>https://aswanna.lk/agricultural-educational-institutes</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-
-  <!-- Research Papers -->
-  <url>
-    <loc>https://aswanna.lk/research-papers</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.70</priority>
-  </url>
-
-  <!-- Gallery -->
-  <url>
-    <loc>https://aswanna.lk/gallery</loc>
-    <lastmod>2026-11-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.65</priority>
+    <loc>https://aswanna.lk/si/careers</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.80</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/careers"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/careers"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/careers"/>
   </url>
 
   <!-- About Us -->
   <url>
-    <loc>https://aswanna.lk/about</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/about</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/about"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/about"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/about"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/about</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/about"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/about"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/about"/>
   </url>
 
   <!-- Contact Us -->
   <url>
-    <loc>https://aswanna.lk/contact</loc>
-    <lastmod>2026-11-11</lastmod>
+    <loc>https://aswanna.lk/en/contact</loc>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/contact"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/contact</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/contact"/>
+  </url>
+
+  <!-- Privacy Policy -->
+  <url>
+    <loc>https://aswanna.lk/en/privacy-policy</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.50</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/privacy-policy"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/privacy-policy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/privacy-policy"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/privacy-policy</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.50</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/privacy-policy"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/privacy-policy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/privacy-policy"/>
+  </url>
+
+  <!-- Terms of Service -->
+  <url>
+    <loc>https://aswanna.lk/en/terms-of-service</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.50</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/terms-of-service"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/terms-of-service"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/terms-of-service"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/terms-of-service</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.50</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/terms-of-service"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/terms-of-service"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/terms-of-service"/>
+  </url>
+
+  <!-- FAQ -->
+  <url>
+    <loc>https://aswanna.lk/en/faq</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.60</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/faq"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/faq"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/faq"/>
+  </url>
+  <url>
+    <loc>https://aswanna.lk/si/faq</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.60</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aswanna.lk/en/faq"/>
+    <xhtml:link rel="alternate" hreflang="si" href="https://aswanna.lk/si/faq"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aswanna.lk/en/faq"/>
   </url>
 
 </urlset>

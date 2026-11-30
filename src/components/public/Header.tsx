@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import FontSizeSwitcher from './FontSizeSwitcher';
+import { useLocalizedPath } from '../../utils/language';
 
 interface Category {
   id: string;
@@ -17,6 +18,7 @@ interface Category {
 
 export default function Header() {
   const { t, i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   const { user, logout, openLoginModal, isAuthenticated } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
@@ -80,18 +82,18 @@ export default function Header() {
         <div className="container mx-auto px-4 lg:px-8 flex items-center justify-between">
 
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
+          <Link to={l('/')} className="flex items-center gap-2">
             <img src="/images/aswanna_logo.png" alt="Aswanna Logo" className="h-12 sm:h-16 xl:h-24 w-auto object-contain" />
           </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden xl:flex items-center gap-5 2xl:gap-8">
-            <Link to="/" className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.home')}</Link>
-            <Link to="/about" className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.about')}</Link>
+            <Link to={l('/')} className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.home')}</Link>
+            <Link to={l('/about')} className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.about')}</Link>
 
             {/* Agro Technology Dropdown */}
             <div className="relative group">
-              <Link to="/agro" className="flex items-center gap-1 text-white text-[15px] font-medium hover:text-white/80 transition-colors py-2">
+              <Link to={l('/agro')} className="flex items-center gap-1 text-white text-[15px] font-medium hover:text-white/80 transition-colors py-2">
                 {t('header.agroTechnology', 'Agro Technology')} <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180 duration-200" />
               </Link>
               <div className="absolute top-full left-0 hidden group-hover:flex pt-2 w-64">
@@ -102,7 +104,7 @@ export default function Header() {
                       return (
                         <div key={cat.id} className="relative group/sub">
                           <Link
-                            to={`/agro/${cat.slug}`}
+                            to={l(`/agro/${cat.slug}`)}
                             className="flex items-center justify-between px-3 py-2.5 rounded-full hover:bg-green-50 text-sm font-medium text-gray-700 hover:text-green-700 transition-colors w-full text-left"
                           >
                             {isSinhala ? (cat.sinhalaName || cat.name) : cat.name}
@@ -118,7 +120,7 @@ export default function Header() {
                                     return (
                                       <Link
                                         key={subCat.id}
-                                        to={`/agro/${cat.slug}/${subCat.slug}`}
+                                        to={l(`/agro/${cat.slug}/${subCat.slug}`)}
                                         className="px-3 py-2.5 rounded-full hover:bg-green-50 text-sm font-medium text-gray-700 hover:text-green-700 transition-colors"
                                       >
                                         {isSinhala ? (subCat.sinhalaName || subCat.name) : subCat.name}
@@ -138,11 +140,11 @@ export default function Header() {
             </div>
 
 
-            <Link to="/news" className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.news', 'News')}</Link>
-            <Link to="/blog" className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.blog', 'Blog')}</Link>
-            <Link to="/careers" className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.careers', 'Careers')}</Link>
-            <Link to="/education" className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.education', 'Education')}</Link>
-            <Link to="/gallery" className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.gallery', 'Gallery')}</Link>
+            <Link to={l('/news')} className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.news', 'News')}</Link>
+            <Link to={l('/blog')} className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.blog', 'Blog')}</Link>
+            <Link to={l('/careers')} className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.careers', 'Careers')}</Link>
+            <Link to={l('/education')} className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.education', 'Education')}</Link>
+            <Link to={l('/gallery')} className="text-white text-[15px] font-medium hover:text-white/80 transition-colors">{t('header.gallery', 'Gallery')}</Link>
           </nav>
 
           {/* Desktop Actions */}
@@ -155,7 +157,7 @@ export default function Header() {
 
             {/* Contact Us Glass Icon Pill */}
             <Link
-              to="/pages/contact"
+              to={l('/contact')}
               className="glass-btn h-[38px] w-[38px] px-0 flex items-center justify-center rounded-full hover:scale-105 transition-all"
               title={t('header.contact', 'Contact Us')}
               aria-label={t('header.contact', 'Contact Us')}
@@ -235,7 +237,7 @@ export default function Header() {
         <div className="flex flex-col p-6 h-full overflow-y-auto pb-24">
           <nav className="flex flex-col gap-6 text-white text-xl">
             <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.home')}</Link>
-            <Link to="/about" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.about')}</Link>
+            <Link to={l('/about')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.about')}</Link>
 
             {/* Mobile Agro Technology */}
             <div className="flex flex-col">
@@ -248,7 +250,7 @@ export default function Header() {
               </button>
               {openSubmenu === 'agro' && (
                 <div className="flex flex-col pl-4 border-l-2 border-[var(--color-primary)]/30 space-y-4 mt-4">
-                  <Link to="/agro" onClick={() => setIsMobileMenuOpen(false)} className="text-[var(--color-primary)] text-base font-bold hover:text-white transition-colors">
+                  <Link to={l('/agro')} onClick={() => setIsMobileMenuOpen(false)} className="text-[var(--color-primary)] text-base font-bold hover:text-white transition-colors">
                     {t('agro.allMainCategories', 'All Categories')}
                   </Link>
                   {mainCategories.map((cat) => {
@@ -258,7 +260,7 @@ export default function Header() {
                       <div key={cat.id} className="flex flex-col border-b border-white/5 pb-2">
                         <div className="flex items-center justify-between py-1">
                           <Link
-                            to={`/agro/${cat.slug}`}
+                            to={l(`/agro/${cat.slug}`)}
                             onClick={() => setIsMobileMenuOpen(false)}
                             className="flex items-center gap-2 text-gray-200 text-sm font-bold hover:text-emerald-400 transition-colors flex-1"
                           >
@@ -286,7 +288,7 @@ export default function Header() {
                             {subCats.map((subCat) => (
                               <Link
                                 key={subCat.id}
-                                to={`/agro/${cat.slug}/${subCat.slug}`}
+                                to={l(`/agro/${cat.slug}/${subCat.slug}`)}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className="text-gray-300 text-xs hover:text-emerald-300 transition-colors"
                               >
@@ -303,17 +305,17 @@ export default function Header() {
             </div>
 
 
-            <Link to="/news" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.news', 'News')}</Link>
-            <Link to="/blog" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.blog', 'Blog')}</Link>
-            <Link to="/careers" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.careers', 'Careers')}</Link>
-            <Link to="/education" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.education', 'Education')}</Link>
-            <Link to="/gallery" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.gallery', 'Gallery')}</Link>
+            <Link to={l('/news')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.news', 'News')}</Link>
+            <Link to={l('/blog')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.blog', 'Blog')}</Link>
+            <Link to={l('/careers')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.careers', 'Careers')}</Link>
+            <Link to={l('/education')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.education', 'Education')}</Link>
+            <Link to={l('/gallery')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.gallery', 'Gallery')}</Link>
 
 
             {/* Contact & Login for mobile */}
             <div className="flex flex-col gap-4 mt-2 pt-6 border-t border-white/10">
               <Link
-                to="/pages/contact"
+                to={l('/contact')}
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="glass-btn w-full py-3.5 text-base"
               >

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
+import { getLanguageFromPath } from '../../utils/language';
 
 declare global {
   interface Window {
@@ -33,7 +35,7 @@ export interface GoogleAdProps {
    */
   responsive?: boolean;
   /**
-   * Show a subtle "Advertisement / දැන්වීමයි" label above the ad (recommended for AdSense policy compliance)
+   * Show a subtle "Advertisement" label above the ad (recommended for AdSense policy compliance)
    */
   showLabel?: boolean;
   /**
@@ -44,6 +46,23 @@ export interface GoogleAdProps {
    * Inline CSS style for the ad unit container
    */
   style?: React.CSSProperties;
+}
+
+/**
+ * Loads the AdSense script dynamically ONLY on English pages.
+ * On Sinhala routes, the script is never injected, avoiding unsupported language policy violations.
+ */
+function ensureAdSenseScriptLoaded(clientId: string) {
+  if (typeof document === 'undefined') return;
+  const scriptId = 'google-adsense-script';
+  if (!document.getElementById(scriptId)) {
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${clientId}`;
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    document.head.appendChild(script);
+  }
 }
 
 export default function GoogleAd({
@@ -58,11 +77,17 @@ export default function GoogleAd({
   style
 }: GoogleAdProps) {
   const { i18n } = useTranslation();
-  const isSinhala = i18n.language === 'si';
+  const location = useLocation();
+
+  // Detect current language strictly from path or i18n state
+  const currentLang = getLanguageFromPath(location.pathname) || (i18n.language === 'si' ? 'si' : 'en');
+  const isEnglish = currentLang === 'en';
+
   const adRef = useRef<HTMLModElement | null>(null);
   const [adPushed, setAdPushed] = useState(false);
   const [isUnfilled, setIsUnfilled] = useState(false);
 
+  // Read Publisher ID from environment or fallback placeholder
   const clientId = client || import.meta.env.VITE_ADSENSE_CLIENT_ID || 'ca-pub-9763703420840419';
   const isPlaceholderId = !clientId || clientId.includes('XXXX');
 
@@ -72,8 +97,15 @@ export default function GoogleAd({
       window.location.hostname === '127.0.0.1' ||
       window.location.hostname.includes('192.168.'));
 
+  // ALL HOOKS MUST RUN UNCONDITIONALLY (React Rules of Hooks)
   useEffect(() => {
-    // Only attempt to push when not already processed by AdSense
+    // Only attempt on English pages with valid client ID
+    if (!isEnglish) return;
+
+    if (!isPlaceholderId && !isLocalhost) {
+      ensureAdSenseScriptLoaded(clientId);
+    }
+
     if (adRef.current && !adPushed && !isPlaceholderId && !isLocalhost) {
       try {
         const isAlreadyFilled = adRef.current.getAttribute('data-adsbygoogle-status');
@@ -85,12 +117,11 @@ export default function GoogleAd({
         console.warn('AdSense push error or ad-blocker detected:', err);
       }
     }
-  }, [adPushed, isPlaceholderId, isLocalhost, slot]);
+  }, [isEnglish, adPushed, isPlaceholderId, isLocalhost, slot, clientId]);
 
-  // On production, if AdSense cannot fill an ad or account is pending approval,
-  // Google sets data-ad-status="unfilled". In that case, hide the container so no blank space appears.
+  // On production, if AdSense cannot fill an ad or account is pending approval, Google sets data-ad-status="unfilled".
   useEffect(() => {
-    if (!adRef.current || isLocalhost) return;
+    if (!isEnglish || !adRef.current || isLocalhost) return;
     const observer = new MutationObserver(() => {
       if (adRef.current?.getAttribute('data-ad-status') === 'unfilled') {
         setIsUnfilled(true);
@@ -98,7 +129,15 @@ export default function GoogleAd({
     });
     observer.observe(adRef.current, { attributes: true, attributeFilter: ['data-ad-status'] });
     return () => observer.disconnect();
-  }, [isLocalhost]);
+  }, [isEnglish, isLocalhost]);
+
+  // POLICY REQUIREMENT:
+  // Sinhala is NOT a supported Google AdSense content language.
+  // Ads must NEVER render or request ad inventory on Sinhala (/si/) routes.
+  // This return statement is now safely placed AFTER all hooks have executed.
+  if (!isEnglish) {
+    return null;
+  }
 
   // If unfilled on production, hide the container completely
   if (isUnfilled && !isLocalhost) {
@@ -132,12 +171,11 @@ export default function GoogleAd({
         <div className="border border-dashed border-emerald-300/80 bg-emerald-50/60 rounded-xl p-4 sm:p-5 text-center text-xs text-emerald-800 flex flex-col items-center justify-center gap-1.5">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-[11px] font-semibold text-emerald-900">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Google AdSense • Preview Mode
+            Google AdSense • English Route Only
           </div>
           <p className="text-[11px] text-emerald-700 max-w-md">
-            {isSinhala
-              ? 'Google AdSense මඟින් Localhost හි දැන්වීම් පෙන්වන්නේ නැත. සයිට් එක Deploy කර AdSense මඟින් aswanna.lk අනුමත (Approve) වූ පසු මෙහි සජීවීව දැන්වීම් දිස්වනු ඇත.'
-              : 'Google AdSense does not serve live ads on localhost. Once approved, live ads will display on aswanna.lk.'}
+            Ads are compliant with AdSense Supported Languages and only render on English pages (/en/*).
+            Once approved, live ads will display in this container.
           </p>
           {slot && (
             <code className="text-[10px] font-mono bg-white/80 border border-emerald-200 px-2 py-0.5 rounded text-emerald-900">
@@ -150,7 +188,7 @@ export default function GoogleAd({
           {/* Policy Label (only shown when ad container is active) */}
           {showLabel && (
             <div className="text-[10px] tracking-wider uppercase text-gray-400 font-medium mb-1.5 select-none">
-              {isSinhala ? 'දැන්වීමයි' : 'Advertisement'}
+              Advertisement
             </div>
           )}
 

@@ -5,7 +5,7 @@ import {
   Calendar, BookOpen, Layers, Globe, Check,
   Send, DollarSign,
   GraduationCap, X, ExternalLink, FileText,
-  Briefcase, Sparkles, Copy, Download, ArrowLeft
+  Briefcase, Sparkles, Download, ArrowLeft
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
@@ -213,7 +213,6 @@ export default function EducationDetail() {
 
   const [course, setCourse] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Application Modal state
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
@@ -231,13 +230,6 @@ export default function EducationDetail() {
   const [appError, setAppError] = useState('');
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-  const handleCopyLink = (url: string) => {
-    if (!url) return;
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
 
   useEffect(() => {
     if (!slug) return;
@@ -695,86 +687,6 @@ export default function EducationDetail() {
                   </span>
                 </p>
               </div>
-
-              {/* Field: Online Application URL (Google Form) */}
-              {course.applyUrl && (
-                <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200/80 sm:col-span-2 lg:col-span-3">
-                  <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <Globe size={14} className="text-emerald-700 shrink-0" />
-                    <span>{isSinhala ? 'මාර්ගගත අයදුම්පත් සබැඳිය (Google Form)' : 'Online Application Link (Google Form)'}</span>
-                  </p>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <div className="flex-1 bg-white px-3.5 py-2.5 rounded-lg border border-emerald-200 text-xs text-gray-700 font-mono truncate select-all">
-                      {course.applyUrl}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyLink(course.applyUrl)}
-                        className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
-                      >
-                        {copiedLink ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                        <span>{copiedLink ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : (isSinhala ? 'ලින්ක් එක Copy කරන්න' : 'Copy Link')}</span>
-                      </button>
-                      <a
-                        href={formatExternalUrl(course.applyUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition-all shadow-2xs"
-                      >
-                        <ExternalLink size={14} />
-                        <span>{isSinhala ? 'පෝරමය විවෘත කරන්න' : 'Open Form'}</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Field: Downloadable Application File (PDF / Doc) */}
-              {course.applicationFileUrl && (
-                <div className="p-4 bg-blue-50/60 rounded-xl border border-blue-200/80 sm:col-span-2 lg:col-span-3">
-                  <p className="text-[11px] font-bold text-blue-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <FileText size={14} className="text-blue-700 shrink-0" />
-                    <span>{isSinhala ? 'අයදුම්පත්‍රය බාගත කිරීම සඳහා ලේඛනය (PDF)' : 'Downloadable Application Document (PDF)'}</span>
-                  </p>
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white p-3.5 rounded-lg border border-blue-200">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-                        <FileText size={20} />
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-gray-900 block">
-                          {isSinhala ? 'නිල පාඨමාලා අයදුම්පත්‍රය' : 'Official Course Application Form'}
-                        </span>
-                        <span className="text-[11px] text-gray-500">
-                          {isSinhala ? 'බාගත කර මුද්‍රණය කර පුරවා භාරදෙන්න' : 'Download, print, fill and submit'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                      <a
-                        href={formatExternalUrl(course.applicationFileUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-blue-50 border border-blue-300 text-blue-800 rounded-lg text-xs font-bold transition-all"
-                      >
-                        <ExternalLink size={14} />
-                        <span>{isSinhala ? 'පෙරදසුන' : 'View'}</span>
-                      </a>
-                      <a
-                        href={formatExternalUrl(course.applicationFileUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download
-                        className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-2xs"
-                      >
-                        <Download size={14} />
-                        <span>{isSinhala ? 'බාගත කරන්න' : 'Download'}</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -808,140 +720,6 @@ export default function EducationDetail() {
             }}
           />
         </div>
-
-        {/* ── 3.5 APPLICATION LINKS & DOWNLOADABLE DOCUMENTS ── */}
-        {(course.applyUrl || course.applicationFileUrl) && (
-          <div className="bg-white rounded-2xl border border-emerald-200/80 shadow-sm p-6 md:p-8 space-y-6 bg-gradient-to-br from-white via-emerald-50/20 to-teal-50/20">
-            <div className="flex items-center justify-between border-b border-emerald-100 pb-3.5 flex-wrap gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
-                  <FileText size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-gray-900">
-                    {isSinhala ? 'අයදුම්පත් සහ බාගත හැකි ලේඛන' : 'Application Links & Downloadable Documents'}
-                  </h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    {isSinhala ? 'මෙම පාඨමාලාවට අයදුම් කිරීමට පහත සබැඳි හෝ ලේඛන භාවිතා කරන්න.' : 'Use the official links and forms below to apply for this course.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              
-              {/* Card 1: Google Form / Online Link */}
-              {course.applyUrl && (
-                <div className="bg-white rounded-xl p-5 border border-emerald-200/90 shadow-2xs flex flex-col justify-between space-y-4 hover:border-emerald-300 transition-all">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                        <Globe size={13} /> {isSinhala ? 'මාර්ගගත අයදුම්පත' : 'Online Form'}
-                      </span>
-                      <span className="text-[11px] font-mono text-gray-400">Google Form</span>
-                    </div>
-                    <h4 className="text-sm font-bold text-gray-900 leading-snug">
-                      {isSinhala ? 'මාර්ගගතව සෘජුවම අයදුම් කරන්න' : 'Direct Online Application Link'}
-                    </h4>
-                    <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                      {isSinhala
-                        ? 'Google Form සබැඳිය මඟින් ඔබගේ තොරතුරු පහසුවෙන් මාර්ගගතව ඉදිරිපත් කළ හැක.'
-                        : 'Submit your application details directly via the official online form.'}
-                    </p>
-
-                    {/* URL View & Copy Box */}
-                    <div className="mt-3.5 bg-gray-50 p-2.5 rounded-lg border border-gray-200 flex items-center gap-2">
-                      <ExternalLink size={14} className="text-gray-400 shrink-0" />
-                      <span className="text-xs text-gray-700 font-mono truncate select-all flex-1">
-                        {course.applyUrl}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => handleCopyLink(course.applyUrl)}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3.5 bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold rounded-xl text-xs transition-all shadow-2xs cursor-pointer"
-                    >
-                      {copiedLink ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} />}
-                      <span>{copiedLink ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : (isSinhala ? 'ලින්ක් එක Copy කරන්න' : 'Copy Link')}</span>
-                    </button>
-                    <a
-                      href={formatExternalUrl(course.applyUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-all shadow-sm"
-                    >
-                      <ExternalLink size={15} />
-                      <span>{isSinhala ? 'පෝරමය විවරුත කරන්න' : 'Open Form'}</span>
-                    </a>
-                  </div>
-                </div>
-              )}
-
-              {/* Card 2: Uploaded PDF / Application File */}
-              {course.applicationFileUrl && (
-                <div className="bg-white rounded-xl p-5 border border-blue-200/90 shadow-2xs flex flex-col justify-between space-y-4 hover:border-blue-300 transition-all">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
-                        <FileText size={13} /> {isSinhala ? 'බාගත හැකි ලේඛනය' : 'PDF Document'}
-                      </span>
-                      <span className="text-[11px] font-mono text-gray-400">PDF / Word</span>
-                    </div>
-                    <h4 className="text-sm font-bold text-gray-900 leading-snug">
-                      {isSinhala ? 'නිල පාඨමාලා අයදුම්පත්‍රය' : 'Official Course Application Form'}
-                    </h4>
-                    <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                      {isSinhala
-                        ? 'මුද්‍රිත අයදුම්පත්‍රය බාගත කර, සම්පූර්ණ කර අදාළ ආයතනය වෙත භාරදීම හෝ තැපැල් කිරීමට භාවිතා කරන්න.'
-                        : 'Download the physical form to print, complete by hand, and submit or post to the center.'}
-                    </p>
-
-                    {/* File Box Preview */}
-                    <div className="mt-3.5 bg-blue-50/50 p-2.5 rounded-lg border border-blue-100 flex items-center gap-2.5">
-                      <FileText size={18} className="text-blue-600 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <span className="text-xs font-bold text-gray-800 block truncate">
-                          {course.title} - {isSinhala ? 'අයදුම්පත්‍රය' : 'Application Form'}
-                        </span>
-                        <span className="text-[10px] text-gray-500 font-mono truncate block">
-                          {course.applicationFileUrl.split('/').pop() || 'application_form.pdf'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 pt-2">
-                    <a
-                      href={formatExternalUrl(course.applicationFileUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3.5 bg-white hover:bg-blue-50 border border-blue-300 text-blue-800 font-bold rounded-xl text-xs transition-all shadow-2xs"
-                    >
-                      <ExternalLink size={15} />
-                      <span>{isSinhala ? 'පෙරදසුන' : 'View'}</span>
-                    </a>
-                    <a
-                      href={formatExternalUrl(course.applicationFileUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      download
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition-all shadow-sm"
-                    >
-                      <Download size={15} />
-                      <span>{isSinhala ? 'බාගත කරන්න' : 'Download PDF'}</span>
-                    </a>
-                  </div>
-                </div>
-              )}
-
-            </div>
-          </div>
-        )}
 
         {/* ── 4. SYLLABUS MODULES ── */}
         {course.modules && course.modules.length > 0 && (

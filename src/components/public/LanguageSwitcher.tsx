@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Globe, Check } from 'lucide-react';
+import { switchLanguageInPath, type SupportedLanguage } from '../../utils/language';
 
 interface LanguageSwitcherProps {
   className?: string;
@@ -14,10 +16,12 @@ export default function LanguageSwitcher({
   variant = 'glass',
 }: LanguageSwitcherProps) {
   const { i18n } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const currentLangCode = (i18n.language === 'si' ? 'si' : 'en') as 'en' | 'si';
+  const currentLangCode = (i18n.language === 'si' ? 'si' : 'en') as SupportedLanguage;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -29,13 +33,29 @@ export default function LanguageSwitcher({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleToggleLanguage = () => {
-    const nextLang = currentLangCode === 'si' ? 'en' : 'si';
-    i18n.changeLanguage(nextLang);
+  const changeLanguageAndNavigate = (targetLang: SupportedLanguage) => {
+    i18n.changeLanguage(targetLang);
+    document.documentElement.lang = targetLang;
+
+    // Check if we are on a public route or an admin/dashboard route
+    const pathname = location.pathname;
+    if (
+      !pathname.startsWith('/admin') &&
+      !pathname.startsWith('/dashboard') &&
+      !pathname.startsWith('/api')
+    ) {
+      const newPath = switchLanguageInPath(pathname, targetLang);
+      navigate(`${newPath}${location.search}${location.hash}`, { replace: false });
+    }
   };
 
-  const handleSelectLanguage = (code: 'en' | 'si') => {
-    i18n.changeLanguage(code);
+  const handleToggleLanguage = () => {
+    const nextLang: SupportedLanguage = currentLangCode === 'si' ? 'en' : 'si';
+    changeLanguageAndNavigate(nextLang);
+  };
+
+  const handleSelectLanguage = (code: SupportedLanguage) => {
+    changeLanguageAndNavigate(code);
     setIsOpen(false);
   };
 
@@ -81,8 +101,8 @@ export default function LanguageSwitcher({
           role="menu"
         >
           {[
-            { code: 'en', name: 'English' },
-            { code: 'si', name: 'සිංහල' },
+            { code: 'en' as const, name: 'English' },
+            { code: 'si' as const, name: 'සිංහල' },
           ].map((lang) => {
             const isSelected = lang.code === currentLangCode;
 
@@ -90,7 +110,7 @@ export default function LanguageSwitcher({
               <button
                 key={lang.code}
                 type="button"
-                onClick={() => handleSelectLanguage(lang.code as 'en' | 'si')}
+                onClick={() => handleSelectLanguage(lang.code)}
                 role="menuitem"
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
                   isSelected
