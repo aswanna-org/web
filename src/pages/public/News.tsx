@@ -408,11 +408,10 @@ export default function News() {
                     handleSelectCategory('');
                     setIsMobileCategoryOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between p-3 text-left transition-colors cursor-pointer ${
-                    !selectedCategory
-                      ? 'bg-emerald-50 text-emerald-900 font-bold'
-                      : 'hover:bg-gray-50 text-gray-800 font-medium'
-                  }`}
+                  className={`w-full flex items-center justify-between p-3 text-left transition-colors cursor-pointer ${!selectedCategory
+                    ? 'bg-emerald-50 text-emerald-900 font-bold'
+                    : 'hover:bg-gray-50 text-gray-800 font-medium'
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-6 h-6 flex items-center justify-center">
@@ -441,11 +440,10 @@ export default function News() {
                         handleSelectCategory(isSecSelected ? '' : sec.key);
                         setIsMobileCategoryOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between p-3 text-left transition-colors cursor-pointer ${
-                        isSecSelected
-                          ? 'bg-emerald-50 text-emerald-900 font-bold'
-                          : 'hover:bg-gray-50 text-gray-800 font-medium'
-                      }`}
+                      className={`w-full flex items-center justify-between p-3 text-left transition-colors cursor-pointer ${isSecSelected
+                        ? 'bg-emerald-50 text-emerald-900 font-bold'
+                        : 'hover:bg-gray-50 text-gray-800 font-medium'
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-6 h-6 flex items-center justify-center shrink-0">
@@ -468,7 +466,7 @@ export default function News() {
 
         {/* 2-Column Newspaper Layout: Left Stories Feed, Right Sidebar Filter */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          
+
           {/* ──────── Left Column: Stories Feed (9 cols on lg) ──────── */}
           <div className="lg:col-span-9 space-y-6">
             {isLoading ? (
@@ -694,7 +692,7 @@ export default function News() {
 
           {/* ──────── Right Column: Sidebar (3 cols on lg, hidden on mobile) ──────── */}
           <aside className="hidden lg:block lg:col-span-3 space-y-6 lg:pl-2">
-            
+
             {/* Sections Filter Header with Top Dark Green Accent Bar */}
             <div className="border-t-[3px] border-[#14532d] pt-3">
               <div className="flex items-center justify-between mb-3">
@@ -717,11 +715,10 @@ export default function News() {
                 <button
                   type="button"
                   onClick={() => handleSelectCategory('')}
-                  className={`w-full flex items-center justify-between py-2 px-2.5 rounded transition-colors text-left cursor-pointer ${
-                    !selectedCategory
-                      ? 'bg-emerald-50/80 text-emerald-900 font-bold'
-                      : 'hover:bg-gray-50 text-gray-700 font-medium'
-                  }`}
+                  className={`w-full flex items-center justify-between py-2 px-2.5 rounded transition-colors text-left cursor-pointer ${!selectedCategory
+                    ? 'bg-emerald-50/80 text-emerald-900 font-bold'
+                    : 'hover:bg-gray-50 text-gray-700 font-medium'
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-5 h-5 flex items-center justify-center">
@@ -749,11 +746,10 @@ export default function News() {
                       onClick={() => {
                         handleSelectCategory(isSecSelected ? '' : sec.key);
                       }}
-                      className={`w-full flex items-center justify-between py-2.5 px-2.5 rounded transition-colors text-left cursor-pointer group ${
-                        isSecSelected
-                          ? 'bg-emerald-50 text-emerald-900 font-bold'
-                          : 'hover:bg-gray-50 text-gray-800 font-medium'
-                      }`}
+                      className={`w-full flex items-center justify-between py-2.5 px-2.5 rounded transition-colors text-left cursor-pointer group ${isSecSelected
+                        ? 'bg-emerald-50 text-emerald-900 font-bold'
+                        : 'hover:bg-gray-50 text-gray-800 font-medium'
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-6 h-6 flex items-center justify-center shrink-0">

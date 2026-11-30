@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Search, X, Briefcase, CheckCircle2, Building2,
   Phone, LogIn, ArrowUpRight, ArrowLeft, Landmark, Users,
-  Tractor, Plane,  RotateCcw
+  Tractor, Plane, RotateCcw
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Pagination from '../../components/admin/Pagination';
@@ -755,8 +755,8 @@ export default function Careers() {
     const companyOrInstitution = job.companyNameSi || job.companyName
       ? (isSi && job.companyNameSi ? job.companyNameSi : (job.companyName || job.companyNameSi))
       : (job.countrySi || job.country)
-      ? `${isSi && job.countrySi ? job.countrySi : job.country} ${job.agency ? `• ${job.agency}` : ''}`
-      : (isSi && job.institution?.nameSi ? job.institution.nameSi : (job.institution?.name || job.location || 'Sri Lanka'));
+        ? `${isSi && job.countrySi ? job.countrySi : job.country} ${job.agency ? `• ${job.agency}` : ''}`
+        : (isSi && job.institution?.nameSi ? job.institution.nameSi : (job.institution?.name || job.location || 'Sri Lanka'));
     const cardImage = getJobCardImage(job);
     const jobUrl = getJobDetailUrl(job);
 
@@ -845,15 +845,15 @@ export default function Careers() {
 
   return (
     <div className="w-full min-h-screen bg-[#fafbfc] font-roboto">
-      <SEO 
+      <SEO
         title="රැකියා අවස්ථා | Careers at Aswanna"
         description="කෘෂිකාර්මික ක්ෂේත්‍රයේ නවීන රැකියා අවස්ථා. Explore agricultural opportunities across Sri Lanka."
         canonical="/careers"
       />
 
       {/* Hero Section */}
-      <PageHero 
-        title={t('careers.title', 'CAREERS')} 
+      <PageHero
+        title={t('careers.title', 'CAREERS')}
         description=""
         image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
         gradientColor="#006837"
@@ -1278,7 +1278,7 @@ export default function Careers() {
                     {/* Pagination */}
                     {totalPages > 1 && (
                       <div className="mt-12">
-                        <Pagination 
+                        <Pagination
                           currentPage={currentPage}
                           totalPages={totalPages}
                           totalItems={totalItems}
@@ -1510,8 +1510,8 @@ export default function Careers() {
                         const label = g.gnCode ? `${g.gnCode} - ${name}` : name;
                         return label === dailyWorkerForm.gnDivision;
                       }) && (
-                        <option value={dailyWorkerForm.gnDivision}>{dailyWorkerForm.gnDivision}</option>
-                      )}
+                          <option value={dailyWorkerForm.gnDivision}>{dailyWorkerForm.gnDivision}</option>
+                        )}
                     </select>
                   </div>
                 </div>
@@ -1528,11 +1528,10 @@ export default function Careers() {
                       return (
                         <label
                           key={sk.id}
-                          className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs sm:text-sm font-medium cursor-pointer transition-all ${
-                            isChecked
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold shadow-xs'
-                              : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-100'
-                          }`}
+                          className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs sm:text-sm font-medium cursor-pointer transition-all ${isChecked
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold shadow-xs'
+                            : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-100'
+                            }`}
                         >
                           <input
                             type="checkbox"

@@ -212,7 +212,7 @@ export default function BlogDetail() {
       />
 
       <div className="container mx-auto px-4 lg:px-12 pt-6 sm:pt-8">
-        
+
         {/* ── Breadcrumbs Bar ── */}
         <nav className="flex items-center gap-2 text-xs text-gray-500 mb-6 flex-wrap">
           <Link to="/" className="hover:text-emerald-700 transition-colors font-medium">
@@ -275,7 +275,7 @@ export default function BlogDetail() {
                   className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors cursor-pointer"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#1877F2]">
-                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
                   </svg>
                   <span>{t('newsPage.shareFacebook', 'Facebook')}</span>
                 </button>
@@ -310,7 +310,7 @@ export default function BlogDetail() {
           </div>
         ) : (
           <article className="w-full">
-            
+
             {/* Metadata Bar (Date, Reading Time, Author) */}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pb-3.5 mb-6 border-b border-gray-100 text-xs text-gray-500 font-medium">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -380,7 +380,7 @@ export default function BlogDetail() {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1877F2] hover:bg-[#166fe5] text-white rounded text-xs font-bold transition-colors cursor-pointer"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
                   </svg>
                   <span>Facebook</span>
                 </button>
