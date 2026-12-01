@@ -40,6 +40,7 @@ interface AgriOpportunityFormModalProps {
   isOpen: boolean;
   editingItem?: AgriOpportunityItem | null;
   options: AgriOpportunityFormOptions;
+  mode?: 'admin' | 'user';
   onClose: () => void;
   onSaved: (message: string) => void;
   onOptionsChanged: () => void;
@@ -50,17 +51,16 @@ interface DocumentDraft extends AgriOpportunityDocumentItem {
   uploadError?: string;
 }
 
-const stripHtml = (html: string): string =>
-  html.replace(/<[^>]*>?/gm, '').replace(/&nbsp;|\u00a0/g, ' ').trim();
-
 export default function AgriOpportunityFormModal({
   isOpen,
   editingItem,
   options,
+  mode = 'admin',
   onClose,
   onSaved,
   onOptionsChanged,
 }: AgriOpportunityFormModalProps) {
+  const isUserMode = mode === 'user';
   const scrollBodyRef = useRef<HTMLDivElement>(null);
 
   // Core bilingual & text fields
@@ -128,120 +128,295 @@ export default function AgriOpportunityFormModal({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
+  const isHydratedRef = useRef(false);
 
-  // Hydrate form when opened
+  const draftStorageKey = editingItem
+    ? `agri_opportunity_draft_edit_${editingItem.id}`
+    : `agri_opportunity_draft_create_${mode}`;
+
+  const resetFormFields = () => {
+    setInstituteNameEn('');
+    setInstituteNameSi('');
+    setPositionTitleEn('');
+    setPositionTitleSi('');
+    setAddressEn('');
+    setAddressSi('');
+    setSupervisorTitleEn('');
+    setSupervisorTitleSi('');
+    setDescriptionEn('');
+    setDescriptionSi('');
+    setSlug('');
+    setSlugManuallyEdited(false);
+    setSlugStatus('idle');
+    setSlugMessage('');
+
+    setTotalSlots('5');
+    setOpenSlots('5');
+    setStipend('');
+    setApplicationDeadline('');
+    setPhone('');
+    setWhatsappNumber('');
+    setEmail('');
+    setIsNaitaApproved(false);
+    setIsActive(true);
+
+    setSectorId('');
+    setFieldId('');
+    setDurationId('');
+    setDistrictEn('');
+    setDistrictSi('');
+    setAccommodationId('');
+
+    setCoverPhotoUrl('');
+    setLogoUrl('');
+    setQualificationIds([]);
+    setCurriculumModules([]);
+    setDocuments([]);
+    setCoverUploadError('');
+    setLogoUploadError('');
+    setFieldErrors({});
+    setApiError(null);
+  };
+
+  // Hydrate form when opened (restoring saved draft so entered data is never lost until submitted)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      isHydratedRef.current = false;
+      return;
+    }
 
-    if (editingItem) {
-      setInstituteNameEn(editingItem.instituteNameEn || '');
-      setInstituteNameSi(editingItem.instituteNameSi || '');
-      setPositionTitleEn(editingItem.positionTitleEn || '');
-      setPositionTitleSi(editingItem.positionTitleSi || '');
-      setAddressEn(editingItem.addressEn || '');
-      setAddressSi(editingItem.addressSi || '');
-      setSupervisorTitleEn(editingItem.supervisorTitleEn || '');
-      setSupervisorTitleSi(editingItem.supervisorTitleSi || '');
-      setDescriptionEn(editingItem.descriptionEn || '');
-      setDescriptionSi(editingItem.descriptionSi || '');
-      setSlug(editingItem.slug || '');
-      setSlugManuallyEdited(true);
-      setSlugStatus('available');
-      setSlugMessage('Current slug is valid.');
+    let restoredFromDraft = false;
+    try {
+      const rawDraft = localStorage.getItem(draftStorageKey);
+      if (rawDraft) {
+        const d = JSON.parse(rawDraft);
+        if (d && typeof d === 'object') {
+          setInstituteNameEn(d.instituteNameEn ?? '');
+          setInstituteNameSi(d.instituteNameSi ?? '');
+          setPositionTitleEn(d.positionTitleEn ?? '');
+          setPositionTitleSi(d.positionTitleSi ?? '');
+          setAddressEn(d.addressEn ?? '');
+          setAddressSi(d.addressSi ?? '');
+          setSupervisorTitleEn(d.supervisorTitleEn ?? '');
+          setSupervisorTitleSi(d.supervisorTitleSi ?? '');
+          setDescriptionEn(d.descriptionEn ?? '');
+          setDescriptionSi(d.descriptionSi ?? '');
+          setSlug(d.slug ?? '');
+          setSlugManuallyEdited(Boolean(d.slugManuallyEdited));
+          setSlugStatus('idle');
+          setSlugMessage('');
 
-      setTotalSlots(String(editingItem.totalSlots ?? 1));
-      setOpenSlots(String(editingItem.openSlots ?? 1));
-      setStipend(editingItem.stipend !== null && editingItem.stipend !== undefined ? String(editingItem.stipend) : '');
-      setApplicationDeadline(
-        editingItem.applicationDeadline
-          ? new Date(editingItem.applicationDeadline).toISOString().split('T')[0]
-          : ''
-      );
-      setPhone(editingItem.phone || '');
-      setWhatsappNumber(editingItem.whatsappNumber || '');
-      setEmail(editingItem.email || '');
-      setIsNaitaApproved(Boolean(editingItem.isNaitaApproved));
-      setIsActive(editingItem.isActive !== false);
+          setTotalSlots(d.totalSlots ?? '5');
+          setOpenSlots(d.openSlots ?? '5');
+          setStipend(d.stipend ?? '');
+          setApplicationDeadline(d.applicationDeadline ?? '');
+          setPhone(d.phone ?? '');
+          setWhatsappNumber(d.whatsappNumber ?? '');
+          setEmail(d.email ?? '');
+          setIsNaitaApproved(Boolean(d.isNaitaApproved));
+          setIsActive(d.isActive !== false);
 
-      setSectorId(editingItem.sectorId || '');
-      setFieldId(editingItem.fieldId || '');
-      setDurationId(editingItem.durationId || '');
-      setDistrictEn(editingItem.districtEn || '');
-      setDistrictSi(editingItem.districtSi || '');
-      setAccommodationId(editingItem.accommodationId || '');
+          setSectorId(d.sectorId ?? '');
+          setFieldId(d.fieldId ?? '');
+          setDurationId(d.durationId ?? '');
+          setDistrictEn(d.districtEn ?? '');
+          setDistrictSi(d.districtSi ?? '');
+          setAccommodationId(d.accommodationId ?? '');
 
-      setCoverPhotoUrl(editingItem.coverPhotoUrl || '');
-      setLogoUrl(editingItem.logoUrl || '');
+          setCoverPhotoUrl(d.coverPhotoUrl ?? '');
+          setLogoUrl(d.logoUrl ?? '');
+          setQualificationIds(Array.isArray(d.qualificationIds) ? d.qualificationIds : []);
+          setCurriculumModules(Array.isArray(d.curriculumModules) ? d.curriculumModules : []);
+          setDocuments(
+            Array.isArray(d.documents)
+              ? d.documents.map((doc: any) => ({
+                  id: doc.id,
+                  slug: doc.slug,
+                  nameEn: doc.nameEn || '',
+                  nameSi: doc.nameSi || '',
+                  pdfUrl: doc.pdfUrl || '',
+                }))
+              : []
+          );
+          restoredFromDraft = true;
+          setHasSavedDraft(true);
+        }
+      }
+    } catch {
+      // ignore corrupted draft
+    }
 
-      setQualificationIds(
-        (editingItem.qualifications || []).map((q) => q.qualificationId).filter(Boolean)
-      );
-      setCurriculumModules(
-        (editingItem.curriculumModules || [])
-          .slice()
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-          .map((m, idx) => ({
-            id: m.id,
-            slug: m.slug,
-            titleEn: m.titleEn,
-            titleSi: m.titleSi,
-            order: m.order ?? idx,
+    if (!restoredFromDraft) {
+      setHasSavedDraft(false);
+      if (editingItem) {
+        setInstituteNameEn(editingItem.instituteNameEn || '');
+        setInstituteNameSi(editingItem.instituteNameSi || '');
+        setPositionTitleEn(editingItem.positionTitleEn || '');
+        setPositionTitleSi(editingItem.positionTitleSi || '');
+        setAddressEn(editingItem.addressEn || '');
+        setAddressSi(editingItem.addressSi || '');
+        setSupervisorTitleEn(editingItem.supervisorTitleEn || '');
+        setSupervisorTitleSi(editingItem.supervisorTitleSi || '');
+        setDescriptionEn(editingItem.descriptionEn || '');
+        setDescriptionSi(editingItem.descriptionSi || '');
+        setSlug(editingItem.slug || '');
+        setSlugManuallyEdited(true);
+        setSlugStatus('available');
+        setSlugMessage('Current slug is valid.');
+
+        setTotalSlots(String(editingItem.totalSlots ?? 1));
+        setOpenSlots(String(editingItem.openSlots ?? 1));
+        setStipend(
+          editingItem.stipend !== null && editingItem.stipend !== undefined ? String(editingItem.stipend) : ''
+        );
+        setApplicationDeadline(
+          editingItem.applicationDeadline
+            ? new Date(editingItem.applicationDeadline).toISOString().split('T')[0]
+            : ''
+        );
+        setPhone(editingItem.phone || '');
+        setWhatsappNumber(editingItem.whatsappNumber || '');
+        setEmail(editingItem.email || '');
+        setIsNaitaApproved(Boolean(editingItem.isNaitaApproved));
+        setIsActive(editingItem.isActive !== false);
+
+        setSectorId(editingItem.sectorId || '');
+        setFieldId(editingItem.fieldId || '');
+        setDurationId(editingItem.durationId || '');
+        setDistrictEn(editingItem.districtEn || '');
+        setDistrictSi(editingItem.districtSi || '');
+        setAccommodationId(editingItem.accommodationId || '');
+
+        setCoverPhotoUrl(editingItem.coverPhotoUrl || '');
+        setLogoUrl(editingItem.logoUrl || '');
+
+        setQualificationIds(
+          (editingItem.qualifications || []).map((q) => q.qualificationId).filter(Boolean)
+        );
+        setCurriculumModules(
+          (editingItem.curriculumModules || [])
+            .slice()
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+            .map((m, idx) => ({
+              id: m.id,
+              slug: m.slug,
+              titleEn: m.titleEn,
+              titleSi: m.titleSi,
+              order: m.order ?? idx,
+            }))
+        );
+        setDocuments(
+          (editingItem.documents || []).map((d) => ({
+            id: d.id,
+            slug: d.slug,
+            nameEn: d.nameEn,
+            nameSi: d.nameSi,
+            pdfUrl: d.pdfUrl,
           }))
-      );
-      setDocuments(
-        (editingItem.documents || []).map((d) => ({
-          id: d.id,
-          slug: d.slug,
-          nameEn: d.nameEn,
-          nameSi: d.nameSi,
-          pdfUrl: d.pdfUrl,
-        }))
-      );
-    } else {
-      setInstituteNameEn('');
-      setInstituteNameSi('');
-      setPositionTitleEn('');
-      setPositionTitleSi('');
-      setAddressEn('');
-      setAddressSi('');
-      setSupervisorTitleEn('');
-      setSupervisorTitleSi('');
-      setDescriptionEn('');
-      setDescriptionSi('');
-      setSlug('');
-      setSlugManuallyEdited(false);
-      setSlugStatus('idle');
-      setSlugMessage('');
-
-      setTotalSlots('5');
-      setOpenSlots('5');
-      setStipend('');
-      setApplicationDeadline('');
-      setPhone('');
-      setWhatsappNumber('');
-      setEmail('');
-      setIsNaitaApproved(false);
-      setIsActive(true);
-
-      setSectorId('');
-      setFieldId('');
-      setDurationId('');
-      setDistrictEn('');
-      setDistrictSi('');
-      setAccommodationId('');
-
-      setCoverPhotoUrl('');
-      setLogoUrl('');
-      setQualificationIds([]);
-      setCurriculumModules([]);
-      setDocuments([]);
+        );
+      } else {
+        resetFormFields();
+      }
     }
 
     setCoverUploadError('');
     setLogoUploadError('');
     setFieldErrors({});
     setApiError(null);
-  }, [isOpen, editingItem]);
+
+    // Enable auto-saving draft right after hydration settles
+    const t = setTimeout(() => {
+      isHydratedRef.current = true;
+    }, 0);
+    return () => clearTimeout(t);
+  }, [isOpen, editingItem, draftStorageKey]);
+
+  // Continuously persist entered data to localStorage until submitted
+  useEffect(() => {
+    if (!isOpen || !isHydratedRef.current) return;
+    try {
+      const draftPayload = {
+        instituteNameEn,
+        instituteNameSi,
+        positionTitleEn,
+        positionTitleSi,
+        addressEn,
+        addressSi,
+        supervisorTitleEn,
+        supervisorTitleSi,
+        descriptionEn,
+        descriptionSi,
+        slug,
+        slugManuallyEdited,
+        totalSlots,
+        openSlots,
+        stipend,
+        applicationDeadline,
+        phone,
+        whatsappNumber,
+        email,
+        isNaitaApproved,
+        isActive,
+        sectorId,
+        fieldId,
+        durationId,
+        districtEn,
+        districtSi,
+        accommodationId,
+        coverPhotoUrl,
+        logoUrl,
+        qualificationIds,
+        curriculumModules,
+        documents: documents.map((d) => ({
+          id: d.id,
+          slug: d.slug,
+          nameEn: d.nameEn,
+          nameSi: d.nameSi,
+          pdfUrl: d.pdfUrl,
+        })),
+      };
+      localStorage.setItem(draftStorageKey, JSON.stringify(draftPayload));
+      setHasSavedDraft(true);
+    } catch {
+      // ignore storage quota error
+    }
+  }, [
+    isOpen,
+    draftStorageKey,
+    instituteNameEn,
+    instituteNameSi,
+    positionTitleEn,
+    positionTitleSi,
+    addressEn,
+    addressSi,
+    supervisorTitleEn,
+    supervisorTitleSi,
+    descriptionEn,
+    descriptionSi,
+    slug,
+    slugManuallyEdited,
+    totalSlots,
+    openSlots,
+    stipend,
+    applicationDeadline,
+    phone,
+    whatsappNumber,
+    email,
+    isNaitaApproved,
+    isActive,
+    sectorId,
+    fieldId,
+    durationId,
+    districtEn,
+    districtSi,
+    accommodationId,
+    coverPhotoUrl,
+    logoUrl,
+    qualificationIds,
+    curriculumModules,
+    documents,
+  ]);
 
   // Frontend auto slug generation from Institute + Position (English)
   useEffect(() => {
@@ -275,7 +450,7 @@ export default function AgriOpportunityFormModal({
 
     let cancelled = false;
     setSlugStatus('checking');
-    setSlugMessage('Verifying slug with backend...');
+    setSlugMessage('Checking availability...');
 
     const timer = setTimeout(async () => {
       try {
@@ -490,43 +665,27 @@ export default function AgriOpportunityFormModal({
     onOptionsChanged();
   };
 
-  // Validate & Submit
+  // Validate & Submit (no fields are compulsory — only check format if provided)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setApiError(null);
 
     const errors: Record<string, string> = {};
 
-    if (!instituteNameEn.trim()) errors.instituteNameEn = 'Institute Name (English) is required.';
-    if (!instituteNameSi.trim()) errors.instituteNameSi = 'Institute Name (Sinhala) is required.';
-    if (!positionTitleEn.trim()) errors.positionTitleEn = 'Position Title (English) is required.';
-    if (!positionTitleSi.trim()) errors.positionTitleSi = 'Position Title (Sinhala) is required.';
-    if (!addressEn.trim()) errors.addressEn = 'Address (English) is required.';
-    if (!addressSi.trim()) errors.addressSi = 'Address (Sinhala) is required.';
-
-    const normalizedSlug = generateFrontendSlug(slug);
-    if (!normalizedSlug) {
-      errors.slug = 'A valid URL slug is required.';
-    } else if (slugStatus === 'taken') {
+    const normalizedSlug = slug.trim() ? generateFrontendSlug(slug) : '';
+    if (normalizedSlug && slugStatus === 'taken') {
       errors.slug = slugMessage || 'This slug is already in use.';
-    } else if (slugStatus === 'checking') {
-      errors.slug = 'Please wait until backend slug verification finishes.';
+    } else if (normalizedSlug && slugStatus === 'checking') {
+      errors.slug = 'Please wait a moment while slug availability is checked.';
     }
 
-    if (!sectorId) errors.sectorId = 'Sector is required.';
-    if (!fieldId) errors.fieldId = 'Field is required.';
-    if (!durationId) errors.durationId = 'Duration is required.';
-    if (!districtEn.trim()) errors.districtEn = 'District is required.';
-
-    const parsedTotal = parseInt(totalSlots, 10);
-    const parsedOpen = parseInt(openSlots, 10);
-    if (Number.isNaN(parsedTotal) || parsedTotal < 1) {
-      errors.totalSlots = 'Total slots must be at least 1.';
+    const parsedTotal = totalSlots.trim() !== '' ? parseInt(totalSlots, 10) : 1;
+    const parsedOpen = openSlots.trim() !== '' ? parseInt(openSlots, 10) : parsedTotal;
+    if (totalSlots.trim() !== '' && (Number.isNaN(parsedTotal) || parsedTotal < 0)) {
+      errors.totalSlots = 'Total slots must be 0 or greater.';
     }
-    if (Number.isNaN(parsedOpen) || parsedOpen < 0) {
+    if (openSlots.trim() !== '' && (Number.isNaN(parsedOpen) || parsedOpen < 0)) {
       errors.openSlots = 'Open slots must be 0 or greater.';
-    } else if (!Number.isNaN(parsedTotal) && parsedOpen > parsedTotal) {
-      errors.openSlots = 'Open slots cannot exceed total slots.';
     }
 
     if (stipend.trim() !== '') {
@@ -536,49 +695,25 @@ export default function AgriOpportunityFormModal({
       }
     }
 
-    if (!applicationDeadline) {
-      errors.applicationDeadline = 'Application deadline is required.';
-    }
-
-    if (!phone.trim()) errors.phone = 'Phone number is required.';
-    if (!whatsappNumber.trim()) errors.whatsappNumber = 'WhatsApp number is required.';
-    if (!email.trim()) {
-      errors.email = 'Email is required.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errors.email = 'Please enter a valid email address.';
     }
-
-    if (!stripHtml(descriptionEn)) errors.descriptionEn = 'Description (English) is required.';
-    if (!stripHtml(descriptionSi)) errors.descriptionSi = 'Description (Sinhala) is required.';
 
     if (uploadingCover || uploadingLogo || documents.some((d) => d.uploading)) {
       errors.uploads = 'Please wait until all file uploads finish.';
     }
 
-    curriculumModules.forEach((m, idx) => {
-      if ((m.titleEn.trim() || m.titleSi.trim()) && (!m.titleEn.trim() || !m.titleSi.trim())) {
-        errors[`mod_${idx}`] = `Module #${idx + 1} needs both English and Sinhala titles.`;
-      }
-    });
-
-    documents.forEach((d, idx) => {
-      const hasAny = d.nameEn.trim() || d.nameSi.trim() || d.pdfUrl.trim();
-      if (hasAny && (!d.nameEn.trim() || !d.nameSi.trim() || !d.pdfUrl.trim())) {
-        errors[`doc_${idx}`] = `Document #${idx + 1} requires English name, Sinhala name, and an uploaded PDF file.`;
-      }
-    });
-
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setApiError('Please fix the highlighted validation errors before saving.');
+      setApiError('Please fix the highlighted fields before saving.');
       scrollBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     setSaving(true);
     try {
-      // Final backend slug verification before submitting
-      if (!editingItem || normalizedSlug !== editingItem.slug) {
+      // Verify custom slug availability only when user supplied one
+      if (normalizedSlug && (!editingItem || normalizedSlug !== editingItem.slug)) {
         const params = new URLSearchParams({ slug: normalizedSlug });
         if (editingItem?.id) params.append('excludeId', editingItem.id);
         const verifyRes = await fetch(
@@ -598,23 +733,23 @@ export default function AgriOpportunityFormModal({
       }
 
       const validModules = curriculumModules
-        .filter((m) => m.titleEn.trim() && m.titleSi.trim())
+        .filter((m) => m.titleEn.trim() || m.titleSi.trim())
         .map((m, i) => ({
-          titleEn: m.titleEn.trim(),
-          titleSi: m.titleSi.trim(),
+          titleEn: m.titleEn.trim() || m.titleSi.trim(),
+          titleSi: m.titleSi.trim() || m.titleEn.trim(),
           order: i + 1,
         }));
 
       const validDocuments = documents
-        .filter((d) => d.nameEn.trim() && d.nameSi.trim() && d.pdfUrl.trim())
+        .filter((d) => d.pdfUrl.trim())
         .map((d) => ({
-          nameEn: d.nameEn.trim(),
-          nameSi: d.nameSi.trim(),
+          nameEn: d.nameEn.trim() || d.nameSi.trim() || 'Document',
+          nameSi: d.nameSi.trim() || d.nameEn.trim() || 'ලේඛනය',
           pdfUrl: d.pdfUrl.trim(),
         }));
 
       const payload = {
-        slug: normalizedSlug,
+        ...(normalizedSlug ? { slug: normalizedSlug } : {}),
         instituteNameEn: instituteNameEn.trim(),
         instituteNameSi: instituteNameSi.trim(),
         positionTitleEn: positionTitleEn.trim(),
@@ -630,15 +765,15 @@ export default function AgriOpportunityFormModal({
         isActive,
         coverPhotoUrl: coverPhotoUrl || null,
         logoUrl: logoUrl || null,
-        applicationDeadline,
+        applicationDeadline: applicationDeadline || null,
         phone: phone.trim(),
         whatsappNumber: whatsappNumber.trim(),
         email: email.trim(),
         descriptionEn,
         descriptionSi,
-        sectorId,
-        fieldId,
-        durationId,
+        sectorId: sectorId || null,
+        fieldId: fieldId || null,
+        durationId: durationId || null,
         districtEn: districtEn.trim(),
         districtSi: districtSi.trim() || districtEn.trim(),
         accommodationId: accommodationId || null,
@@ -666,10 +801,23 @@ export default function AgriOpportunityFormModal({
         throw new Error(json.error || json.details || 'Failed to save training opportunity.');
       }
 
+      // Clear saved draft ONLY after successful submission
+      try {
+        localStorage.removeItem(draftStorageKey);
+      } catch {
+        // ignore
+      }
+      isHydratedRef.current = false;
+      setHasSavedDraft(false);
+      resetFormFields();
+
       onSaved(
-        editingItem
-          ? 'Agri training opportunity updated successfully.'
-          : 'Agri training opportunity created successfully.'
+        json.message ||
+          (editingItem
+            ? 'Agri training opportunity updated successfully.'
+            : isUserMode
+            ? 'Training opportunity submitted for Admin approval. You can track it in your User Dashboard.'
+            : 'Agri training opportunity created successfully.')
       );
       onClose();
     } catch (err: any) {
@@ -689,16 +837,24 @@ export default function AgriOpportunityFormModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-3 sm:p-5">
-        <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-gray-200 flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-2 sm:p-4">
+        <div className="bg-white w-[96vw] max-w-7xl rounded-2xl shadow-2xl border border-gray-200 flex flex-col max-h-[94vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Sticky Header */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-200 bg-gray-50/90 shrink-0">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-gray-900">
-                {editingItem ? 'Edit Agri Training Opportunity' : 'Add New Agri Training Opportunity'}
+                {editingItem
+                  ? isUserMode
+                    ? 'Edit Your Training Opportunity'
+                    : 'Edit Agri Training Opportunity'
+                  : isUserMode
+                  ? 'Post a New Agri Training Opportunity'
+                  : 'Add New Agri Training Opportunity'}
               </h2>
               <p className="text-[11px] text-gray-500">
-                All images &amp; PDFs upload directly to storage; URL slugs are auto-generated and verified by the backend.
+                {isUserMode
+                  ? 'Submit your institute or farm training program. Once approved by an Admin, it will be displayed publicly and student applications will appear in your User Dashboard.'
+                  : 'Fill in the training opportunity details below and attach any photos or PDF brochures.'}
               </p>
             </div>
             <button
@@ -713,6 +869,19 @@ export default function AgriOpportunityFormModal({
           {/* Scrollable Body */}
           <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
             <div ref={scrollBodyRef} className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+              {/* User Approval Notice */}
+              {isUserMode && !editingItem && (
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+                  <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+                  <div className="space-y-0.5">
+                    <p className="font-bold">Admin Approval Required / පරිපාලක අනුමැතිය අවශ්‍යයි</p>
+                    <p className="text-[11px] leading-relaxed">
+                      Your submitted opportunity will appear on the public page once approved by an Aswanna Administrator. You can track approval status and view student applications from your User Dashboard.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Top Error Summary */}
               {apiError && (
                 <div className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
@@ -730,16 +899,16 @@ export default function AgriOpportunityFormModal({
                 </div>
               )}
 
-              {/* Section 1: Basic Information & Slug */}
+              {/* Section 1: Basic Information */}
               <div className="p-4 rounded-xl border border-gray-200 bg-white space-y-3.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 border-b border-gray-100 pb-2">
-                  1. Basic Details &amp; Verified Slug
+                  1. Basic Details
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Institute Name (English) <span className="text-red-500">*</span>
+                      Institute Name (English)
                     </label>
                     <input
                       type="text"
@@ -758,7 +927,7 @@ export default function AgriOpportunityFormModal({
 
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Institute Name (Sinhala / සිංහල) <span className="text-red-500">*</span>
+                      Institute Name (Sinhala / සිංහල)
                     </label>
                     <input
                       type="text"
@@ -777,7 +946,7 @@ export default function AgriOpportunityFormModal({
 
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Position / Training Title (English) <span className="text-red-500">*</span>
+                      Position / Training Title (English)
                     </label>
                     <input
                       type="text"
@@ -796,7 +965,7 @@ export default function AgriOpportunityFormModal({
 
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Position / Training Title (Sinhala / සිංහල) <span className="text-red-500">*</span>
+                      Position / Training Title (Sinhala / සිංහල)
                     </label>
                     <input
                       type="text"
@@ -814,11 +983,11 @@ export default function AgriOpportunityFormModal({
                   </div>
                 </div>
 
-                {/* Slug with frontend generator + backend verification */}
+                {/* URL Slug */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-semibold text-gray-700">
-                      URL Slug (Frontend Generated &amp; Backend Verified) <span className="text-red-500">*</span>
+                      URL Slug
                     </label>
                     <button
                       type="button"
@@ -879,7 +1048,7 @@ export default function AgriOpportunityFormModal({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Address (English) <span className="text-red-500">*</span>
+                      Address (English)
                     </label>
                     <input
                       type="text"
@@ -897,7 +1066,7 @@ export default function AgriOpportunityFormModal({
                   </div>
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Address (Sinhala / සිංහල) <span className="text-red-500">*</span>
+                      Address (Sinhala / සිංහල)
                     </label>
                     <input
                       type="text"
@@ -951,15 +1120,17 @@ export default function AgriOpportunityFormModal({
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-semibold text-gray-700">
-                        Sector <span className="text-red-500">*</span>
+                        Sector
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => setQuickAddKey('sectors')}
-                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
-                      >
-                        <Plus size={11} /> Add New
-                      </button>
+                      {!isUserMode && (
+                        <button
+                          type="button"
+                          onClick={() => setQuickAddKey('sectors')}
+                          className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                        >
+                          <Plus size={11} /> Add New
+                        </button>
+                      )}
                     </div>
                     <select
                       value={sectorId}
@@ -985,15 +1156,17 @@ export default function AgriOpportunityFormModal({
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-semibold text-gray-700">
-                        Field <span className="text-red-500">*</span>
+                        Field
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => setQuickAddKey('fields')}
-                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
-                      >
-                        <Plus size={11} /> Add New
-                      </button>
+                      {!isUserMode && (
+                        <button
+                          type="button"
+                          onClick={() => setQuickAddKey('fields')}
+                          className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                        >
+                          <Plus size={11} /> Add New
+                        </button>
+                      )}
                     </div>
                     <select
                       value={fieldId}
@@ -1019,15 +1192,17 @@ export default function AgriOpportunityFormModal({
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-semibold text-gray-700">
-                        Duration <span className="text-red-500">*</span>
+                        Duration
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => setQuickAddKey('durations')}
-                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
-                      >
-                        <Plus size={11} /> Add New
-                      </button>
+                      {!isUserMode && (
+                        <button
+                          type="button"
+                          onClick={() => setQuickAddKey('durations')}
+                          className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                        >
+                          <Plus size={11} /> Add New
+                        </button>
+                      )}
                     </div>
                     <select
                       value={durationId}
@@ -1053,7 +1228,7 @@ export default function AgriOpportunityFormModal({
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="font-semibold text-gray-700">
-                        District <span className="text-red-500">*</span>
+                        District
                       </label>
                       <span className="text-[10px] font-medium text-gray-400">Sri Lanka Districts</span>
                     </div>
@@ -1086,13 +1261,15 @@ export default function AgriOpportunityFormModal({
                       <label className="font-semibold text-gray-700">
                         Accommodation (Optional)
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => setQuickAddKey('accommodations')}
-                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
-                      >
-                        <Plus size={11} /> Add New
-                      </button>
+                      {!isUserMode && (
+                        <button
+                          type="button"
+                          onClick={() => setQuickAddKey('accommodations')}
+                          className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                        >
+                          <Plus size={11} /> Add New
+                        </button>
+                      )}
                     </div>
                     <select
                       value={accommodationId}
@@ -1116,13 +1293,15 @@ export default function AgriOpportunityFormModal({
                       <Award size={13} className="text-emerald-700" />
                       Required Qualifications ({qualificationIds.length} selected)
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => setQuickAddKey('qualifications')}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
-                    >
-                      <Plus size={12} /> Add Qualification
-                    </button>
+                    {!isUserMode && (
+                      <button
+                        type="button"
+                        onClick={() => setQuickAddKey('qualifications')}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                      >
+                        <Plus size={12} /> Add Qualification
+                      </button>
+                    )}
                   </div>
                   {options.qualifications.length === 0 ? (
                     <p className="text-[11px] text-gray-400 italic">
@@ -1164,11 +1343,11 @@ export default function AgriOpportunityFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Total Slots <span className="text-red-500">*</span>
+                      Total Slots
                     </label>
                     <input
                       type="number"
-                      min={1}
+                      min={0}
                       value={totalSlots}
                       onChange={(e) => {
                         setTotalSlots(e.target.value);
@@ -1183,7 +1362,7 @@ export default function AgriOpportunityFormModal({
 
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Open Slots <span className="text-red-500">*</span>
+                      Open Slots
                     </label>
                     <input
                       type="number"
@@ -1223,7 +1402,7 @@ export default function AgriOpportunityFormModal({
 
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Application Deadline <span className="text-red-500">*</span>
+                      Application Deadline
                     </label>
                     <input
                       type="date"
@@ -1243,7 +1422,7 @@ export default function AgriOpportunityFormModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Phone Number <span className="text-red-500">*</span>
+                      Phone Number
                     </label>
                     <input
                       type="text"
@@ -1262,7 +1441,7 @@ export default function AgriOpportunityFormModal({
 
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      WhatsApp Number <span className="text-red-500">*</span>
+                      WhatsApp Number
                     </label>
                     <input
                       type="text"
@@ -1281,7 +1460,7 @@ export default function AgriOpportunityFormModal({
 
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">
-                      Contact Email <span className="text-red-500">*</span>
+                      Contact Email
                     </label>
                     <input
                       type="email"
@@ -1314,17 +1493,19 @@ export default function AgriOpportunityFormModal({
                     </span>
                   </label>
 
-                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={isActive}
-                      onChange={(e) => setIsActive(e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-                    />
-                    <span className="font-semibold text-gray-800">
-                      Active (Visible on Public Site)
-                    </span>
-                  </label>
+                  {!isUserMode && (
+                    <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={isActive}
+                        onChange={(e) => setIsActive(e.target.checked)}
+                        className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <span className="font-semibold text-gray-800">
+                        Active (Visible on Public Site)
+                      </span>
+                    </label>
+                  )}
                 </div>
               </div>
 
@@ -1465,7 +1646,7 @@ export default function AgriOpportunityFormModal({
 
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">
-                    Description (English) <span className="text-red-500">*</span>
+                    Description (English)
                   </label>
                   <div className={fieldErrors.descriptionEn ? 'ring-2 ring-red-300 rounded-lg' : ''}>
                     <RichTextEditor
@@ -1485,7 +1666,7 @@ export default function AgriOpportunityFormModal({
 
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">
-                    Description (Sinhala / සිංහල) <span className="text-red-500">*</span>
+                    Description (Sinhala / සිංහල)
                   </label>
                   <div className={fieldErrors.descriptionSi ? 'ring-2 ring-red-300 rounded-lg' : ''}>
                     <RichTextEditor
@@ -1744,10 +1925,27 @@ export default function AgriOpportunityFormModal({
             </div>
 
             {/* Sticky Footer */}
-            <div className="flex items-center justify-between px-5 py-3 border-t border-gray-200 bg-gray-50/90 shrink-0 text-xs">
-              <span className="text-[11px] text-gray-500">
-                Fields marked with <span className="text-red-500 font-bold">*</span> are required.
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-t border-gray-200 bg-gray-50/90 shrink-0 text-xs">
+              <div className="flex items-center gap-2.5 text-[11px] text-gray-500">
+                <span>All fields are optional — fill in whatever details you have.</span>
+                {hasSavedDraft && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        localStorage.removeItem(draftStorageKey);
+                      } catch {
+                        // ignore
+                      }
+                      resetFormFields();
+                      setHasSavedDraft(false);
+                    }}
+                    className="text-rose-600 hover:underline font-semibold cursor-pointer"
+                  >
+                    Clear Draft
+                  </button>
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1769,7 +1967,15 @@ export default function AgriOpportunityFormModal({
                   className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold transition shadow-2xs cursor-pointer"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                  <span>{saving ? 'Saving...' : editingItem ? 'Update Opportunity' : 'Create Opportunity'}</span>
+                  <span>
+                    {saving
+                      ? 'Saving...'
+                      : editingItem
+                      ? 'Update Opportunity'
+                      : isUserMode
+                      ? 'Submit for Approval'
+                      : 'Create Opportunity'}
+                  </span>
                 </button>
               </div>
             </div>

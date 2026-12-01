@@ -236,7 +236,7 @@ export default function AgriOpportunityLookupModal({
               {editingItem ? `Edit ${config.singularLabel}` : `Add New ${config.singularLabel}`}
             </h3>
             <p className="text-[11px] text-gray-500">
-              Bilingual names &amp; backend-verified URL slug
+              Enter names in English and Sinhala
             </p>
           </div>
           <button

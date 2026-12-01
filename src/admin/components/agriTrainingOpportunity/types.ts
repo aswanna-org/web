@@ -81,7 +81,7 @@ export interface AgriOpportunityItem {
   isNaitaApproved: boolean;
   coverPhotoUrl?: string | null;
   logoUrl?: string | null;
-  applicationDeadline: string;
+  applicationDeadline?: string | null;
   phone: string;
   whatsappNumber: string;
   email: string;
@@ -89,9 +89,9 @@ export interface AgriOpportunityItem {
   descriptionSi: string;
   districtEn: string;
   districtSi: string;
-  sectorId: string;
-  fieldId: string;
-  durationId: string;
+  sectorId?: string | null;
+  fieldId?: string | null;
+  durationId?: string | null;
   accommodationId?: string | null;
   userId?: string | null;
   sector?: AgriOpportunityLookupItem | null;
@@ -102,7 +102,12 @@ export interface AgriOpportunityItem {
   qualifications?: AgriOpportunityQualificationLink[];
   curriculumModules?: AgriOpportunityCurriculumModule[];
   documents?: AgriOpportunityDocumentItem[];
+  _count?: {
+    applications?: number;
+  };
   isActive: boolean;
+  approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  rejectionReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -16,6 +16,9 @@ import {
   Coins,
   ArrowUpRight,
   GraduationCap,
+  Plus,
+  CheckCircle2,
+  ArrowRight,
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
@@ -24,6 +27,8 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import Pagination from '../../components/admin/Pagination';
 import { CardWaveDivider, AswannaLeafBadge } from '../../components/ui/Card';
 import { useLocalizedPath } from '../../utils/language';
+import { useAuth } from '../../context/AuthContext';
+import AgriOpportunityFormModal from '../../admin/components/agriTrainingOpportunity/AgriOpportunityFormModal';
 import type {
   AgriOpportunityItem,
   AgriOpportunityFormOptions,
@@ -44,6 +49,7 @@ const DEFAULT_OPTIONS: AgriOpportunityFormOptions = {
 export default function AgriTrainingOpportunities() {
   const { i18n } = useTranslation();
   const { l } = useLocalizedPath();
+  const { user, isAuthenticated, openLoginModal } = useAuth();
   const isSinhala = i18n.language.startsWith('si');
 
   const [items, setItems] = useState<AgriOpportunityItem[]>([]);
@@ -53,6 +59,11 @@ export default function AgriTrainingOpportunities() {
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const limit = 12;
+
+  // Post Opportunity Modal (for public/logged-in users)
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const [pendingPostAfterAuth, setPendingPostAfterAuth] = useState(false);
+  const [postSuccessBanner, setPostSuccessBanner] = useState<string | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,7 +85,7 @@ export default function AgriTrainingOpportunities() {
   }, [searchQuery]);
 
   // Load lookup filter options
-  useEffect(() => {
+  const fetchFilterOptions = useCallback(() => {
     fetch(`${API_BASE_URL}/agri-training-opportunities/form-options`)
       .then((res) => res.json())
       .then((json) => {
@@ -89,6 +100,17 @@ export default function AgriTrainingOpportunities() {
       })
       .catch((err) => console.error('Failed to fetch training filter options:', err));
   }, []);
+
+  useEffect(() => {
+    fetchFilterOptions();
+  }, [fetchFilterOptions]);
+
+  useEffect(() => {
+    if (isAuthenticated && pendingPostAfterAuth) {
+      setPendingPostAfterAuth(false);
+      setIsPostModalOpen(true);
+    }
+  }, [isAuthenticated, pendingPostAfterAuth]);
 
   // Fetch active opportunities
   const fetchOpportunities = useCallback(async () => {
@@ -279,8 +301,59 @@ export default function AgriTrainingOpportunities() {
               <Users className="w-3.5 h-3.5" />
               <span>{isSinhala ? 'විවෘත අවස්ථා පමණි' : 'Open Slots Only'}</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isAuthenticated) {
+                  setPendingPostAfterAuth(true);
+                  openLoginModal();
+                } else {
+                  setIsPostModalOpen(true);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#006837] hover:bg-[#00532c] text-white border border-[#006837] shadow-xs transition cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>
+                {isSinhala ? 'පුහුණු අවස්ථාවක් එක් කරන්න' : 'Post Opportunity'}
+              </span>
+            </button>
           </div>
         </div>
+
+        {/* Submission Success Banner */}
+        {postSuccessBanner && (
+          <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs shadow-2xs">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#006837] shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold">{postSuccessBanner}</p>
+                <p className="text-[11px] text-emerald-800/90">
+                  {isSinhala
+                    ? 'ඔබගේ User Dashboard හරහා අනුමැති තත්ත්වය සහ ලැබෙන අයදුම්පත් බලාගත හැක.'
+                    : 'Track approval status and view incoming student applications anytime in your User Dashboard.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                to="/dashboard/training-opportunities"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#006837] hover:bg-[#00532c] text-white font-bold text-[11px] transition"
+              >
+                <span>{isSinhala ? 'මගේ Dashboard බලන්න' : 'Go to My Dashboard'}</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setPostSuccessBanner(null)}
+                className="p-1 text-emerald-700 hover:bg-emerald-100 rounded-full cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Search & Filter Bar */}
         <div className="space-y-3 mb-8">
@@ -616,6 +689,20 @@ export default function AgriTrainingOpportunities() {
           </>
         )}
       </div>
+
+      {/* Post New Opportunity Popup Modal (For Logged-in Users / Admins) */}
+      <AgriOpportunityFormModal
+        isOpen={isPostModalOpen}
+        editingItem={null}
+        options={options}
+        mode={user?.role === 'ADMIN' ? 'admin' : 'user'}
+        onClose={() => setIsPostModalOpen(false)}
+        onSaved={(msg) => {
+          setPostSuccessBanner(msg);
+          fetchOpportunities();
+        }}
+        onOptionsChanged={fetchFilterOptions}
+      />
     </div>
   );
 }

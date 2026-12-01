@@ -104,6 +104,7 @@ import UserNurseryManagement from './user/pages/UserNurseryManagement';
 import UserMushroomManagement from './user/pages/UserMushroomManagement';
 import UserLandManagement from './user/pages/UserLandManagement';
 import UserJobManagement from './user/pages/UserJobManagement';
+import UserTrainingOpportunities from './user/pages/UserTrainingOpportunities';
 import UserTrainingApplications from './user/pages/UserTrainingApplications';
 
 import ScrollToTop from './components/common/ScrollToTop';
@@ -246,6 +247,7 @@ function App() {
                     <Route path="mushrooms" element={<UserMushroomManagement />} />
                     <Route path="lands" element={<UserLandManagement />} />
                     <Route path="jobs" element={<UserJobManagement />} />
+                    <Route path="training-opportunities" element={<UserTrainingOpportunities />} />
                     <Route path="training-applications" element={<UserTrainingApplications />} />
                   </Route>
 

@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   AlertCircle,
   CheckCircle2,
+  XCircle,
   X,
   Image as ImageIcon,
   ClipboardList,
@@ -63,6 +64,8 @@ export default function AgriOpportunityManagement() {
   const [filterDistrict, setFilterDistrict] = useState('all');
   const [filterNaita, setFilterNaita] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterApproval, setFilterApproval] = useState('all');
+  const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -122,8 +125,12 @@ export default function AgriOpportunityManagement() {
       if (filterDistrict !== 'all') params.append('district', filterDistrict);
       if (filterNaita !== 'all') params.append('isNaitaApproved', filterNaita);
       if (filterStatus !== 'all') params.append('isActive', filterStatus);
+      if (filterApproval !== 'all') params.append('approvalStatus', filterApproval);
+      else params.append('approvalStatus', 'ALL');
 
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities?${params.toString()}`);
+      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities?${params.toString()}`, {
+        headers: getAdminAuthHeaders(),
+      });
       const json = await res.json();
       if (!res.ok) {
         throw new Error(json.error || 'Failed to load training opportunities.');
@@ -133,12 +140,15 @@ export default function AgriOpportunityManagement() {
       setOpportunities(Array.isArray(list) ? list : []);
       setTotalPages(json.pagination?.totalPages || 1);
       setTotalItems(json.pagination?.total ?? list.length ?? 0);
+      if (json.stats && typeof json.stats.pendingApproval === 'number') {
+        setPendingApprovalCount(json.stats.pendingApproval);
+      }
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to fetch training opportunities.');
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, search, filterSector, filterField, filterDistrict, filterNaita, filterStatus]);
+  }, [page, pageSize, search, filterSector, filterField, filterDistrict, filterNaita, filterStatus, filterApproval]);
 
   const fetchApplicationsSummary = useCallback(async () => {
     try {
@@ -168,6 +178,35 @@ export default function AgriOpportunityManagement() {
       fetchOpportunities();
     }
   }, [activeTab, fetchOpportunities]);
+
+  const handleApprovalChange = async (
+    item: AgriOpportunityItem,
+    approvalStatus: 'APPROVED' | 'REJECTED' | 'PENDING',
+    rejectionReason?: string
+  ) => {
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/${item.id}/approval`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAdminAuthHeaders(),
+        },
+        body: JSON.stringify({
+          approvalStatus,
+          ...(rejectionReason !== undefined ? { rejectionReason } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Failed to update approval status.');
+      }
+      showToast(json.message || `Opportunity marked as ${approvalStatus.toLowerCase()}.`);
+      fetchOpportunities();
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Failed to update approval status.');
+    }
+  };
 
   const handleToggleStatus = async (item: AgriOpportunityItem) => {
     setErrorMsg(null);
@@ -227,15 +266,21 @@ export default function AgriOpportunityManagement() {
     setFilterDistrict('all');
     setFilterNaita('all');
     setFilterStatus('all');
+    setFilterApproval('all');
     setPage(1);
   };
 
   const activeCount = opportunities.filter((o) => o.isActive).length;
-  const naitaCount = opportunities.filter((o) => o.isNaitaApproved).length;
   const openSlotsSum = opportunities.reduce((acc, o) => acc + (o.openSlots || 0), 0);
 
   const tabs: { key: ActiveTab; label: string; icon: React.ReactNode; count: number; pending?: number }[] = [
-    { key: 'opportunities', label: 'Training Opportunities', icon: <Briefcase size={14} />, count: totalItems },
+    {
+      key: 'opportunities',
+      label: 'Training Opportunities',
+      icon: <Briefcase size={14} />,
+      count: totalItems,
+      pending: pendingApprovalCount,
+    },
     {
       key: 'applications',
       label: 'Applications',
@@ -387,11 +432,22 @@ export default function AgriOpportunityManagement() {
               </span>
               <span className="text-xl font-bold text-emerald-700 mt-0.5 block">{activeCount}</span>
             </div>
-            <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-2xs">
+            <div
+              onClick={() => {
+                setFilterApproval(filterApproval === 'PENDING' ? 'all' : 'PENDING');
+                setPage(1);
+              }}
+              className={`bg-white p-3 rounded-xl border shadow-2xs cursor-pointer transition ${
+                filterApproval === 'PENDING'
+                  ? 'border-amber-400 ring-2 ring-amber-200'
+                  : 'border-gray-200 hover:border-amber-300'
+              }`}
+              title="Click to filter pending user submissions"
+            >
               <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
-                NAITA Approved (Page)
+                Pending Approval
               </span>
-              <span className="text-xl font-bold text-blue-700 mt-0.5 block">{naitaCount}</span>
+              <span className="text-xl font-bold text-amber-600 mt-0.5 block">{pendingApprovalCount}</span>
             </div>
             <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-2xs">
               <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
@@ -479,6 +535,20 @@ export default function AgriOpportunityManagement() {
             </select>
 
             <select
+              value={filterApproval}
+              onChange={(e) => {
+                setFilterApproval(e.target.value);
+                setPage(1);
+              }}
+              className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium text-gray-700 outline-none"
+            >
+              <option value="all">All Approvals</option>
+              <option value="PENDING">Pending Approval</option>
+              <option value="APPROVED">Approved</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+
+            <select
               value={filterStatus}
               onChange={(e) => {
                 setFilterStatus(e.target.value);
@@ -496,6 +566,7 @@ export default function AgriOpportunityManagement() {
               filterField !== 'all' ||
               filterDistrict !== 'all' ||
               filterNaita !== 'all' ||
+              filterApproval !== 'all' ||
               filterStatus !== 'all') && (
               <button
                 type="button"
@@ -521,6 +592,7 @@ export default function AgriOpportunityManagement() {
                     <th className="px-3 py-2">Stipend</th>
                     <th className="px-3 py-2">Deadline</th>
                     <th className="px-3 py-2 text-center">NAITA</th>
+                    <th className="px-3 py-2 text-center">Approval</th>
                     <th className="px-3 py-2 text-center">Status</th>
                     <th className="px-3 py-2 text-right">Actions</th>
                   </tr>
@@ -528,14 +600,14 @@ export default function AgriOpportunityManagement() {
                 <tbody className="divide-y divide-gray-100 bg-white">
                   {loading && opportunities.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="px-3 py-8 text-center text-gray-400">
+                      <td colSpan={11} className="px-3 py-8 text-center text-gray-400">
                         <RefreshCw size={18} className="animate-spin mx-auto mb-1 text-emerald-600" />
                         <span>Loading training opportunities...</span>
                       </td>
                     </tr>
                   ) : opportunities.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="px-3 py-8 text-center text-gray-400">
+                      <td colSpan={11} className="px-3 py-8 text-center text-gray-400">
                         No training opportunities found. Click &ldquo;Add Training Opportunity&rdquo; to create one.
                       </td>
                     </tr>
@@ -635,6 +707,33 @@ export default function AgriOpportunityManagement() {
                             )}
                           </td>
                           <td className="px-3 py-1.5 text-center whitespace-nowrap">
+                            {(() => {
+                              const st = item.approvalStatus || 'APPROVED';
+                              return (
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                                    st === 'APPROVED'
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                                      : st === 'REJECTED'
+                                      ? 'bg-rose-50 text-rose-700 border border-rose-200/80'
+                                      : 'bg-amber-50 text-amber-700 border border-amber-200/80'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                      st === 'APPROVED'
+                                        ? 'bg-emerald-500'
+                                        : st === 'REJECTED'
+                                        ? 'bg-rose-500'
+                                        : 'bg-amber-500'
+                                    }`}
+                                  />
+                                  {st}
+                                </span>
+                              );
+                            })()}
+                          </td>
+                          <td className="px-3 py-1.5 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => handleToggleStatus(item)}
@@ -655,6 +754,26 @@ export default function AgriOpportunityManagement() {
                           </td>
                           <td className="px-3 py-1.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1">
+                              {(item.approvalStatus || 'APPROVED') !== 'APPROVED' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleApprovalChange(item, 'APPROVED')}
+                                  className="p-1 text-emerald-600 hover:bg-emerald-50 rounded transition-colors cursor-pointer"
+                                  title="Approve Opportunity"
+                                >
+                                  <CheckCircle2 size={14} />
+                                </button>
+                              )}
+                              {(item.approvalStatus || 'APPROVED') === 'PENDING' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleApprovalChange(item, 'REJECTED')}
+                                  className="p-1 text-amber-600 hover:bg-amber-50 rounded transition-colors cursor-pointer"
+                                  title="Reject Opportunity"
+                                >
+                                  <XCircle size={14} />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => setViewingItem(item)}
@@ -746,6 +865,7 @@ export default function AgriOpportunityManagement() {
           setEditingItem(item);
           setIsFormOpen(true);
         }}
+        onApprovalChange={handleApprovalChange}
       />
     </div>
   );

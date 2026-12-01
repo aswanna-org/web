@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import {
   X,
   MapPin,
@@ -18,6 +19,8 @@ import {
   Coins,
   MessageCircle,
   Edit,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { sanitizeHtml } from '../../../utils/sanitize';
 import type { AgriOpportunityItem } from './types';
@@ -26,14 +29,41 @@ interface AgriOpportunityViewModalProps {
   item: AgriOpportunityItem | null;
   onClose: () => void;
   onEdit?: (item: AgriOpportunityItem) => void;
+  onApprovalChange?: (
+    item: AgriOpportunityItem,
+    status: 'APPROVED' | 'REJECTED' | 'PENDING',
+    rejectionReason?: string
+  ) => Promise<void> | void;
 }
 
 export default function AgriOpportunityViewModal({
   item,
   onClose,
   onEdit,
+  onApprovalChange,
 }: AgriOpportunityViewModalProps) {
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [busyStatus, setBusyStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRejectionReason(item?.rejectionReason || '');
+    setBusyStatus(null);
+  }, [item]);
+
   if (!item) return null;
+
+  const approvalStatus = item.approvalStatus || 'APPROVED';
+
+  const handleApproval = async (status: 'APPROVED' | 'REJECTED' | 'PENDING') => {
+    if (!onApprovalChange) return;
+    setBusyStatus(status);
+    try {
+      await onApprovalChange(item, status, status === 'REJECTED' ? rejectionReason.trim() : undefined);
+      onClose();
+    } finally {
+      setBusyStatus(null);
+    }
+  };
 
   const deadlineStr = item.applicationDeadline
     ? new Date(item.applicationDeadline).toLocaleDateString('en-GB', {
@@ -83,8 +113,23 @@ export default function AgriOpportunityViewModal({
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                 <span
                   className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                    item.isActive
+                    approvalStatus === 'APPROVED'
                       ? 'bg-emerald-500/90 text-white'
+                      : approvalStatus === 'REJECTED'
+                      ? 'bg-rose-600/90 text-white'
+                      : 'bg-amber-500/95 text-white'
+                  }`}
+                >
+                  {approvalStatus === 'APPROVED'
+                    ? 'Approved'
+                    : approvalStatus === 'REJECTED'
+                    ? 'Rejected'
+                    : 'Pending Approval'}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                    item.isActive
+                      ? 'bg-teal-600/90 text-white'
                       : 'bg-gray-600/90 text-gray-100'
                   }`}
                 >
@@ -316,6 +361,47 @@ export default function AgriOpportunityViewModal({
               />
             </div>
           </div>
+          {/* Admin Approval Controls (if handler provided) */}
+          {onApprovalChange && (
+            <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-bold text-gray-900">
+                  Admin Approval Review ({approvalStatus})
+                </h4>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {approvalStatus !== 'APPROVED' && (
+                    <button
+                      type="button"
+                      disabled={Boolean(busyStatus)}
+                      onClick={() => handleApproval('APPROVED')}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50"
+                    >
+                      <CheckCircle2 size={13} />
+                      <span>{busyStatus === 'APPROVED' ? 'Approving...' : 'Approve & Publish'}</span>
+                    </button>
+                  )}
+                  {approvalStatus !== 'REJECTED' && (
+                    <button
+                      type="button"
+                      disabled={Boolean(busyStatus)}
+                      onClick={() => handleApproval('REJECTED')}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50"
+                    >
+                      <XCircle size={13} />
+                      <span>{busyStatus === 'REJECTED' ? 'Rejecting...' : 'Reject'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              <input
+                type="text"
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                placeholder="Optional rejection reason (visible to the user in their dashboard if rejected)..."
+                className="w-full px-3 py-1.5 rounded-lg border border-amber-200 bg-white text-xs text-gray-800 outline-none focus:border-amber-400"
+              />
+            </div>
+          )}
         </div>
 
         {/* Footer */}

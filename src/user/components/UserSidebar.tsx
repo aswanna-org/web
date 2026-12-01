@@ -7,6 +7,7 @@ import {
   MapPin,
   Briefcase,
   GraduationCap,
+  BookOpen,
   X,
   Leaf,
   Globe,
@@ -26,6 +27,7 @@ const navItems = [
   { name: 'My Mushrooms', path: '/dashboard/mushrooms', icon: Sparkles },
   { name: 'My Lands', path: '/dashboard/lands', icon: MapPin },
   { name: 'My Jobs', path: '/dashboard/jobs', icon: Briefcase },
+  { name: 'My Training Posts', path: '/dashboard/training-opportunities', icon: BookOpen },
   { name: 'Training Applications', path: '/dashboard/training-applications', icon: GraduationCap },
 ];
 

@@ -6,6 +6,7 @@ import {
   MapPin,
   Briefcase,
   GraduationCap,
+  BookOpen,
   Plus,
   ArrowRight,
   CheckCircle2,
@@ -36,6 +37,10 @@ export const UserDashboardOverview = () => {
     trainingsTotal: 0,
     trainingsApproved: 0,
     trainingsPending: 0,
+    postedTrainingsTotal: 0,
+    postedTrainingsApproved: 0,
+    postedTrainingsPending: 0,
+    receivedTrainingsTotal: 0,
   });
 
   const fetchUserSummary = useCallback(async () => {
@@ -44,12 +49,14 @@ export const UserDashboardOverview = () => {
     try {
       const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const [nursRes, mushRes, landsRes, jobsRes, trainingsRes] = await Promise.all([
+      const [nursRes, mushRes, landsRes, jobsRes, trainingsRes, postedTrainingsRes, receivedRes] = await Promise.all([
         fetch(`${API_BASE_URL}/nurseries?userId=${user.id}&approvalStatus=ALL&limit=100`, { headers }),
         fetch(`${API_BASE_URL}/mushroom-suppliers?userId=${user.id}&limit=100`, { headers }),
         fetch(`${API_BASE_URL}/agri-lands/my/listings`, { headers }),
         fetch(`${API_BASE_URL}/careers/jobs?userId=${user.id}&limit=100`, { headers }),
-        fetch(`${API_BASE_URL}/agri-training-opportunity-applications/my`, { headers })
+        fetch(`${API_BASE_URL}/agri-training-opportunity-applications/my`, { headers }),
+        fetch(`${API_BASE_URL}/agri-training-opportunities/my/listings?limit=100`, { headers }),
+        fetch(`${API_BASE_URL}/agri-training-opportunity-applications/received`, { headers })
       ]);
 
       const nursJson = nursRes.ok ? await nursRes.json() : { data: [] };
@@ -57,6 +64,8 @@ export const UserDashboardOverview = () => {
       const landsJson = landsRes.ok ? await landsRes.json() : { data: [] };
       const jobsJson = jobsRes.ok ? await jobsRes.json() : { data: [] };
       const trainingsJson = trainingsRes.ok ? await trainingsRes.json() : { data: [] };
+      const postedTrainingsJson = postedTrainingsRes.ok ? await postedTrainingsRes.json() : { data: [] };
+      const receivedJson = receivedRes.ok ? await receivedRes.json() : { data: [] };
 
       const nList: any[] = Array.isArray(nursJson.data) ? nursJson.data : [];
       const mList: any[] = Array.isArray(mushJson.data) ? mushJson.data : [];
@@ -64,6 +73,12 @@ export const UserDashboardOverview = () => {
       const jList: any[] = Array.isArray(jobsJson.data) ? jobsJson.data : [];
       const tList: any[] = Array.isArray(trainingsJson.data || trainingsJson.items)
         ? trainingsJson.data || trainingsJson.items
+        : [];
+      const ptList: any[] = Array.isArray(postedTrainingsJson.data || postedTrainingsJson.items)
+        ? postedTrainingsJson.data || postedTrainingsJson.items
+        : [];
+      const rList: any[] = Array.isArray(receivedJson.data || receivedJson.items)
+        ? receivedJson.data || receivedJson.items
         : [];
 
       setStats({
@@ -81,6 +96,10 @@ export const UserDashboardOverview = () => {
         trainingsTotal: tList.length,
         trainingsApproved: tList.filter((t) => t.status === 'APPROVED').length,
         trainingsPending: tList.filter((t) => t.status === 'PENDING').length,
+        postedTrainingsTotal: ptList.length,
+        postedTrainingsApproved: ptList.filter((p) => (p.approvalStatus || 'APPROVED') === 'APPROVED').length,
+        postedTrainingsPending: ptList.filter((p) => p.approvalStatus === 'PENDING').length,
+        receivedTrainingsTotal: rList.length,
       });
     } catch (err) {
       console.error('Error fetching dashboard summary:', err);
@@ -139,6 +158,13 @@ export const UserDashboardOverview = () => {
               <span>Jobs</span>
             </Link>
             <Link
+              to="/dashboard/training-opportunities"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-emerald-900 text-[11px] font-bold hover:bg-emerald-50 transition shadow-2xs"
+            >
+              <BookOpen size={12} className="text-indigo-700" />
+              <span>My Training Posts</span>
+            </Link>
+            <Link
               to="/dashboard/training-applications"
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-emerald-900 text-[11px] font-bold hover:bg-emerald-50 transition shadow-2xs"
             >
@@ -154,8 +180,8 @@ export const UserDashboardOverview = () => {
         </div>
       </div>
 
-      {/* 5 Compact Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      {/* 6 Compact Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         {/* 1. Nursery */}
         <div className="bg-white rounded-xl p-3 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
           <div className="flex items-center justify-between">
@@ -337,6 +363,45 @@ export const UserDashboardOverview = () => {
             </span>
           </div>
         </div>
+
+        {/* 6. My Posted Training Opportunities */}
+        <div className="bg-white rounded-xl p-3 border border-gray-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                <BookOpen size={14} />
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 truncate">
+                Training Posts
+              </span>
+            </div>
+            <Link
+              to="/dashboard/training-opportunities"
+              className="p-1 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition shrink-0"
+              title="Go to My Training Posts"
+            >
+              <ArrowRight size={13} />
+            </Link>
+          </div>
+          <div className="flex items-baseline gap-1.5 my-1.5">
+            <h3 className="text-xl font-black text-gray-900 leading-none">
+              {loading ? '—' : stats.postedTrainingsTotal}
+            </h3>
+            <span className="text-[10px] text-gray-400 font-medium">
+              ({stats.receivedTrainingsTotal} apps)
+            </span>
+          </div>
+          <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px]">
+            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+              <CheckCircle2 size={10} />
+              {stats.postedTrainingsApproved} Live
+            </span>
+            <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
+              <Clock size={10} />
+              {stats.postedTrainingsPending} Pending
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Quick Launch & Guidelines Card (Ultra-compact) */}
@@ -380,6 +445,13 @@ export const UserDashboardOverview = () => {
               >
                 <Plus size={13} className="text-blue-700" />
                 <span>Post a Job</span>
+              </Link>
+              <Link
+                to="/dashboard/training-opportunities"
+                className="p-2 rounded-lg border border-indigo-100 bg-indigo-50/50 hover:bg-indigo-100/70 transition flex items-center gap-2 text-[11px] font-bold text-indigo-900 cursor-pointer col-span-2"
+              >
+                <Plus size={13} className="text-indigo-700" />
+                <span>Post Training Opportunity / View Received Applicants</span>
               </Link>
             </div>
           </div>
