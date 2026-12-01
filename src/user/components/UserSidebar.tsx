@@ -6,6 +6,7 @@ import {
   Sparkles,
   MapPin,
   Briefcase,
+  GraduationCap,
   X,
   Leaf,
   Globe,
@@ -25,6 +26,7 @@ const navItems = [
   { name: 'My Mushrooms', path: '/dashboard/mushrooms', icon: Sparkles },
   { name: 'My Lands', path: '/dashboard/lands', icon: MapPin },
   { name: 'My Jobs', path: '/dashboard/jobs', icon: Briefcase },
+  { name: 'Training Applications', path: '/dashboard/training-applications', icon: GraduationCap },
 ];
 
 export const UserSidebar = ({ isOpen, setIsOpen }: UserSidebarProps) => {

@@ -13,6 +13,7 @@ import CoursesSection from '../../components/public/CoursesSection';
 import SocialPlatformsSection from '../../components/public/SocialPlatformsSection';
 import MushroomSection from '../../components/public/MushroomSection';
 import LoanPromoSection from '../../components/public/LoanPromoSection';
+import AgriTrainingPromoSection from '../../components/public/AgriTrainingPromoSection';
 import Footer from '../../components/public/Footer';
 import useScrollReveal from '../../utils/useScrollReveal';
 import SEO from '../../components/common/SEO';
@@ -37,6 +38,7 @@ export default function Home() {
         <AboutSection />
         <MushroomSection />
         <LoanPromoSection />
+        <AgriTrainingPromoSection />
         <SocialPlatformsSection />
         <MarketPricesSection />
         <NewsSection />

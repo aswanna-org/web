@@ -2618,7 +2618,7 @@ export default function CourseManagement() {
 
                     <div className="md:col-span-2">
                       <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
-                        Application Form URL (Google Form / Online Link)
+                        Application Form URL (Apply Online Link)
                       </label>
                       <div className="relative">
                         <ExternalLink size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />

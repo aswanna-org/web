@@ -818,7 +818,7 @@ export default function EducationDetail() {
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white px-5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-xs"
               >
-                <ExternalLink size={16} /> Google Form
+                <ExternalLink size={16} /> Apply Online
               </a>
             )}
             {course.applicationFileUrl && (
@@ -974,7 +974,7 @@ export default function EducationDetail() {
                       rel="noopener noreferrer"
                       className="text-xs text-emerald-700 hover:underline flex items-center gap-1.5 font-semibold"
                     >
-                      <ExternalLink size={13} /> {isSinhala ? 'Google Form මඟින් සෘජුවම අයදුම් කිරීමට මෙතැන ක්ලික් කරන්න' : 'Click here to apply directly via Google Form'}
+                      <ExternalLink size={13} /> {isSinhala ? 'ඔන්ලයින් මඟින් සෘජුවම අයදුම් කිරීමට මෙතැන ක්ලික් කරන්න' : 'Click here to Apply Online directly'}
                     </a>
                   )}
                   {course.applicationFileUrl && (

@@ -54,6 +54,8 @@ import LoanBranchSubCategories from './pages/public/LoanBranchSubCategories';
 import LoanSubCategoryInstitutions from './pages/public/LoanSubCategoryInstitutions';
 import LoanInstitutionDetail from './pages/public/LoanInstitutionDetail';
 import LoanDetail from './pages/public/LoanDetail';
+import AgriTrainingOpportunities from './pages/public/AgriTrainingOpportunities';
+import AgriTrainingOpportunityDetail from './pages/public/AgriTrainingOpportunityDetail';
 import PrivacyPolicy from './pages/public/PrivacyPolicy';
 import TermsOfService from './pages/public/TermsOfService';
 import FAQ from './pages/public/FAQ';
@@ -90,6 +92,7 @@ import SocialLinkManagement from './admin/pages/SocialLinkManagement';
 import NurseryManagement from './admin/pages/NurseryManagement';
 import MushroomManagement from './admin/pages/MushroomManagement';
 import LoanManagement from './admin/pages/LoanManagement';
+import AgriOpportunityManagement from './admin/pages/AgriOpportunityManagement';
 import { ProtectedRoute } from './admin/components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 
@@ -101,6 +104,7 @@ import UserNurseryManagement from './user/pages/UserNurseryManagement';
 import UserMushroomManagement from './user/pages/UserMushroomManagement';
 import UserLandManagement from './user/pages/UserLandManagement';
 import UserJobManagement from './user/pages/UserJobManagement';
+import UserTrainingApplications from './user/pages/UserTrainingApplications';
 
 import ScrollToTop from './components/common/ScrollToTop';
 import GAPageTracker from './components/common/GAPageTracker';
@@ -156,6 +160,10 @@ function App() {
                     <Route path="short-courses-workshops" element={<ShortCourses />} />
                     <Route path="short-courses/:slug" element={<ShortCourseDetail />} />
                     <Route path="short-courses-workshops/:slug" element={<ShortCourseDetail />} />
+                    <Route path="agri-training-opportunities" element={<AgriTrainingOpportunities />} />
+                    <Route path="agri-training-opportunities/:slug" element={<AgriTrainingOpportunityDetail />} />
+                    <Route path="training-opportunities" element={<AgriTrainingOpportunities />} />
+                    <Route path="training-opportunities/:slug" element={<AgriTrainingOpportunityDetail />} />
                     <Route path="research-papers" element={<ResearchPapers />} />
                     <Route path="research-papers/:slug" element={<ResearchPaperDetail />} />
                     <Route path="publications-manuals" element={<PublicationsManuals />} />
@@ -238,6 +246,7 @@ function App() {
                     <Route path="mushrooms" element={<UserMushroomManagement />} />
                     <Route path="lands" element={<UserLandManagement />} />
                     <Route path="jobs" element={<UserJobManagement />} />
+                    <Route path="training-applications" element={<UserTrainingApplications />} />
                   </Route>
 
                   {/* Admin Routes */}
@@ -286,6 +295,8 @@ function App() {
                     <Route path="mushroom-suppliers" element={<MushroomManagement />} />
                     <Route path="loans" element={<LoanManagement />} />
                     <Route path="loan-management" element={<LoanManagement />} />
+                    <Route path="agri-training-opportunities" element={<AgriOpportunityManagement />} />
+                    <Route path="agri-opportunities" element={<AgriOpportunityManagement />} />
                   </Route>
 
                   {/* 

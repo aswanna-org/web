@@ -10,7 +10,8 @@ import {
   Trees,
   Sparkles,
   MapPin,
-  Briefcase
+  Briefcase,
+  GraduationCap
 } from 'lucide-react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -21,6 +22,7 @@ const USER_ROUTES: Record<string, { title: string; subtitle: string; icon: any }
   '/dashboard/mushrooms': { title: 'My Mushroom Businesses', subtitle: 'Manage mushroom suppliers & stocks', icon: Sparkles },
   '/dashboard/lands': { title: 'My Agri Lands', subtitle: 'Manage agricultural land listings', icon: MapPin },
   '/dashboard/jobs': { title: 'My Job Postings', subtitle: 'Manage vacancies & career posts', icon: Briefcase },
+  '/dashboard/training-applications': { title: 'Training Applications', subtitle: 'Track your training applications', icon: GraduationCap },
 };
 
 export const UserTopbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
@@ -188,6 +190,14 @@ export const UserTopbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => 
                 >
                   <Briefcase size={14} className="text-slate-400" />
                   <span>My Jobs</span>
+                </Link>
+                <Link
+                  to="/dashboard/training-applications"
+                  onClick={() => setIsProfileOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/70 rounded-lg transition-colors"
+                >
+                  <GraduationCap size={14} className="text-slate-400" />
+                  <span>Training Applications</span>
                 </Link>
 
                 {user?.role === 'ADMIN' && (

@@ -3092,7 +3092,7 @@ export default function CareerManagement() {
                       className="w-full px-3.5 py-2.5 border border-emerald-200 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-sm font-mono text-emerald-950 placeholder:font-sans placeholder:text-gray-400"
                     />
                     <p className="text-xs text-emerald-800 mt-1">
-                      අයදුම්කරුවන්ට සෘජුවම අන්තර්ජාලය ඔස්සේ අයදුම් කළ හැකි නම් (Company Portal, Google Forms, Web link), එම සබැඳිය මෙහි ඇතුළත් කරන්න.
+                      අයදුම්කරුවන්ට සෘජුවම අන්තර්ජාලය ඔස්සේ අයදුම් කළ හැකි නම් (Company Portal, Apply Online, Web link), එම සබැඳිය මෙහි ඇතුළත් කරන්න.
                     </p>
                   </div>
 

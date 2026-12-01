@@ -65,7 +65,8 @@ const navGroups: NavGroup[] = [
       { name: 'Order Management', path: '/admin/orders', icon: ShoppingCart },
       { name: 'Marketplace Management', path: '/admin/marketplace', icon: Store },
       { name: 'Course Management', path: '/admin/courses', icon: GraduationCap },
-      { name: 'Short Course Management', path: '/admin/short-courses', icon: BookOpen }
+      { name: 'Short Course Management', path: '/admin/short-courses', icon: BookOpen },
+      { name: 'Agri Training Opportunities', path: '/admin/agri-training-opportunities', icon: Briefcase }
     ]
   },
   {
