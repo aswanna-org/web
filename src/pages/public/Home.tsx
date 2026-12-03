@@ -2,7 +2,7 @@ import HeroCarousel from '../../components/public/HeroCarousel';
 import ProductsSection from '../../components/public/ProductsSection';
 import FeaturesSection from '../../components/public/FeaturesSection';
 import AboutSection from '../../components/public/AboutSection';
-import MarketPricesSection from '../../components/public/MarketPricesSection';
+// import MarketPricesSection from '../../components/public/MarketPricesSection';
 import PromoBanner from '../../components/public/PromoBanner';
 import GovijanaSewaPromo from '../../components/public/GovijanaSewaPromo';
 import ImportantEventsSection from '../../components/public/ImportantEventsSection';
@@ -33,6 +33,7 @@ export default function Home() {
         <HeroCarousel />
         <FeaturesSection />
         <GovijanaSewaPromo />
+        <NewsSection />
         <ImportantEventsSection />
         <ProductsSection />
         <AboutSection />
@@ -40,8 +41,8 @@ export default function Home() {
         <LoanPromoSection />
         <AgriTrainingPromoSection />
         <SocialPlatformsSection />
-        <MarketPricesSection />
-        <NewsSection />
+        {/* <MarketPricesSection /> */}
+
         <PromoBanner />
         <BlogsSection />
         <SmarterGrowthSection />

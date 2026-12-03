@@ -10,6 +10,7 @@ import {
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import { getShareUrl } from '../../utils/shareUrl';
 import type { NurseryItem } from '../../admin/components/nursery/types';
 
 export default function NurseryDetail() {
@@ -73,7 +74,10 @@ export default function NurseryDetail() {
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
+    const identifier = nursery?.slug || nursery?.id || targetIdentifier;
+    const url = identifier
+      ? getShareUrl('nurseries', identifier, isSinhala ? 'si' : 'en')
+      : window.location.href;
     if (navigator.share) {
       try {
         await navigator.share({

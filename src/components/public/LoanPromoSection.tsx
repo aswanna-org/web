@@ -14,8 +14,7 @@ export default function LoanPromoSection() {
         {/* No overflow-hidden so the 3D loan image can pop out cleanly */}
         <Link
           to="/loans"
-          className="reveal-scale group relative block w-full h-[155px] sm:h-[175px] md:h-[190px] rounded-2xl sm:rounded-3xl border border-gray-200/70 hover:shadow-md transition-all duration-300 cursor-pointer"
-        >
+          className="reveal-scale group relative block w-full h-[155px] sm:h-[175px] md:h-[190px] rounded-2xl sm:rounded-3xl border border-gray-300 bg-white/60 hover:bg-white hover:shadow-md transition-all duration-300 cursor-pointer"        >
           {/* Left: 3D Loan Sprout & Coins Image sticking out */}
           <img
             src="/images/manual_added/loan_promo.png"

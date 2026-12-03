@@ -130,9 +130,10 @@ export default function LoanDetail() {
     if (!loan) return;
     const rawInst = loan.institutionNameEn || loan.institutionName || loan.institutionNameSi || '';
     const instSlug = institutionSlug || (rawInst ? rawInst.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : '');
+    const currentLang = isSinhala ? 'si' : 'en';
     const shareUrl = instSlug
-      ? `${SHARE_BASE_URL}/share/loans/institution/${encodeURIComponent(instSlug)}/${encodeURIComponent(loan.slug || loan.id)}`
-      : getShareUrl('loans', loan.slug || loan.id);
+      ? `${SHARE_BASE_URL}/share/loans/institution/${encodeURIComponent(instSlug)}/${encodeURIComponent(loan.slug || loan.id)}?lang=${currentLang}`
+      : getShareUrl('loans', loan.slug || loan.id, currentLang);
     const shareTitle = `${programName} - ${instTitle}`;
     const shareText = isSinhala
       ? `${programName} - කෘෂිකාර්මික ණය යෝජනා ක්‍රමය පිළිබඳ විස්තර Aswanna හරහා දැනගන්න.`

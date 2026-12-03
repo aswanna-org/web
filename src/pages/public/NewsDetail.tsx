@@ -115,7 +115,7 @@ export default function NewsDetail() {
     const shareTitle = isSinhala ? (news.sinhalaTitle || news.title || '') : (news.title || news.sinhalaTitle || '');
 
     if (type === 'copy') {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(socialShareUrl);
       setCopied(true);
       setTimeout(() => {
         setCopied(false);

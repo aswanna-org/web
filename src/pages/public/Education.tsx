@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Clock, BookOpen, DollarSign, Search, X, Sparkles, GraduationCap,
-  ArrowUpRight, ArrowLeft, FileText, Layers, Landmark
+  ArrowUpRight, ArrowLeft, FileText, Layers, Landmark, Building2
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Card from '../../components/ui/Card';
@@ -667,6 +667,18 @@ export default function Education() {
                     ? (course.category?.categoryNameSi || course.category?.categoryNameEn)
                     : (course.category?.categoryNameEn || course.category?.categoryNameSi);
 
+                  const instituteLabel = course.accreditedBy?.trim() || categoryLabel;
+
+                  const rawInstType = String(course.institutionTypeEn || course.institutionType || '').toLowerCase();
+                  const isPrivate = rawInstType.includes('private');
+                  const isSemiGov = rawInstType.includes('semi');
+
+                  const instTypeLabel = isPrivate
+                    ? (isSinhala ? (course.institutionTypeSi || 'පෞද්ගලික') : (course.institutionTypeEn || 'Private'))
+                    : isSemiGov
+                    ? (isSinhala ? (course.institutionTypeSi || 'අර්ධ රාජ්‍ය') : (course.institutionTypeEn || 'Semi-Gov'))
+                    : (isSinhala ? (course.institutionTypeSi || 'රාජ්‍ය') : (course.institutionTypeEn || 'Government'));
+
                   const feeLabel = course.courseFee === 0
                     ? (isSinhala ? 'නොමිලේ' : 'Free')
                     : `Rs. ${Number(course.courseFee).toLocaleString()}`;
@@ -692,13 +704,31 @@ export default function Education() {
                           </div>
                         ) : null}
                         tag={
-                          <div className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 sm:px-2.5 py-0.5 rounded-md max-w-full truncate">
-                            <GraduationCap size={12} className="shrink-0 text-emerald-700" />
-                            <span className="truncate">{formatQualificationLevel(course.courseLevel, isSinhala)}</span>
+                          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 max-w-full">
+                            <div className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 sm:px-2.5 py-0.5 rounded-md max-w-full truncate">
+                              <GraduationCap size={12} className="shrink-0 text-emerald-700" />
+                              <span className="truncate">{formatQualificationLevel(course.courseLevel, isSinhala)}</span>
+                            </div>
+                            <div
+                              className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${
+                                isPrivate
+                                  ? 'bg-purple-50 text-purple-700 border-purple-200/80'
+                                  : isSemiGov
+                                  ? 'bg-teal-50 text-teal-700 border-teal-200/80'
+                                  : 'bg-blue-50 text-blue-700 border-blue-200/80'
+                              }`}
+                            >
+                              {isPrivate ? (
+                                <Building2 size={11} className="shrink-0" />
+                              ) : (
+                                <Landmark size={11} className="shrink-0" />
+                              )}
+                              <span>{instTypeLabel}</span>
+                            </div>
                           </div>
                         }
                         title={formatCourseTitle(course.title, isSinhala)}
-                        subtitle={categoryLabel}
+                        subtitle={instituteLabel}
                         titleClassName="text-xs sm:text-base font-bold text-gray-900 leading-snug mb-1 line-clamp-2"
                         meta={[
                           { icon: DollarSign, text: feeLabel },

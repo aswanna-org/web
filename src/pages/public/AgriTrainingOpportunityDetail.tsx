@@ -37,6 +37,7 @@ import AgriTrainingApplyModal from '../../components/public/AgriTrainingApplyMod
 import { useAuth } from '../../context/AuthContext';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { useLocalizedPath } from '../../utils/language';
+import { getShareUrl } from '../../utils/shareUrl';
 import type {
   AgriOpportunityItem,
   AgriOpportunityApplicationStatus,
@@ -180,8 +181,24 @@ export default function AgriTrainingOpportunityDetail() {
     [descriptionHtml]
   );
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
+  const handleCopyLink = async () => {
+    const shareUrl = item?.slug
+      ? getShareUrl('agri-training-opportunities', item.slug, isSinhala ? 'si' : 'en')
+      : window.location.href;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title,
+          url: shareUrl,
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -241,10 +258,10 @@ export default function AgriTrainingOpportunityDetail() {
   const isExpired = deadlineDate ? deadlineDate < new Date() : false;
   const deadlineFormatted = deadlineDate
     ? deadlineDate.toLocaleDateString(isSinhala ? 'si-LK' : 'en-GB', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      })
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    })
     : 'N/A';
 
   return (
@@ -309,11 +326,10 @@ export default function AgriTrainingOpportunityDetail() {
                   </span>
                 )}
                 <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
-                    item.openSlots > 0 && !isExpired
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${item.openSlots > 0 && !isExpired
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : 'bg-red-50 text-red-700 border-red-200'
-                  }`}
+                    }`}
                 >
                   <Users className="w-3.5 h-3.5" />
                   {item.openSlots} / {item.totalSlots}{' '}
@@ -530,13 +546,12 @@ export default function AgriTrainingOpportunityDetail() {
               <div className="pt-3 border-t border-gray-100 space-y-2.5">
                 {myApplication ? (
                   <div
-                    className={`rounded-xl p-3.5 border space-y-2 ${
-                      myApplication.status === 'APPROVED'
+                    className={`rounded-xl p-3.5 border space-y-2 ${myApplication.status === 'APPROVED'
                         ? 'bg-emerald-50 border-emerald-200'
                         : myApplication.status === 'REJECTED'
-                        ? 'bg-rose-50 border-rose-200'
-                        : 'bg-amber-50 border-amber-200'
-                    }`}
+                          ? 'bg-rose-50 border-rose-200'
+                          : 'bg-amber-50 border-amber-200'
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-gray-900">
@@ -552,13 +567,12 @@ export default function AgriTrainingOpportunityDetail() {
                         </span>
                       </span>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                          myApplication.status === 'APPROVED'
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${myApplication.status === 'APPROVED'
                             ? 'bg-emerald-600 text-white'
                             : myApplication.status === 'REJECTED'
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-amber-500 text-white'
-                        }`}
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-amber-500 text-white'
+                          }`}
                       >
                         {myApplication.status}
                       </span>
@@ -586,8 +600,8 @@ export default function AgriTrainingOpportunityDetail() {
                         ? 'අයදුම්පත් භාරගැනීමේ අවසන් දිනය පසුවී ඇත'
                         : 'Application Deadline Has Passed'
                       : isSinhala
-                      ? 'දැනට පුරප්පාඩු අවසන් වී ඇත'
-                      : 'No Open Slots Currently Available'}
+                        ? 'දැනට පුරප්පාඩු අවසන් වී ඇත'
+                        : 'No Open Slots Currently Available'}
                   </div>
                 ) : (
                   <div className="space-y-2">

@@ -14,8 +14,7 @@ export default function MushroomSection() {
         {/* No overflow-hidden here, so the image can stick out of the card */}
         <Link
           to="/mushrooms"
-          className="reveal-scale group relative block w-full h-[155px] sm:h-[175px] md:h-[190px] rounded-2xl sm:rounded-3xl border border-gray-200/70 hover:shadow-md transition-all duration-300 cursor-pointer"
-        >
+          className="reveal-scale group relative block w-full h-[155px] sm:h-[175px] md:h-[190px] rounded-2xl sm:rounded-3xl border border-gray-300 bg-white/60 hover:bg-white hover:shadow-md transition-all duration-300 cursor-pointer"        >
           {/* Left content: title, subtitle, compact pill button */}
           <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-6 md:px-8 max-w-[70%] sm:max-w-[62%]">
             <div className="space-y-0.5 sm:space-y-1">

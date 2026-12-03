@@ -142,9 +142,9 @@ export default function AgriTrainingApplyModal({
       if (!res.ok || !json.url) {
         throw new Error(
           json.error ||
-            (isSinhala
-              ? 'CV ගොනුව උඩුගත කිරීමට නොහැකි විය.'
-              : 'Failed to upload CV file. Please try again.')
+          (isSinhala
+            ? 'CV ගොනුව උඩුගත කිරීමට නොහැකි විය.'
+            : 'Failed to upload CV file. Please try again.')
         );
       }
 
@@ -153,9 +153,9 @@ export default function AgriTrainingApplyModal({
     } catch (err: any) {
       setErrorMsg(
         err.message ||
-          (isSinhala
-            ? 'CV ගොනුව උඩුගත කිරීමේදී දෝෂයක් ඇති විය.'
-            : 'An error occurred while uploading your CV.')
+        (isSinhala
+          ? 'CV ගොනුව උඩුගත කිරීමේදී දෝෂයක් ඇති විය.'
+          : 'An error occurred while uploading your CV.')
       );
     } finally {
       setUploadingCv(false);
@@ -229,9 +229,9 @@ export default function AgriTrainingApplyModal({
       if (!res.ok) {
         throw new Error(
           json.error ||
-            (isSinhala
-              ? 'අයදුම්පත යොමු කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.'
-              : 'Failed to submit application. Please try again.')
+          (isSinhala
+            ? 'අයදුම්පත යොමු කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.'
+            : 'Failed to submit application. Please try again.')
         );
       }
 
@@ -241,9 +241,9 @@ export default function AgriTrainingApplyModal({
     } catch (err: any) {
       setErrorMsg(
         err.message ||
-          (isSinhala
-            ? 'අයදුම්පත යොමු කිරීමේදී දෝෂයක් ඇති විය.'
-            : 'An unexpected error occurred while submitting.')
+        (isSinhala
+          ? 'අයදුම්පත යොමු කිරීමේදී දෝෂයක් ඇති විය.'
+          : 'An unexpected error occurred while submitting.')
       );
     } finally {
       setSubmitting(false);

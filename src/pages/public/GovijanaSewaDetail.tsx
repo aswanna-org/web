@@ -23,6 +23,7 @@ import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { sanitizeHtml } from '../../utils/sanitize';
+import { getShareUrl } from '../../utils/shareUrl';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -125,13 +126,18 @@ export default function GovijanaSewaDetail() {
   };
 
   const handleShare = () => {
+    const identifier = center?.ascId || center?.id || id;
+    const shareUrl = identifier
+      ? getShareUrl('govijana-sewa', identifier, isSinhala ? 'si' : 'en')
+      : window.location.href;
+
     if (navigator.share) {
       navigator.share({
         title: center ? (isSinhala ? (center.nameSi || center.name) : center.name) : 'Govijana Sewa Center',
-        url: window.location.href
+        url: shareUrl
       }).catch(() => {});
     } else {
-      copyToClipboard(window.location.href, 'share');
+      copyToClipboard(shareUrl, 'share');
     }
   };
 

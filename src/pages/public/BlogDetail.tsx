@@ -98,7 +98,7 @@ export default function BlogDetail() {
     const shareTitle = isSinhala ? (blog.sinhalaTitle || blog.title || '') : (blog.title || blog.sinhalaTitle || '');
 
     if (type === 'copy') {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(socialShareUrl);
       setCopied(true);
       setTimeout(() => {
         setCopied(false);

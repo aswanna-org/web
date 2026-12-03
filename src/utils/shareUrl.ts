@@ -10,10 +10,13 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 export const SHARE_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export function getShareUrl(entityPath: string, identifier?: string | null, customLang?: string): string {
-  const currentLang = customLang || (i18n.language === 'si' ? 'si' : 'en');
+  const currentLang = customLang || (i18n.language?.startsWith('si') ? 'si' : 'en');
 
   if (!identifier) {
-    return typeof window !== 'undefined' ? window.location.href : `${SHARE_BASE_URL}/${currentLang}/${entityPath}`;
+    const cleanEntity = entityPath.replace(/^\/+|\/+$/g, '');
+    return cleanEntity
+      ? `${SHARE_BASE_URL}/share/${cleanEntity}?lang=${currentLang}`
+      : `${SHARE_BASE_URL}/share?lang=${currentLang}`;
   }
 
   const cleanEntity = entityPath.replace(/^\/+|\/+$/g, '');
