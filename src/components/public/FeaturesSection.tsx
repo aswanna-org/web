@@ -17,7 +17,7 @@ export default function FeaturesSection() {
       id: 2,
       image: '/images/features/agri_advisory.jpg',
       titleKey: 'features.advisory',
-      fallbackTitle: 'අස්වැන්න කෘෂි උපදේශන සේවය',
+      fallbackTitle: 'කෘෂි උපදේශන සේවය',
       link: '/contact'
     },
     {
