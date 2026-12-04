@@ -24,7 +24,11 @@ export interface SEOProps {
 const DEFAULT_TITLE = 'Aswanna - Digital Hub for Sri Lankan Agriculture | අස්වැන්න';
 const DEFAULT_DESC_EN = 'Aswanna is Sri Lanka’s premier digital agriculture hub, empowering farmers and agri-entrepreneurs with modern farming knowledge, verified plant nurseries, agricultural courses, loan schemes, and government services directory.';
 const DEFAULT_DESC_SI = 'ශ්‍රී ලාංකේය කෘෂිකර්මාන්තයට නවීන තාක්ෂණයේ සවිය එක් කරමින්, බිම් මට්ටමේ ගොවියාගේ සිට වාණිජ ව්‍යවසායකයා දක්වා නිවැරදි දැනුමෙන් සන්නද්ධ කරන පුරෝගාමී ඩිජිටල් කේන්ද්‍රස්ථානය - Aswanna Ceylon Agro.';
-const DEFAULT_IMAGE = 'https://aswanna.lk/images/aswanna_logo_square.png';
+// 1200x630 branded card — the square logo is intentionally NOT used as the share image
+// because square og:image dimensions make Facebook / WhatsApp drop the preview picture.
+const DEFAULT_IMAGE = 'https://aswanna.lk/images/aswanna_og_default.jpg';
+const DEFAULT_IMAGE_WIDTH = '1200';
+const DEFAULT_IMAGE_HEIGHT = '630';
 const BASE_URL = 'https://aswanna.lk';
 
 function setMetaTag(attributeName: 'name' | 'property', attributeValue: string, content: string) {
@@ -35,6 +39,10 @@ function setMetaTag(attributeName: 'name' | 'property', attributeValue: string, 
     document.head.appendChild(element);
   }
   element.setAttribute('content', content);
+}
+
+function removeMetaTag(attributeName: 'name' | 'property', attributeValue: string) {
+  document.querySelectorAll(`meta[${attributeName}="${attributeValue}"]`).forEach((element) => element.remove());
 }
 
 function setCanonical(url: string) {
@@ -134,10 +142,27 @@ export default function SEO({
     }
 
     // 6. OpenGraph Tags
+    const resolvedImage = image.startsWith('http')
+      ? image
+      : `${BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`;
+    const usingDefaultImage = resolvedImage === DEFAULT_IMAGE;
+
     setMetaTag('property', 'og:title', fullTitle);
     setMetaTag('property', 'og:description', metaDescription);
     setMetaTag('property', 'og:url', canonicalUrl);
-    setMetaTag('property', 'og:image', image.startsWith('http') ? image : `${BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`);
+    setMetaTag('property', 'og:image', resolvedImage);
+    setMetaTag('property', 'og:image:secure_url', resolvedImage);
+    setMetaTag('property', 'og:image:alt', fullTitle);
+    if (usingDefaultImage) {
+      // Only declare dimensions we can guarantee, otherwise crawlers drop the image.
+      setMetaTag('property', 'og:image:type', 'image/jpeg');
+      setMetaTag('property', 'og:image:width', DEFAULT_IMAGE_WIDTH);
+      setMetaTag('property', 'og:image:height', DEFAULT_IMAGE_HEIGHT);
+    } else {
+      removeMetaTag('property', 'og:image:type');
+      removeMetaTag('property', 'og:image:width');
+      removeMetaTag('property', 'og:image:height');
+    }
     setMetaTag('property', 'og:type', type);
     setMetaTag('property', 'og:site_name', 'Aswanna Ceylon Agro');
     setMetaTag('property', 'og:locale', currentLang === 'si' ? 'si_LK' : 'en_US');
@@ -147,7 +172,8 @@ export default function SEO({
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', fullTitle);
     setMetaTag('name', 'twitter:description', metaDescription);
-    setMetaTag('name', 'twitter:image', image.startsWith('http') ? image : `${BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`);
+    setMetaTag('name', 'twitter:image', resolvedImage);
+    setMetaTag('name', 'twitter:image:alt', fullTitle);
 
     // 8. JSON-LD Structured Data (combines custom schema & BreadcrumbList)
     const scriptId = 'dynamic-page-jsonld';
