@@ -22,7 +22,25 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { getDistricts, type District } from 'sl-gnd-dsd-districts';
 import { useAuth } from '../../context/AuthContext';
+import { useLocalizedPath } from '../../utils/language';
 import MarketplacePublicPostModal from '../../components/public/MarketplacePublicPostModal';
+
+const isMushroomCategory = (
+  slug?: string | null,
+  nameEn?: string | null,
+  nameSi?: string | null
+): boolean => {
+  const s = (slug || '').toLowerCase();
+  const en = (nameEn || '').toLowerCase();
+  const si = nameSi || '';
+  return (
+    s.includes('mushroom') ||
+    s.includes('bimmal') ||
+    en.includes('mushroom') ||
+    en.includes('bimmal') ||
+    si.includes('බිම්මල්')
+  );
+};
 
 interface MarketplaceImage {
   id: string;
@@ -199,6 +217,7 @@ export default function Marketplace() {
   const { categorySlug } = useParams<{ categorySlug?: string }>();
   const navigate = useNavigate();
   const { i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   const isSi = i18n.language === 'si';
 
   // Auth & Posting
@@ -218,16 +237,27 @@ export default function Marketplace() {
   const [categories, setCategories] = useState<MarketplaceCategory[]>(MANUAL_SPECIAL_CATEGORIES);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
 
+  // Active Category Object (if categorySlug in URL)
+  const activeCategory = useMemo(() => {
+    if (!categorySlug) return null;
+    return categories.find((c) => c.slug === categorySlug) || null;
+  }, [categorySlug, categories]);
+
   // Auto-redirect if someone navigates to a special category URL directly
   useEffect(() => {
     if (categorySlug === 'agricultural-workers') {
-      navigate('/careers/category/daily-wage-jobs', { replace: true });
+      navigate(l('/careers/category/daily-wage-jobs'), { replace: true });
     } else if (categorySlug === 'agricultural-lands') {
-      navigate('/agro-lands', { replace: true });
+      navigate(l('/agro-lands'), { replace: true });
     } else if (categorySlug === 'planting-material') {
-      navigate('/plant-finder', { replace: true });
+      navigate(l('/plant-finder'), { replace: true });
+    } else if (
+      isMushroomCategory(categorySlug) ||
+      (activeCategory && isMushroomCategory(activeCategory.slug, activeCategory.nameEn, activeCategory.nameSi))
+    ) {
+      navigate(l('/mushrooms'), { replace: true });
     }
-  }, [categorySlug, navigate]);
+  }, [categorySlug, activeCategory, navigate, l]);
 
   const [items, setItems] = useState<MarketplaceItem[]>([]);
   const [isLoadingItems, setIsLoadingItems] = useState(true);
@@ -249,12 +279,6 @@ export default function Marketplace() {
       return [];
     }
   }, []);
-
-  // Active Category Object (if categorySlug in URL)
-  const activeCategory = useMemo(() => {
-    if (!categorySlug) return null;
-    return categories.find((c) => c.slug === categorySlug) || null;
-  }, [categorySlug, categories]);
 
   // Filtered categories for overview search
   const filteredCategories = useMemo(() => {
@@ -284,7 +308,13 @@ export default function Marketplace() {
           : [];
 
         const specialSlugs = new Set(['agricultural-workers', 'agricultural-lands', 'planting-material']);
-        const dbFiltered = rawList.filter((c) => !specialSlugs.has(c.slug));
+        const dbFiltered = rawList
+          .filter((c) => !specialSlugs.has(c.slug))
+          .map((c) =>
+            isMushroomCategory(c.slug, c.nameEn, c.nameSi)
+              ? { ...c, targetUrl: '/mushrooms' }
+              : c
+          );
         setCategories([...dbFiltered, ...MANUAL_SPECIAL_CATEGORIES]);
       } else {
         setCategories(MANUAL_SPECIAL_CATEGORIES);
@@ -454,7 +484,10 @@ export default function Marketplace() {
                   {filteredCategories.map((cat, idx) => {
                     const title = isSi ? cat.nameSi : cat.nameEn;
                     const catImg = cat.imageUrl;
-                    const targetUrl = cat.targetUrl || `/marketplace/category/${cat.slug}`;
+                    const resolvedPath = isMushroomCategory(cat.slug, cat.nameEn, cat.nameSi)
+                      ? '/mushrooms'
+                      : cat.targetUrl || `/marketplace/category/${cat.slug}`;
+                    const targetUrl = l(resolvedPath);
 
                     return (
                       <Link
@@ -510,7 +543,7 @@ export default function Marketplace() {
             <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
               <button
                 onClick={() => {
-                  navigate('/marketplace');
+                  navigate(l('/marketplace'));
                   setCurrentPage(1);
                 }}
                 className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer"
@@ -636,7 +669,7 @@ export default function Marketplace() {
                   const itemDistrict = isSi ? it.districtSi : it.districtEn;
                   const itemPrice = isSi && it.priceSi ? it.priceSi : it.priceEn;
                   const itemLocation = isSi && it.locationSi ? it.locationSi : it.locationEn;
-                  const detailUrl = `/marketplace/items/${categorySlug}/${it.slug}`;
+                  const detailUrl = l(`/marketplace/items/${categorySlug}/${it.slug}`);
 
                   return (
                     <div
