@@ -11,12 +11,14 @@ import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { getShareUrl } from '../../utils/shareUrl';
+import { useLocalizedPath } from '../../utils/language';
 import type { MushroomSupplierItem } from '../../admin/components/mushroom/types';
 
 export default function MushroomDetail() {
   const { slug, id } = useParams<{ slug?: string; id?: string }>();
   const navigate = useNavigate();
   const { i18n } = useTranslation();
+  const { l } = useLocalizedPath();
   const isSinhala = i18n.language === 'si';
 
   const [supplier, setSupplier] = useState<MushroomSupplierItem | null>(null);
@@ -51,12 +53,19 @@ export default function MushroomDetail() {
       setError(null);
       setActiveImageIndex(0);
 
+      const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
+      const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+
       // Try slug endpoint first
-      let res = await fetch(`${API_BASE_URL}/mushroom-suppliers/slug/${encodeURIComponent(targetIdentifier!)}`);
+      let res = await fetch(`${API_BASE_URL}/mushroom-suppliers/slug/${encodeURIComponent(targetIdentifier!)}`, {
+        headers
+      });
 
       // Fallback by ID if needed
       if (!res.ok) {
-        res = await fetch(`${API_BASE_URL}/mushroom-suppliers/${encodeURIComponent(targetIdentifier!)}`);
+        res = await fetch(`${API_BASE_URL}/mushroom-suppliers/${encodeURIComponent(targetIdentifier!)}`, {
+          headers
+        });
       }
 
       if (!res.ok) {
@@ -182,23 +191,27 @@ export default function MushroomDetail() {
 
   if (error || !supplier) {
     return (
-      <div className="w-full min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-4">
-          <Info size={32} />
+      <div className="w-full min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
+        <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-4">
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
+          <div className="space-y-1.5 pt-1">
+            <h3 className="text-lg sm:text-xl font-bold text-gray-900">
+              {isSinhala ? 'සොයාගත නොහැකි විය' : 'Supplier Not Found'}
+            </h3>
+            <p className="text-gray-500 text-xs sm:text-sm leading-relaxed max-w-md mx-auto">
+              {error || (isSinhala ? 'ඔබ සොයන බිම්මල් ව්‍යාපාරය සොයාගත නොහැක.' : 'The requested mushroom supplier could not be found.')}
+            </p>
+          </div>
+          <div className="pt-2">
+            <Link
+              to={l('/mushrooms')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow transition cursor-pointer"
+            >
+              <ArrowLeft size={16} />
+              <span>{isSinhala ? 'නැවත බිම්මල් ලැයිස්තුවට' : 'Back to Mushroom Directory'}</span>
+            </Link>
+          </div>
         </div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2">
-          {isSinhala ? 'සොයාගත නොහැකි විය' : 'Supplier Not Found'}
-        </h2>
-        <p className="text-gray-500 text-sm max-w-md mb-6">
-          {error || (isSinhala ? 'ඔබ සොයන බිම්මල් ව්‍යාපාරය සොයාගත නොහැක.' : 'The requested mushroom supplier could not be found.')}
-        </p>
-        <Link
-          to="/mushrooms"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow transition cursor-pointer"
-        >
-          <ArrowLeft size={16} />
-          <span>{isSinhala ? 'නැවත බිම්මල් ලැයිස්තුවට' : 'Back to Mushroom Directory'}</span>
-        </Link>
       </div>
     );
   }
@@ -265,7 +278,7 @@ export default function MushroomDetail() {
         <div className="flex items-center justify-between gap-3 mb-6">
           <button
             type="button"
-            onClick={() => navigate('/mushrooms')}
+            onClick={() => navigate(l('/mushrooms'))}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white hover:bg-gray-50 text-gray-700 hover:text-emerald-800 text-xs font-bold border border-gray-200 transition shadow-2xs cursor-pointer"
           >
             <ArrowLeft size={14} />
