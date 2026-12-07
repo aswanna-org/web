@@ -5,11 +5,12 @@ import {
   MapPin, Phone, MessageSquare, ExternalLink, Share2, ArrowLeft,
   ChevronLeft, ChevronRight, Truck,
   Clock, Check, Sparkles, Flame,
-  User, Navigation, Package, Layers, Info, Copy, MessageCircle
+  User, Navigation, Package, Layers, Info, Copy, MessageCircle, ZoomIn
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import ImageLightbox, { type LightboxImage } from '../../components/common/ImageLightbox';
 import { getShareUrl } from '../../utils/shareUrl';
 import { useLocalizedPath } from '../../utils/language';
 import type { MushroomSupplierItem } from '../../admin/components/mushroom/types';
@@ -25,6 +26,11 @@ export default function MushroomDetail() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
+  const [lightboxState, setLightboxState] = useState<{ open: boolean; images: LightboxImage[]; index: number }>({
+    open: false,
+    images: [],
+    index: 0
+  });
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [showShareMenu, setShowShareMenu] = useState<boolean>(false);
   const shareMenuRef = useRef<HTMLDivElement>(null);
@@ -350,11 +356,40 @@ export default function MushroomDetail() {
             {/* Gallery Box */}
             <div className="bg-white rounded-3xl p-3 sm:p-5 border border-gray-200/80 shadow-[0_6px_24px_rgba(0,0,0,0.04)] space-y-3">
               {/* Main Active Photo */}
-              <div className="relative h-64 sm:h-96 md:h-[420px] rounded-2xl overflow-hidden bg-gray-100 group">
+              <div
+                onClick={() =>
+                  setLightboxState({
+                    open: true,
+                    images: images.map((img) => ({ url: img.imageUrl, caption: primaryName })),
+                    index: activeImageIndex
+                  })
+                }
+                className="relative h-64 sm:h-96 md:h-[420px] rounded-2xl overflow-hidden bg-gray-900/95 group cursor-zoom-in"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setLightboxState({
+                      open: true,
+                      images: images.map((img) => ({ url: img.imageUrl, caption: primaryName })),
+                      index: activeImageIndex
+                    });
+                  }
+                }}
+                aria-label={isSinhala ? 'ඡායාරූපය විශාල කර බලන්න' : 'View full image'}
+              >
+                {/* Soft blurred backdrop so full uncropped image looks clean for any aspect ratio */}
+                <img
+                  src={activePhoto}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 pointer-events-none"
+                />
                 <img
                   src={activePhoto}
                   alt={primaryName}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102"
+                  className="relative z-[1] w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
                 />
 
                 {/* Floating Arrows if Multiple Photos */}
@@ -362,16 +397,22 @@ export default function MushroomDetail() {
                   <>
                     <button
                       type="button"
-                      onClick={() => setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-gray-800 flex items-center justify-center shadow-md backdrop-blur-md transition cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+                      }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-gray-800 flex items-center justify-center shadow-md backdrop-blur-md transition cursor-pointer"
                       title="Previous"
                     >
                       <ChevronLeft size={18} />
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-gray-800 flex items-center justify-center shadow-md backdrop-blur-md transition cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-gray-800 flex items-center justify-center shadow-md backdrop-blur-md transition cursor-pointer"
                       title="Next"
                     >
                       <ChevronRight size={18} />
@@ -379,8 +420,25 @@ export default function MushroomDetail() {
                   </>
                 )}
 
+                {/* Zoom / Popup Hint Pill */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxState({
+                      open: true,
+                      images: images.map((img) => ({ url: img.imageUrl, caption: primaryName })),
+                      index: activeImageIndex
+                    });
+                  }}
+                  className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-md text-white text-xs font-semibold shadow transition cursor-pointer"
+                >
+                  <ZoomIn size={14} />
+                  <span>{isSinhala ? 'විශාල කර බලන්න' : 'View Full Image'}</span>
+                </button>
+
                 {/* Image counter tag */}
-                <div className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-xs font-bold">
+                <div className="absolute bottom-3 right-3 z-10 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-bold">
                   {activeImageIndex + 1} / {images.length}
                 </div>
               </div>
@@ -451,13 +509,29 @@ export default function MushroomDetail() {
                         className="bg-white rounded-xl sm:rounded-2xl border border-gray-200/90 hover:border-emerald-300 shadow-[0_4px_16px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_28px_rgba(0,104,55,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden group"
                       >
                         {/* Top: Full-bleed product image */}
-                        <div className="relative h-28 xs:h-36 sm:h-44 w-full overflow-hidden bg-gray-100">
+                        <div
+                          onClick={() => {
+                            if (item.imageUrl) {
+                              setLightboxState({
+                                open: true,
+                                images: [{ url: item.imageUrl, caption: title || primaryName }],
+                                index: 0
+                              });
+                            }
+                          }}
+                          className={`relative h-28 xs:h-36 sm:h-44 w-full overflow-hidden bg-gray-100 ${item.imageUrl ? 'cursor-zoom-in' : ''}`}
+                        >
                           {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={title || ''}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                            />
+                            <>
+                              <img
+                                src={item.imageUrl}
+                                alt={title || ''}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                              />
+                              <span className="absolute bottom-2 right-2 z-10 w-7 h-7 rounded-full bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
+                                <ZoomIn size={13} />
+                              </span>
+                            </>
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center bg-emerald-50/40 text-emerald-700/60 gap-1.5">
                               <Package size={22} className="stroke-[1.75]" />
@@ -793,6 +867,15 @@ export default function MushroomDetail() {
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Image Lightbox Popup */}
+      <ImageLightbox
+        images={lightboxState.images}
+        initialIndex={lightboxState.index}
+        isOpen={lightboxState.open}
+        onClose={() => setLightboxState((prev) => ({ ...prev, open: false }))}
+        title={primaryName}
+      />
     </div>
   );
 }

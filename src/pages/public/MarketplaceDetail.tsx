@@ -14,11 +14,13 @@ import {
   Building2,
   Clock,
   Store,
-  Image as ImageIcon
+  Image as ImageIcon,
+  ZoomIn
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import ImageLightbox from '../../components/common/ImageLightbox';
 import { getShareUrl } from '../../utils/shareUrl';
 
 interface MarketplaceImage {
@@ -84,6 +86,7 @@ export default function MarketplaceDetail() {
   const [item, setItem] = useState<MarketplaceItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const targetIdentifier = slug || id;
@@ -426,35 +429,60 @@ export default function MarketplaceDetail() {
 
                 <div className="p-5 sm:p-6 md:p-8 space-y-4">
                   {/* Main Display Photo */}
-                  <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] max-h-[480px] rounded-xl bg-gray-950 overflow-hidden flex items-center justify-center group">
+                  <div
+                    onClick={() => setIsLightboxOpen(true)}
+                    className="relative w-full aspect-[4/3] sm:aspect-[16/9] max-h-[480px] rounded-xl bg-gray-950 overflow-hidden flex items-center justify-center group cursor-zoom-in"
+                  >
+                    <img
+                      src={activeImage.imageUrl}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 pointer-events-none"
+                    />
                     <img
                       src={activeImage.imageUrl}
                       alt={displayTitle}
-                      className="w-full h-full object-contain"
+                      className="relative z-[1] w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
                     />
 
                     {images.length > 1 && (
                       <>
                         <button
-                          onClick={() =>
-                            setSelectedImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))
-                          }
-                          className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+                          }}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer"
                         >
                           <ChevronLeft size={20} />
                         </button>
                         <button
-                          onClick={() =>
-                            setSelectedImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))
-                          }
-                          className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer"
                         >
                           <ChevronRight size={20} />
                         </button>
                       </>
                     )}
 
-                    <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/70 text-white text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsLightboxOpen(true);
+                      }}
+                      className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-md text-white text-xs font-semibold shadow transition cursor-pointer"
+                    >
+                      <ZoomIn size={14} />
+                      <span>{isSi ? 'විශාල කර බලන්න' : 'View Full Image'}</span>
+                    </button>
+
+                    <div className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full bg-black/70 text-white text-xs font-semibold">
                       {selectedImageIndex + 1} / {images.length}
                     </div>
                   </div>
@@ -538,6 +566,15 @@ export default function MarketplaceDetail() {
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Image Lightbox Popup */}
+      <ImageLightbox
+        images={images.map((img) => ({ url: img.imageUrl, caption: displayTitle }))}
+        initialIndex={selectedImageIndex}
+        isOpen={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        title={displayTitle}
+      />
     </div>
   );
 }

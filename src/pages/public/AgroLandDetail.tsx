@@ -6,11 +6,12 @@ import {
   ChevronLeft, ChevronRight, Check, Share2,
   Maximize, Layers, Mountain, Zap, Droplets, Compass,
   Truck, Building2, Shield, AlertTriangle, Leaf, ExternalLink,
-  CheckCircle2, Copy, Edit3, Clock
+  CheckCircle2, Copy, Edit3, Clock, ZoomIn
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import ImageLightbox from '../../components/common/ImageLightbox';
 import { useAuth } from '../../context/AuthContext';
 import { getShareUrl } from '../../utils/shareUrl';
 import PublicAgriLandPostModal from '../../components/public/PublicAgriLandPostModal';
@@ -126,6 +127,7 @@ export default function AgroLandDetail() {
   const [land, setLand] = useState<AgriLandDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
 
@@ -608,7 +610,16 @@ export default function AgroLandDetail() {
             
             {/* Gallery Card */}
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-4 sm:p-6 overflow-hidden">
-              <div className="relative h-72 sm:h-96 md:h-[450px] rounded-2xl overflow-hidden bg-gray-100 group">
+              <div
+                onClick={() => setIsLightboxOpen(true)}
+                className="relative h-72 sm:h-96 md:h-[450px] rounded-2xl overflow-hidden bg-gray-900/95 group cursor-zoom-in"
+              >
+                <img
+                  src={activeImage}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 pointer-events-none"
+                />
                 <img
                   src={activeImage}
                   alt={title}
@@ -619,7 +630,7 @@ export default function AgroLandDetail() {
                       target.src = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80';
                     }
                   }}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102"
+                  className="relative z-[1] w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
                 />
 
                 {/* Overlaid Badges */}
@@ -661,19 +672,43 @@ export default function AgroLandDetail() {
                   <>
                     <button
                       type="button"
-                      onClick={() => setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-gray-800 flex items-center justify-center shadow-lg transition-transform hover:scale-110 cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+                      }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-gray-800 flex items-center justify-center shadow-lg transition-transform hover:scale-110 cursor-pointer"
                     >
                       <ChevronLeft size={20} />
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-gray-800 flex items-center justify-center shadow-lg transition-transform hover:scale-110 cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-gray-800 flex items-center justify-center shadow-lg transition-transform hover:scale-110 cursor-pointer"
                     >
                       <ChevronRight size={20} />
                     </button>
                   </>
+                )}
+
+                {/* Zoom Hint & Counter */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsLightboxOpen(true);
+                  }}
+                  className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-md text-white text-xs font-semibold shadow transition cursor-pointer"
+                >
+                  <ZoomIn size={14} />
+                  <span>{isSinhala ? 'විශාල කර බලන්න' : 'View Full Image'}</span>
+                </button>
+                {images.length > 0 && (
+                  <div className="absolute bottom-3 right-3 z-10 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-bold">
+                    {activeImageIndex + 1} / {images.length}
+                  </div>
                 )}
               </div>
 
@@ -1173,6 +1208,19 @@ export default function AgroLandDetail() {
           </div>
         </div>
       )}
+
+      {/* Full-Screen Image Lightbox Popup */}
+      <ImageLightbox
+        images={
+          images.length > 0
+            ? images.map((img) => ({ url: img.imageUrl, caption: title }))
+            : [{ url: activeImage, caption: title }]
+        }
+        initialIndex={activeImageIndex}
+        isOpen={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        title={title}
+      />
     </div>
   );
 }

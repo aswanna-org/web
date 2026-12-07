@@ -5,11 +5,12 @@ import {
   MapPin, Phone, MessageSquare, ExternalLink, Share2, ArrowLeft,
   ChevronLeft, ChevronRight, ShieldCheck, Truck,
   Clock, Award, AlertCircle, Check, Sprout,
-  Store, User, Navigation, Sparkles, Tag, Info
+  Store, User, Navigation, Sparkles, Tag, Info, ZoomIn
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import ImageLightbox, { type LightboxImage } from '../../components/common/ImageLightbox';
 import { getShareUrl } from '../../utils/shareUrl';
 import type { NurseryItem } from '../../admin/components/nursery/types';
 
@@ -23,6 +24,11 @@ export default function NurseryDetail() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
+  const [lightboxState, setLightboxState] = useState<{ open: boolean; images: LightboxImage[]; index: number }>({
+    open: false,
+    images: [],
+    index: 0
+  });
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -345,15 +351,30 @@ export default function NurseryDetail() {
             {/* Gallery Card */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden p-4 sm:p-5">
               {/* Main Image */}
-              <div className="relative aspect-4/3 sm:aspect-16/10 rounded-xl overflow-hidden bg-gray-100 group">
+              <div
+                onClick={() =>
+                  setLightboxState({
+                    open: true,
+                    images: images.map((img) => ({ url: img.imageUrl, caption: img.caption || primaryName })),
+                    index: activeImageIndex
+                  })
+                }
+                className="relative aspect-4/3 sm:aspect-16/10 rounded-xl overflow-hidden bg-gray-900/95 group cursor-zoom-in"
+              >
+                <img
+                  src={activeImage.imageUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 pointer-events-none"
+                />
                 <img
                   src={activeImage.imageUrl}
                   alt={activeImage.caption || primaryName}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102"
+                  className="relative z-[1] w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
                 />
 
                 {/* Primary Tag / Verified Tag */}
-                <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+                <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2">
                   {nursery.isGovRegistered && (
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/95 text-white text-xs font-bold shadow-sm backdrop-blur-xs">
                       <ShieldCheck size={14} />
@@ -369,7 +390,7 @@ export default function NurseryDetail() {
 
                 {/* Delivery Badge */}
                 {nursery.delivery && (
-                  <div className="absolute top-3 right-3">
+                  <div className="absolute top-3 right-3 z-10">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-900/80 text-white text-xs font-semibold backdrop-blur-xs shadow-sm">
                       <Truck size={13} />
                       {isSinhala ? nursery.delivery.nameSi || nursery.delivery.nameEn : nursery.delivery.nameEn}
@@ -382,22 +403,48 @@ export default function NurseryDetail() {
                   <>
                     <button
                       type="button"
-                      onClick={() => setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1))}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+                      }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs"
                       aria-label="Previous image"
                     >
                       <ChevronLeft size={20} />
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0))}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs"
                       aria-label="Next image"
                     >
                       <ChevronRight size={20} />
                     </button>
                   </>
                 )}
+
+                {/* Zoom Hint & Counter */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxState({
+                      open: true,
+                      images: images.map((img) => ({ url: img.imageUrl, caption: img.caption || primaryName })),
+                      index: activeImageIndex
+                    });
+                  }}
+                  className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-md text-white text-xs font-semibold shadow transition cursor-pointer"
+                >
+                  <ZoomIn size={14} />
+                  <span>{isSinhala ? 'විශාල කර බලන්න' : 'View Full Image'}</span>
+                </button>
+                <div className="absolute bottom-3 right-3 z-10 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-bold">
+                  {activeImageIndex + 1} / {images.length}
+                </div>
               </div>
 
               {/* Thumbnails strip */}
@@ -477,7 +524,23 @@ export default function NurseryDetail() {
                       key={item.id}
                       className="flex gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-emerald-50/30 hover:border-emerald-200 transition-all group"
                     >
-                      <div className="w-18 h-18 rounded-lg overflow-hidden bg-gray-200 shrink-0 relative">
+                      <div
+                        onClick={() => {
+                          if (item.imageUrl) {
+                            setLightboxState({
+                              open: true,
+                              images: [
+                                {
+                                  url: item.imageUrl,
+                                  caption: (isSinhala ? item.crop?.nameSi || item.crop?.nameEn : item.crop?.nameEn || item.crop?.nameSi) || primaryName
+                                }
+                              ],
+                              index: 0
+                            });
+                          }
+                        }}
+                        className={`w-18 h-18 rounded-lg overflow-hidden bg-gray-200 shrink-0 relative ${item.imageUrl ? 'cursor-zoom-in' : ''}`}
+                      >
                         {item.imageUrl ? (
                           <img
                             src={item.imageUrl}
@@ -861,6 +924,15 @@ export default function NurseryDetail() {
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Image Lightbox Popup */}
+      <ImageLightbox
+        images={lightboxState.images}
+        initialIndex={lightboxState.index}
+        isOpen={lightboxState.open}
+        onClose={() => setLightboxState((prev) => ({ ...prev, open: false }))}
+        title={primaryName}
+      />
     </div>
   );
 }
