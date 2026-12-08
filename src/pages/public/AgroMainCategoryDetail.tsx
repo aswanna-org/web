@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getAgroTheme } from '../../utils/agroTheme';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import PageHero from '../../components/public/PageHero';
 import { useLocalizedPath } from '../../utils/language';
 
 interface Category {
@@ -174,70 +175,27 @@ export default function AgroMainCategoryDetail() {
         keywords={keywords}
       />
       {/* ── Hero ── */}
-      <section className="relative z-20 w-full min-h-[220px] sm:min-h-[260px] md:min-h-[340px] h-auto sm:h-[34vh] md:h-[44vh] flex flex-col justify-center">
-        {/* Background - clipped */}
-        <div className="absolute inset-0 z-0 bg-gray-900 overflow-hidden">
-          <img
-            src={heroImage}
-            alt={mainCategory.name}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-black/45" />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(to right, ${theme.primary}ee 0%, rgba(0,0,0,0.45) 55%, transparent 100%)`,
-            }}
-          />
-        </div>
-
-        {/* ── Bottom Wave & Floating Badge (Permanently Anchored) ── */}
-        <div className="absolute -bottom-[1px] left-0 right-0 w-full pointer-events-none z-30">
-          {/* Wave SVG */}
-          <svg
-            className="w-full h-10 sm:h-14 md:h-18 lg:h-22 text-white fill-current block pointer-events-none"
-            viewBox="0 0 1440 120"
-            preserveAspectRatio="none"
-          >
-            <path d="M0,32 C240,65 480,80 720,45 C960,10 1200,55 1440,30 L1440,120 L0,120 Z" />
-          </svg>
-
-          {/* Circular Badge Icon with Main Category Image from Backend */}
-          <div className="container mx-auto px-4 lg:px-12 absolute inset-x-0 -bottom-1 sm:-bottom-0.5 md:bottom-0.5 lg:bottom-1 pointer-events-none">
-            <div
-              className="pointer-events-auto bg-white w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-full flex items-center justify-center text-white shadow-xl border-2 sm:border-[3px] md:border-4 border-white overflow-hidden transition-transform duration-300 hover:scale-105"
-              style={{ boxShadow: `0 14px 28px -4px ${theme.primary}50, 0 8px 16px -4px rgba(0,0,0,0.12)` }}
-            >
-              {mainCategory.image ? (
-                <img
-                  src={mainCategory.image}
-                  alt={mainCategory.name}
-                  className="w-full h-full object-contain p-1.5 sm:p-2.5 md:p-3"
-                />
-              ) : (
-                <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full" style={{ backgroundColor: theme.secondary }} />
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="container mx-auto px-4 lg:px-12 relative z-10 flex flex-col justify-center h-full pt-20 sm:pt-20 md:pt-24 pb-8 sm:pb-12 lg:pb-16">
-          {/* Breadcrumb */}
+      <PageHero
+        title={isSinhala ? (mainCategory.sinhalaName || mainCategory.name) : mainCategory.name}
+        titleClassName="text-white text-lg sm:text-2xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight drop-shadow-xl"
+        image={heroImage}
+        gradientColor={theme.primary}
+        iconUrl={mainCategory.image || undefined}
+        icon={
+          !mainCategory.image ? (
+            <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full" style={{ backgroundColor: theme.secondary }} />
+          ) : undefined
+        }
+        badgeBg="bg-white"
+        topContent={
           <Link
             to={l('/agro')}
             className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mb-1 sm:mb-2 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('agro.allMainCategories', 'All Main Categories')}
           </Link>
-          <div className="flex items-center gap-4">
-            <div>
-              <h1 className="text-white text-lg sm:text-2xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight drop-shadow-xl">
-                {isSinhala ? (mainCategory.sinhalaName || mainCategory.name) : mainCategory.name}
-              </h1>
-            </div>
-          </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* ── Search Bar (Sleek, Modern, Right-Aligned) ── */}
       <section className="animate-fade-smooth w-full py-4 sm:py-6 bg-white border-b border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">

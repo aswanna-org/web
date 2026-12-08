@@ -15,6 +15,7 @@ export interface PageHeroProps {
   showWave?: boolean;
   className?: string;
   contentClassName?: string;
+  topContent?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -31,10 +32,9 @@ export default function PageHero({
   icon,
   iconUrl,
   badgeBg,
-  waveColor = 'text-white',
-  showWave = true,
   className,
   contentClassName,
+  topContent,
   children
 }: PageHeroProps) {
   const activeImage = image || DEFAULT_HERO_IMAGE;
@@ -87,38 +87,25 @@ export default function PageHero({
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-80" />
       </div>
 
-      {/* ── Bottom Wave & Floating Badge (Permanently Anchored) ── */}
-      <div className="absolute -bottom-[1px] left-0 right-0 w-full pointer-events-none z-30">
-        {/* Organic Wave Divider */}
-        {showWave && (
-          <svg
-            className={`w-full h-10 sm:h-14 md:h-18 lg:h-22 ${waveColor} fill-current block pointer-events-none`}
-            viewBox="0 0 1440 120"
-            preserveAspectRatio="none"
+      {/* Floating Circular Badge (Straight Bottom Edge — No Wave) */}
+      {hasBadge && (
+        <div className="container mx-auto px-4 lg:px-12 absolute inset-x-0 -bottom-4 sm:-bottom-5 md:-bottom-6 pointer-events-none z-30">
+          <div
+            className={`pointer-events-auto ${isTailwindClass ? resolvedBadgeBg : ''} w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-full flex items-center justify-center text-white shadow-xl border-2 sm:border-[3px] md:border-4 border-white overflow-hidden transition-transform duration-300 hover:scale-105`}
+            style={{
+              background: !isTailwindClass ? resolvedBadgeBg : undefined,
+              boxShadow: '0 14px 28px -4px rgba(0,0,0,0.35), 0 8px 16px -4px rgba(0,0,0,0.15)',
+            }}
           >
-            <path d="M0,32 C240,65 480,80 720,45 C960,10 1200,55 1440,30 L1440,120 L0,120 Z" />
-          </svg>
-        )}
-
-        {/* Circular Badge Icon / Logo */}
-        {hasBadge && (
-          <div className="container mx-auto px-4 lg:px-12 absolute inset-x-0 -bottom-1 sm:-bottom-0.5 md:bottom-0.5 lg:bottom-1 pointer-events-none">
-            <div
-              className={`pointer-events-auto ${isTailwindClass ? resolvedBadgeBg : ''} w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 rounded-full flex items-center justify-center text-white shadow-xl border-2 sm:border-[3px] md:border-4 border-white overflow-hidden transition-transform duration-300 hover:scale-105`}
-              style={{
-                background: !isTailwindClass ? resolvedBadgeBg : undefined,
-                boxShadow: '0 14px 28px -4px rgba(0,0,0,0.35), 0 8px 16px -4px rgba(0,0,0,0.15)',
-              }}
-            >
-              {renderBadgeContent()}
-            </div>
+            {renderBadgeContent()}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Hero Content */}
-      <div className={`container mx-auto px-4 lg:px-12 relative z-10 flex flex-col justify-center h-full pt-20 sm:pt-20 md:pt-24 pb-8 sm:pb-12 lg:pb-16 ${contentClassName || ''}`}>
+      <div className={`container mx-auto px-4 lg:px-12 relative z-10 flex flex-col justify-center h-full pt-20 sm:pt-20 md:pt-24 pb-12 sm:pb-14 lg:pb-16 ${contentClassName || ''}`}>
         <div className="max-w-4xl">
+          {topContent}
           {subtitle && (
             <p className={subtitleClassName || "text-white/80 text-[10px] sm:text-xs md:text-sm font-medium uppercase tracking-[0.2em] mb-1 sm:mb-2"}>
               {subtitle}

@@ -34,6 +34,7 @@ const ROUTE_CONFIG: Record<string, RouteMeta> = {
   '/admin/short-courses': { title: 'Short Course Management', category: 'Market & Courses' },
   '/admin/shortcourses': { title: 'Short Course Management', category: 'Market & Courses' },
   '/admin/news': { title: 'News Management', category: 'Content & Media' },
+  '/admin/agri-notices': { title: 'Agri Notices Management', category: 'Content & Media' },
   '/admin/blogs': { title: 'Blog Management', category: 'Content & Media' },
   '/admin/careers': { title: 'Career Management', category: 'Content & Media' },
   '/admin/gallery': { title: 'Gallery Management', category: 'Content & Media' },

@@ -56,6 +56,8 @@ import LoanInstitutionDetail from './pages/public/LoanInstitutionDetail';
 import LoanDetail from './pages/public/LoanDetail';
 import AgriTrainingOpportunities from './pages/public/AgriTrainingOpportunities';
 import AgriTrainingOpportunityDetail from './pages/public/AgriTrainingOpportunityDetail';
+import AgriNotices from './pages/public/AgriNotices';
+import AgriNoticeDetail from './pages/public/AgriNoticeDetail';
 import PrivacyPolicy from './pages/public/PrivacyPolicy';
 import TermsOfService from './pages/public/TermsOfService';
 import FAQ from './pages/public/FAQ';
@@ -93,6 +95,7 @@ import NurseryManagement from './admin/pages/NurseryManagement';
 import MushroomManagement from './admin/pages/MushroomManagement';
 import LoanManagement from './admin/pages/LoanManagement';
 import AgriOpportunityManagement from './admin/pages/AgriOpportunityManagement';
+import AgriNoticeManagement from './admin/pages/AgriNoticeManagement';
 import { ProtectedRoute } from './admin/components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 
@@ -229,6 +232,12 @@ function App() {
                     <Route path="loans/:institutionSlug/:slug" element={<LoanDetail />} />
                     <Route path="loans/:slug" element={<LoanDetail />} />
 
+                    {/* Public Agricultural Notices & Tenders Routes */}
+                    <Route path="agri-notices" element={<AgriNotices />} />
+                    <Route path="agri-notices/:slug" element={<AgriNoticeDetail />} />
+                    <Route path="notices" element={<AgriNotices />} />
+                    <Route path="notices/:slug" element={<AgriNoticeDetail />} />
+
                     <Route path="*" element={<NotFound />} />
                   </Route>
 
@@ -299,6 +308,8 @@ function App() {
                     <Route path="loan-management" element={<LoanManagement />} />
                     <Route path="agri-training-opportunities" element={<AgriOpportunityManagement />} />
                     <Route path="agri-opportunities" element={<AgriOpportunityManagement />} />
+                    <Route path="agri-notices" element={<AgriNoticeManagement />} />
+                    <Route path="notices" element={<AgriNoticeManagement />} />
                   </Route>
 
                   {/* 

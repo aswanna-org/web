@@ -24,7 +24,8 @@ import {
   Share2,
   Trees,
   Sparkles,
-  Coins
+  Coins,
+  Megaphone
 } from 'lucide-react';
 
 interface NavGroup {
@@ -73,6 +74,7 @@ const navGroups: NavGroup[] = [
     title: 'CONTENT & MEDIA',
     items: [
       { name: 'News Management', path: '/admin/news', icon: Newspaper },
+      { name: 'Agri Notices Management', path: '/admin/agri-notices', icon: Megaphone },
       { name: 'Blog Management', path: '/admin/blogs', icon: BookOpen },
       { name: 'Publication & Handbook Management', path: '/admin/publications-handbooks', icon: BookMarked },
       { name: 'Important Events', path: '/admin/important-events', icon: Calendar },

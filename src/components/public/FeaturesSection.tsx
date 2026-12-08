@@ -1,17 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { useLocalizedPath } from '../../utils/language';
 
 export default function FeaturesSection() {
   const { t } = useTranslation();
+  const { l } = useLocalizedPath();
 
   const features = [
     {
       id: 1,
-      image: '/images/features/traditional_farming.jpg',
-      titleKey: 'features.traditional',
-      fallbackTitle: 'සම්ප්‍රදායික කෘෂිකර්මාන්තය',
-      link: '/categories'
+      image: '/images/features/agri_notices.jpg',
+      titleKey: 'features.agriNotices',
+      fallbackTitle: 'කෘෂි දැන්වීම් හා ටෙන්ඩර්',
+      link: '/agri-notices'
     },
     {
       id: 2,
@@ -46,7 +48,7 @@ export default function FeaturesSection() {
 
             return (
               <Link
-                to={feature.link}
+                to={l(feature.link)}
                 key={feature.id}
                 className={`reveal-fade-up ${delayClass} relative group cursor-pointer h-44 sm:h-72 rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg sm:shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl block`}
               >
