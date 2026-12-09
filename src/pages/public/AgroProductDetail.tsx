@@ -11,6 +11,25 @@ import PageHero from '../../components/public/PageHero';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { useLocalizedPath } from '../../utils/language';
 
+const hasRichHtml = (html?: string | null): boolean => {
+  if (!html) return false;
+  if (/<img\b/i.test(html)) return true;
+  return html.replace(/<[^>]*>?/gm, '').replace(/&nbsp;|\u00a0/g, ' ').trim().length > 0;
+};
+
+const pickLocalizedHtml = (
+  isSinhala: boolean,
+  enHtml?: string | null,
+  siHtml?: string | null
+): string => {
+  const hasEn = hasRichHtml(enHtml);
+  const hasSi = hasRichHtml(siHtml);
+  if (isSinhala) {
+    return (hasSi ? siHtml : hasEn ? enHtml : '') || '';
+  }
+  return (hasEn ? enHtml : hasSi ? siHtml : '') || '';
+};
+
 export default function AgroProductDetail() {
   const { mainSlug, subSlug, productId } = useParams<{ mainSlug: string; subSlug: string; productId: string }>();
   const { t, i18n } = useTranslation();
@@ -115,8 +134,9 @@ export default function AgroProductDetail() {
     ? `${titleName} - වගා උපදෙස් සහ තොරතුරු | Aswanna`
     : `${titleName} Cultivation Guide | Aswanna`;
 
-  const rawDesc = (isSinhala ? product.sinhalaDescription : product.description) || product.description || product.sinhalaDescription || '';
-  const cleanDesc = rawDesc.replace(/<[^>]*>?/gm, '').trim();
+  const descriptionHtml = pickLocalizedHtml(isSinhala, product.description, product.sinhalaDescription);
+  const farmingGuideHtml = pickLocalizedHtml(isSinhala, product.farmingGuide, product.sinhalaFarmingGuide);
+  const cleanDesc = descriptionHtml.replace(/<[^>]*>?/gm, '').replace(/&nbsp;|\u00a0/g, ' ').trim();
   const pageDesc = cleanDesc 
     ? `${cleanDesc.slice(0, 150)}...`
     : isSinhala
@@ -153,7 +173,7 @@ export default function AgroProductDetail() {
         }}
       />
       <PageHero
-        title={isSinhala ? (product.sinhalaName || product.name) : product.name}
+        title={displayName || ''}
         titleClassName="text-white text-lg sm:text-2xl md:text-4xl lg:text-5xl font-black tracking-tight drop-shadow-md"
         image={productImages[1] || productImages[0]}
         gradientColor={theme.primary}
@@ -170,19 +190,21 @@ export default function AgroProductDetail() {
               </div>
             )}
 
-            <div className="mb-8 sm:mb-10">
-              <div
-                className="text-gray-700 text-sm sm:text-base lg:text-lg leading-relaxed prose max-w-none rich-content"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml((isSinhala ? (product.sinhalaDescription || product.description || '') : (product.description || '')).replace(/&nbsp;|\u00a0/g, ' ')) }}
-              />
-            </div>
+            {descriptionHtml && (
+              <div className="mb-8 sm:mb-10">
+                <div
+                  className="text-gray-700 text-sm sm:text-base lg:text-lg leading-relaxed prose max-w-none rich-content"
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(descriptionHtml.replace(/&nbsp;|\u00a0/g, ' ')) }}
+                />
+              </div>
+            )}
 
-            {(product.farmingGuide || product.sinhalaFarmingGuide) && (
+            {farmingGuideHtml && (
               <div className="mb-8 sm:mb-10 p-4 sm:p-6 bg-green-50 rounded-2xl border border-green-100 overflow-hidden">
                 <p className="text-[11px] sm:text-xs font-bold text-green-700 uppercase tracking-widest mb-2 sm:mb-3">{t('agro.farmingGuide', 'Farming Guide')}</p>
                 <div
                   className="text-gray-800 text-xs sm:text-sm md:text-base leading-relaxed prose max-w-none prose-green rich-content"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml((isSinhala ? (product.sinhalaFarmingGuide || product.farmingGuide || '') : (product.farmingGuide || '')).replace(/&nbsp;|\u00a0/g, ' ')) }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(farmingGuideHtml.replace(/&nbsp;|\u00a0/g, ' ')) }}
                 />
               </div>
             )}
