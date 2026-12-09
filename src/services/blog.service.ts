@@ -1,4 +1,5 @@
 import {
+  getEntityWithFallback,
   apiClient,
   extractList,
   extractPagination,
@@ -32,18 +33,24 @@ export interface BlogComment {
 export interface BlogQuery {
   page?: number;
   limit?: number;
+  auth?: boolean;
   signal?: AbortSignal;
 }
 
 export const blogService = {
+  getBySlugOrId(identifier: string): Promise<BlogItem> {
+    const id = encodeURIComponent(identifier);
+    return getEntityWithFallback<BlogItem>([`/blogs/${id}`, `/blogs/slug/${id}`]);
+  },
+
   async getBlogs(query: BlogQuery = {}): Promise<{
     items: BlogItem[];
     pagination: PaginationMeta;
   }> {
-    const { signal, ...params } = query;
+    const { signal, auth = true, ...params } = query;
     const limit = params.limit ?? 15;
     const json = await apiClient.get<unknown>('/blogs', {
-      auth: true,
+      auth,
       params: {
         page: params.page ?? 1,
         limit,

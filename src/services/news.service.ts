@@ -1,4 +1,5 @@
 import {
+  getEntityWithFallback,
   apiClient,
   extractList,
   extractPagination,
@@ -34,19 +35,34 @@ export interface NewsComment {
 export interface NewsQuery {
   page?: number;
   limit?: number;
+  auth?: boolean;
+  category?: string;
+  search?: string;
   signal?: AbortSignal;
 }
 
 export const newsService = {
+  async getCategoryCounts(): Promise<{ category: string; count: number }[]> {
+    const json = await apiClient.get<{ counts?: { category: string; count: number }[] }>('/news/categories/counts');
+    return json.counts ?? extractList(json);
+  },
+
+  getBySlugOrId(identifier: string): Promise<NewsItem> {
+    const id = encodeURIComponent(identifier);
+    return getEntityWithFallback<NewsItem>([`/news/${id}`, `/news/slug/${id}`]);
+  },
+
   async getNews(query: NewsQuery = {}): Promise<{
     items: NewsItem[];
     pagination: PaginationMeta;
   }> {
-    const { signal, ...params } = query;
+    const { signal, auth = true, ...params } = query;
     const limit = params.limit ?? 15;
     const json = await apiClient.get<unknown>('/news', {
-      auth: true,
+      auth,
       params: {
+        category: params.category,
+        search: params.search,
         page: params.page ?? 1,
         limit,
       },

@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -64,6 +65,10 @@ export interface ItemQuery {
 }
 
 export const itemService = {
+  getBySlug(slug: string): Promise<Item> {
+    return getEntity<Item>(`/items/slug/${encodeURIComponent(slug)}`);
+  },
+
   async getItems(query: ItemQuery = {}): Promise<{
     items: Item[];
     pagination: PaginationMeta;

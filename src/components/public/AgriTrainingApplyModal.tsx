@@ -1,3 +1,5 @@
+import { uploadService } from '../../services/upload.service';
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -18,8 +20,6 @@ import type {
   AgriOpportunityItem,
   AgriOpportunityApplicationItem,
 } from '../../admin/components/agriTrainingOpportunity/types';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const STANDARD_QUALIFICATIONS = [
   'NVQ Level 4',
@@ -53,7 +53,7 @@ export default function AgriTrainingApplyModal({
 }: AgriTrainingApplyModalProps) {
   const { i18n } = useTranslation();
   const isSinhala = i18n.language.startsWith('si');
-  const { user, token } = useAuth();
+  const { user } = useAuth();
 
   const qualificationOptions = useMemo(() => {
     const fromOpportunity = (opportunity.qualifications || [])
@@ -128,28 +128,17 @@ export default function AgriTrainingApplyModal({
     setErrorMsg(null);
     setUploadingCv(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const authToken = token || localStorage.getItem('admin_token') || localStorage.getItem('token') || '';
-      const res = await fetch(`${API_BASE_URL}/upload/document`, {
-        method: 'POST',
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-        body: formData,
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.url) {
+      const { url, originalName } = await uploadService.uploadDocument(file);
+      if (!url) {
         throw new Error(
-          json.error ||
           (isSinhala
             ? 'CV ගොනුව උඩුගත කිරීමට නොහැකි විය.'
             : 'Failed to upload CV file. Please try again.')
         );
       }
 
-      setCvUrl(json.url);
-      setCvFileName(json.originalName || file.name);
+      setCvUrl(url);
+      setCvFileName(originalName);
     } catch (err: any) {
       setErrorMsg(
         err.message ||
@@ -205,37 +194,17 @@ export default function AgriTrainingApplyModal({
 
     setSubmitting(true);
     try {
-      const authToken = token || localStorage.getItem('admin_token') || localStorage.getItem('token') || '';
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunity-applications`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        },
-        body: JSON.stringify({
-          opportunityId: opportunity.id,
-          studentFullName: studentFullName.trim(),
-          educationalInstitute: educationalInstitute.trim(),
-          qualificationLevel: qualificationLevel.trim(),
-          phoneWhatsapp: phoneWhatsapp.trim(),
-          availableStartMonth: availableStartMonth.trim(),
-          specialNotes: specialNotes.trim() || null,
-          cvUrl: cvUrl || null,
-          cvFileName: cvFileName || null,
-        }),
+      const created = await agriOpportunityService.submitApplication({
+        opportunityId: opportunity.id,
+        studentFullName: studentFullName.trim(),
+        educationalInstitute: educationalInstitute.trim(),
+        qualificationLevel: qualificationLevel.trim(),
+        phoneWhatsapp: phoneWhatsapp.trim(),
+        availableStartMonth: availableStartMonth.trim(),
+        specialNotes: specialNotes.trim() || null,
+        cvUrl: cvUrl || null,
+        cvFileName: cvFileName || null,
       });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(
-          json.error ||
-          (isSinhala
-            ? 'අයදුම්පත යොමු කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.'
-            : 'Failed to submit application. Please try again.')
-        );
-      }
-
-      const created: AgriOpportunityApplicationItem = json.data || json;
       setSubmittedApp(created);
       onSubmitted(created);
     } catch (err: any) {

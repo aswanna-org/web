@@ -1,4 +1,5 @@
 import {
+  getEntityWithFallback,
   API_BASE_URL,
   apiClient,
   extractList,
@@ -63,8 +64,25 @@ export interface PublicationSubjectPayload {
 }
 
 export const publicationService = {
-  async getSubjects(signal?: AbortSignal): Promise<AgriPublicationSubject[]> {
-    const json = await apiClient.get<unknown>('/publications-handbooks/subjects', { signal });
+  async getPublications(params: {
+    page: number;
+    limit: number;
+    search?: string;
+    type?: string;
+    subjectId?: string;
+  }) {
+    const json = await apiClient.get<unknown>('/publications-handbooks', { params });
+    const items = extractList<AgriPublicationAndHandbook>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
+  getBySlugOrId(identifier: string): Promise<AgriPublicationAndHandbook> {
+    const id = encodeURIComponent(identifier);
+    return getEntityWithFallback<AgriPublicationAndHandbook>([`/publications-handbooks/slug/${id}`, `/publications-handbooks/${id}`]);
+  },
+
+  async getSubjects(signal?: AbortSignal, activeState?: boolean): Promise<AgriPublicationSubject[]> {
+    const json = await apiClient.get<unknown>('/publications-handbooks/subjects', { signal, params: { activeState } });
     return extractList<AgriPublicationSubject>(json);
   },
 

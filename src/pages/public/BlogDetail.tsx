@@ -1,3 +1,4 @@
+import { blogService } from '../../services/blog.service';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -27,8 +28,6 @@ interface BlogItem {
   authorAvatar?: string | null;
   createdAt: string;
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // Helper to strip HTML and test if there is real text inside
 const cleanHtmlText = (html?: string | null): string => {
@@ -72,15 +71,7 @@ export default function BlogDetail() {
     setIsLoading(true);
     setError(false);
 
-    // Try fetching by primary route, with fallback to slug route
-    fetch(`${API_BASE_URL}/blogs/${encodeURIComponent(slug)}`)
-      .then(async (res) => {
-        if (res.ok) return res.json();
-        // Fallback to /slug/:slug endpoint if needed
-        const slugRes = await fetch(`${API_BASE_URL}/blogs/slug/${encodeURIComponent(slug)}`);
-        if (slugRes.ok) return slugRes.json();
-        throw new Error('Not found');
-      })
+    blogService.getBySlugOrId(slug)
       .then(data => {
         setBlog(data);
       })
@@ -292,10 +283,8 @@ export default function BlogDetail() {
             <AgroLoader message={isSinhala ? 'ලිපි තොරතුරු පූරණය වෙමින් පවතී...' : 'Loading blog article...'} />
           </div>
         ) : error || !blog ? (
-          <div className="py-16 text-center max-w-md mx-auto space-y-4 bg-white rounded-xl p-8 border border-gray-100 shadow-xs">
-            <div className="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
-              <BookOpen className="w-7 h-7" />
-            </div>
+          <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+            <AgroLoader message="" className="scale-90 sm:scale-100" />
             <h2 className="text-xl font-bold text-gray-900">
               {isSinhala ? 'ලිපිය සොයාගත නොහැකි විය' : 'Blog Article Not Found'}
             </h2>

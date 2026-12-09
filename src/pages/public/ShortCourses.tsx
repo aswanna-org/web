@@ -1,3 +1,4 @@
+import { shortCourseService, type ShortCourse as ShortCourseListItem, type ShortCourseSubject as ShortCourseSubjectItem, type ShortCourseCenter as ShortCourseCenterItem, type ShortCourseTrainer as ShortCourseTrainerItem } from '../../services/shortCourse.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -12,53 +13,6 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { getDistricts } from 'sl-gnd-dsd-districts';
-
-interface ShortCourseSubjectItem {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseCenterItem {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  district?: string;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseTrainerItem {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  positionSi?: string;
-  positionEn?: string;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseListItem {
-  id: string;
-  slug: string;
-  titleSi: string;
-  titleEn: string;
-  overviewSi?: string | null;
-  overviewEn?: string | null;
-  duration?: string | null;
-  fee?: string | null;
-  district?: string | null;
-  schedule?: string | null;
-  imageUrl?: string | null;
-  closingDate?: string | null;
-  expiryDate?: string | null;
-  activeState: boolean;
-  shortCourseSubject?: ShortCourseSubjectItem | null;
-  shortCourseCenter?: ShortCourseCenterItem | null;
-  shortCourseTrainer?: ShortCourseTrainerItem | null;
-}
 
 export const formatFee = (fee?: string | null, isSinhala = false): string => {
   if (!fee || !fee.trim() || fee === '0' || fee.toLowerCase() === 'free' || fee === 'නොමිලේ') {
@@ -114,7 +68,6 @@ export default function ShortCourses() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   // Filters state from URL or defaults
   const initialSubject = searchParams.get('subject') || 'all';
@@ -160,29 +113,20 @@ export default function ShortCourses() {
   // Fetch Filter Master Data (Subjects, Centers, Trainers)
   useEffect(() => {
     // 1. Subjects
-    fetch(`${API_BASE_URL}/short-courses/subjects?limit=100`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json && Array.isArray(json.data)) setSubjects(json.data);
-      })
+    shortCourseService.getPublicSubjects()
+      .then(setSubjects)
       .catch((err) => console.error('Error fetching subjects:', err));
 
     // 2. Centers
-    fetch(`${API_BASE_URL}/short-courses/centers?limit=100`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json && Array.isArray(json.data)) setCenters(json.data);
-      })
+    shortCourseService.getPublicCenters()
+      .then(setCenters)
       .catch((err) => console.error('Error fetching centers:', err));
 
     // 3. Trainers
-    fetch(`${API_BASE_URL}/short-courses/trainers?limit=100`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json && Array.isArray(json.data)) setTrainers(json.data);
-      })
+    shortCourseService.getPublicTrainers()
+      .then(setTrainers)
       .catch((err) => console.error('Error fetching trainers:', err));
-  }, [API_BASE_URL]);
+  }, []);
 
   // Debounce search
   useEffect(() => {
@@ -216,42 +160,20 @@ export default function ShortCourses() {
 
   // Fetch Short Courses with all 4 filters + search
   useEffect(() => {
-    const query = new URLSearchParams();
-    query.set('page', String(currentPage));
-    query.set('limit', '12');
-
-    if (selectedSubject && selectedSubject !== 'all') {
-      query.set('subject', selectedSubject);
-    }
-    if (selectedDistrict && selectedDistrict !== 'all') {
-      query.set('district', selectedDistrict);
-    }
-    if (selectedCenter && selectedCenter !== 'all') {
-      query.set('center', selectedCenter);
-    }
-    if (selectedTrainer && selectedTrainer !== 'all') {
-      query.set('trainer', selectedTrainer);
-    }
-    if (debouncedSearch.trim()) {
-      query.set('search', debouncedSearch.trim());
-    }
-
     setLoading(true);
-    fetch(`${API_BASE_URL}/short-courses?${query.toString()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to fetch short courses');
-        return res.json();
-      })
-      .then((json) => {
-        if (json && Array.isArray(json.data)) {
-          setCourses(json.data);
-          setTotalCount(json.meta?.total || 0);
-          setTotalPages(json.meta?.totalPages || 1);
-        } else {
-          setCourses([]);
-          setTotalCount(0);
-          setTotalPages(1);
-        }
+    shortCourseService.getPublicCourses({
+      page: currentPage,
+      limit: 12,
+      subject: selectedSubject === 'all' ? undefined : selectedSubject,
+      district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+      center: selectedCenter === 'all' ? undefined : selectedCenter,
+      trainer: selectedTrainer === 'all' ? undefined : selectedTrainer,
+      search: debouncedSearch.trim(),
+    })
+      .then(({ items, pagination }) => {
+        setCourses(items);
+        setTotalCount(pagination.total);
+        setTotalPages(pagination.totalPages);
       })
       .catch((err) => {
         console.error('Error fetching short courses:', err);
@@ -261,7 +183,6 @@ export default function ShortCourses() {
         setLoading(false);
       });
   }, [
-    API_BASE_URL,
     currentPage,
     selectedSubject,
     selectedDistrict,

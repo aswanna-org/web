@@ -1,3 +1,5 @@
+import { loanService } from '../../services/loan.service';
+import type { PublicLoanDetail as LoanDetailData } from '../../services/loan.service';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -22,72 +24,6 @@ import PageHero from '../../components/public/PageHero';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { getShareUrl, SHARE_BASE_URL } from '../../utils/shareUrl';
 
-interface PdfAttachment {
-  id: string;
-  slug: string;
-  name: string;
-  fileSize: string | null;
-  fileUrl: string;
-  pdfType?: {
-    id: string;
-    slug: string;
-    nameSi: string | null;
-    nameEn: string | null;
-    imageUrl?: string | null;
-  } | null;
-}
-
-interface LoanDetailData {
-  id: string;
-  slug: string;
-  programNameSi: string | null;
-  programNameEn: string | null;
-  institutionName: string | null;
-  institutionNameSi: string | null;
-  institutionNameEn: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  maxLoanAmount: string | null;
-  annualInterestRate: string | null;
-  repaymentPeriod: string | null;
-  gracePeriod: string | null;
-  benefitOrValue?: string | null;
-  benefitOrValueSi?: string | null;
-  benefitOrValueEn?: string | null;
-  institutionContribution?: number | null;
-  farmerContribution?: number | null;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  closingDate: string | null;
-  isOngoing: boolean;
-  isActive: boolean;
-  description?: string | null;
-  descriptionSi?: string | null;
-  descriptionEn?: string | null;
-  additionalDetails?: string | null;
-  additionalDetailsSi?: string | null;
-  additionalDetailsEn?: string | null;
-  eligibilityCriteria: string | null;
-  eligibilityCriteriaSi: string | null;
-  eligibilityCriteriaEn: string | null;
-  requiredDocuments: string | null;
-  requiredDocumentsSi: string | null;
-  requiredDocumentsEn: string | null;
-  howToApply: string | null;
-  howToApplySi: string | null;
-  howToApplyEn: string | null;
-  hotline: string | null;
-  email: string | null;
-  website: string | null;
-  authorityAddress: string | null;
-  sector?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  targetBeneficiary?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  mainBranch?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  subCategory?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  pdfAttachments?: PdfAttachment[];
-}
-
 export default function LoanDetail() {
   const { institutionSlug, slug } = useParams<{ institutionSlug?: string; slug: string }>();
   const { i18n } = useTranslation();
@@ -99,20 +35,12 @@ export default function LoanDetail() {
   const [activeLangTab, setActiveLangTab] = useState<'si' | 'en' | 'both'>('si');
   const [copied, setCopied] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     const fetchLoan = async () => {
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${API_BASE_URL}/loans/slug/${slug}`);
-        if (!res.ok) {
-          throw new Error('Loan scheme not found');
-        }
-        const json = await res.json();
-        const data = json.data || json.loan;
-        setLoan(data);
+        setLoan(await loanService.getLoanBySlug(slug!));
       } catch (err: any) {
         console.error('Failed to load loan details by slug:', err);
         setError(err.message || 'Failed to load details');
@@ -124,7 +52,7 @@ export default function LoanDetail() {
     if (slug) {
       fetchLoan();
     }
-  }, [API_BASE_URL, slug]);
+  }, [slug]);
 
   const handleShare = async () => {
     if (!loan) return;

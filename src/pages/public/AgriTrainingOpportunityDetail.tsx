@@ -1,3 +1,4 @@
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +45,6 @@ import type {
   AgriOpportunityApplicationStatus,
 } from '../../admin/components/agriTrainingOpportunity/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const DEFAULT_COVER =
   'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=1600&q=80';
 
@@ -87,13 +87,9 @@ export default function AgriTrainingOpportunityDetail() {
     setLoading(true);
     setError(false);
 
-    fetch(`${API_BASE_URL}/agri-training-opportunities/slug/${encodeURIComponent(slug)}`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Not found');
-        return res.json();
-      })
-      .then((json) => {
-        setItem(json.data || json);
+    agriOpportunityService.getBySlug(slug)
+      .then((item) => {
+        setItem(item);
       })
       .catch(() => {
         setError(true);
@@ -109,16 +105,11 @@ export default function AgriTrainingOpportunityDetail() {
 
     let cancelled = false;
     setCheckingApplied(true);
-    fetch(`${API_BASE_URL}/agri-training-opportunity-applications/check/${encodeURIComponent(item.id)}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
+    agriOpportunityService.checkMyApplication(item.id)
+      .then((application) => {
         if (cancelled) return;
-        if (json?.applied && json?.data) {
-          setMyApplication(json.data);
+        if (application) {
+          setMyApplication(application);
           setPendingApplyAfterAuth(false);
         } else {
           setMyApplication(null);

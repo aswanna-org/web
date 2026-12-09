@@ -1,9 +1,10 @@
+import { publicationService } from '../../services/publication.service';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen, ArrowLeft, FileText, Download, ExternalLink,
-  Calendar, Building2, User, Share2, Check, AlertCircle
+  Calendar, Building2, User, Share2, Check
 } from 'lucide-react';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -46,7 +47,6 @@ export default function PublicationDetail() {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const [publication, setPublication] = useState<PublicPublication | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,15 +60,7 @@ export default function PublicationDetail() {
     setLoading(true);
     setError(null);
 
-    fetch(`${API_BASE_URL}/publications-handbooks/slug/${slug}`)
-      .then(async res => {
-        if (!res.ok) {
-          // Fallback to fetch by id
-          return fetch(`${API_BASE_URL}/publications-handbooks/${slug}`);
-        }
-        return res;
-      })
-      .then(res => res.json())
+    publicationService.getBySlugOrId(slug)
       .then(data => {
         if (data && data.id) {
           setPublication(data);
@@ -83,7 +75,7 @@ export default function PublicationDetail() {
       .finally(() => {
         setLoading(false);
       });
-  }, [slug, API_BASE_URL]);
+  }, [slug]);
 
   const handleCopyLink = () => {
     const pubSlug = publication?.slug || slug;
@@ -112,10 +104,8 @@ export default function PublicationDetail() {
   if (error || !publication) {
     return (
       <div className="w-full min-h-screen bg-gray-50/50 py-20 px-4">
-        <div className="max-w-lg mx-auto bg-white rounded-3xl p-8 border border-gray-100 shadow-sm text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center">
-            <AlertCircle size={32} />
-          </div>
+        <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
           <h2 className="text-xl font-bold text-gray-800">
             {isSinhala ? 'ප්‍රකාශනය හමු නොවීය' : 'Publication Not Found'}
           </h2>
@@ -262,7 +252,8 @@ export default function PublicationDetail() {
                   </div>
                 </div>
               ) : (
-                <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl text-center space-y-1">
+                <div className="py-6 text-center space-y-1">
+                  <AgroLoader message="" className="scale-90 sm:scale-100" />
                   <p className="text-xs font-bold text-amber-900">
                     {isSinhala ? 'PDF ලේඛනය ළඟදීම උඩුගත කෙරේ' : 'PDF Document Coming Soon'}
                   </p>

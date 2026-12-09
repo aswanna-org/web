@@ -1,3 +1,4 @@
+import { careerService } from '../../services/career.service';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Plus,
@@ -21,9 +22,8 @@ import UserJobModal, { type UserJobItem } from '../components/UserJobModal';
 import UserJobViewModal from '../components/UserJobViewModal';
 
 export const UserJobManagement = () => {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const { confirm } = useConfirm();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const [jobs, setJobs] = useState<UserJobItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,49 +41,34 @@ export const UserJobManagement = () => {
 
   const fetchLookups = useCallback(async () => {
     try {
-      const [catRes, instRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/careers/categories`),
-        fetch(`${API_BASE_URL}/careers/institutions`)
+      const [categories, institutions] = await Promise.allSettled([
+        careerService.getCategories(),
+        careerService.getInstitutions(),
       ]);
-      if (catRes.ok) {
-        const catJson = await catRes.json();
-        setCategories(catJson.data || []);
-      }
-      if (instRes.ok) {
-        const instJson = await instRes.json();
-        setInstitutions(instJson.data || []);
-      }
+      if (categories.status === 'fulfilled') setCategories(categories.value);
+      if (institutions.status === 'fulfilled') setInstitutions(institutions.value);
     } catch (err) {
       console.error('Error fetching job lookups:', err);
     }
-  }, [API_BASE_URL]);
+  }, []);
 
   const fetchJobs = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams({
+      const { items } = await careerService.getJobs({
         userId: user.id,
-        limit: '100'
+        limit: 100,
+        search: search.trim(),
       });
-      if (search.trim()) params.append('search', search.trim());
-
-      const res = await fetch(`${API_BASE_URL}/careers/jobs?${params.toString()}`, {
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setJobs(json.data);
-      } else {
-        setJobs([]);
-      }
+      setJobs(items);
     } catch (err) {
       console.error('Error fetching user jobs:', err);
       setJobs([]);
     } finally {
       setLoading(false);
     }
-  }, [API_BASE_URL, user?.id, token, search]);
+  }, [user?.id, search]);
 
   useEffect(() => {
     fetchLookups();
@@ -106,31 +91,18 @@ export const UserJobManagement = () => {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/jobs/${id}`, {
-        method: 'DELETE',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchJobs();
-      } else {
-        const data = await res.json();
-        alert(data.error || 'Failed to delete job post.');
-      }
+      await careerService.deleteJob(id);
+      fetchJobs();
     } catch (err) {
       console.error('Delete error:', err);
-      alert('Network error while deleting job post.');
+      alert(err instanceof Error ? err.message : 'Network error while deleting job post.');
     }
   };
 
   const handleToggleStatus = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/jobs/${id}/status`, {
-        method: 'PATCH',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchJobs();
-      }
+      await careerService.toggleJobStatus(id);
+      fetchJobs();
     } catch (err) {
       console.error('Toggle status error:', err);
     }

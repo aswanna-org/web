@@ -40,21 +40,188 @@ export interface LoanListResult {
   pagination: PaginationMeta;
 }
 
+export interface PublicLoanAttachment {
+  id: string;
+  slug: string;
+  name: string;
+  fileSize: string | null;
+  fileUrl: string;
+  pdfType?: {
+    id: string;
+    slug: string;
+    nameSi: string | null;
+    nameEn: string | null;
+    imageUrl?: string | null;
+  } | null;
+}
+
+export interface PublicLoanDetail {
+  id: string;
+  slug: string;
+  programNameSi: string | null;
+  programNameEn: string | null;
+  institutionName: string | null;
+  institutionNameSi: string | null;
+  institutionNameEn: string | null;
+  ministryOrParentOrg: string | null;
+  ministryOrParentOrgSi: string | null;
+  ministryOrParentOrgEn: string | null;
+  maxLoanAmount: string | null;
+  annualInterestRate: string | null;
+  repaymentPeriod: string | null;
+  gracePeriod: string | null;
+  benefitOrValue?: string | null;
+  benefitOrValueSi?: string | null;
+  benefitOrValueEn?: string | null;
+  institutionContribution?: number | null;
+  farmerContribution?: number | null;
+  logoBadgeUrl: string | null;
+  coverBannerUrl: string | null;
+  closingDate: string | null;
+  isOngoing: boolean;
+  isActive: boolean;
+  description?: string | null;
+  descriptionSi?: string | null;
+  descriptionEn?: string | null;
+  additionalDetails?: string | null;
+  additionalDetailsSi?: string | null;
+  additionalDetailsEn?: string | null;
+  eligibilityCriteria: string | null;
+  eligibilityCriteriaSi: string | null;
+  eligibilityCriteriaEn: string | null;
+  requiredDocuments: string | null;
+  requiredDocumentsSi: string | null;
+  requiredDocumentsEn: string | null;
+  howToApply: string | null;
+  howToApplySi: string | null;
+  howToApplyEn: string | null;
+  hotline: string | null;
+  email: string | null;
+  website: string | null;
+  authorityAddress: string | null;
+  sector?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
+  targetBeneficiary?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
+  mainBranch?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
+  subCategory?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
+  pdfAttachments?: PublicLoanAttachment[];
+}
+
+export interface PublicLoanInstitution {
+  name: string;
+  nameSi: string | null;
+  nameEn: string | null;
+  slug: string;
+  logoBadgeUrl: string | null;
+  coverBannerUrl: string | null;
+  ministryOrParentOrg: string | null;
+  ministryOrParentOrgSi: string | null;
+  ministryOrParentOrgEn: string | null;
+  authorityAddress: string | null;
+  hotline: string | null;
+  email: string | null;
+  website: string | null;
+  loanCount: number;
+  loans?: PublicLoanScheme[];
+}
+
+export interface PublicLoanScheme {
+  id: string;
+  slug: string;
+  programNameSi: string | null;
+  programNameEn: string | null;
+  institutionName: string | null;
+  institutionNameSi: string | null;
+  institutionNameEn: string | null;
+  ministryOrParentOrg: string | null;
+  ministryOrParentOrgSi: string | null;
+  ministryOrParentOrgEn: string | null;
+  maxLoanAmount: string | null;
+  annualInterestRate: string | null;
+  repaymentPeriod: string | null;
+  gracePeriod: string | null;
+  benefitOrValue: string | null;
+  benefitOrValueSi: string | null;
+  benefitOrValueEn: string | null;
+  institutionContribution: number | null;
+  farmerContribution: number | null;
+  logoBadgeUrl: string | null;
+  coverBannerUrl: string | null;
+  closingDate: string | null;
+  isOngoing: boolean;
+  isActive: boolean;
+  sector?: { id: string; nameSi: string | null; nameEn: string | null } | null;
+  targetBeneficiary?: { id: string; nameSi: string | null; nameEn: string | null } | null;
+  mainBranch?: { id: string; slug: string; nameSi: string | null; nameEn: string | null } | null;
+  subCategory?: { id: string; slug: string; nameSi: string | null; nameEn: string | null } | null;
+}
+
+export interface PublicLoanInstitutionDetail {
+  name: string;
+  nameSi: string | null;
+  nameEn: string | null;
+  slug: string;
+  logoBadgeUrl: string | null;
+  coverBannerUrl: string | null;
+  ministryOrParentOrg: string | null;
+  ministryOrParentOrgSi: string | null;
+  ministryOrParentOrgEn: string | null;
+  authorityAddress: string | null;
+  hotline: string | null;
+  email: string | null;
+  website: string | null;
+  loanCount: number;
+  loans: PublicLoanScheme[];
+}
+
 export const loanService = {
+  async getMainBranches(signal?: AbortSignal): Promise<LoanMainBranch[]> {
+    return extractList<LoanMainBranch>(await apiClient.get('/loans/main-branches', { signal }));
+  },
+
+  async getSubCategories(signal?: AbortSignal): Promise<LoanSubCategory[]> {
+    return extractList<LoanSubCategory>(await apiClient.get('/loans/sub-categories', { signal }));
+  },
+
+  async getLoanBySlug(slug: string): Promise<PublicLoanDetail | null> {
+    const json = await apiClient.get<{ data?: PublicLoanDetail; loan?: PublicLoanDetail }>(
+      `/loans/slug/${encodeURIComponent(slug)}`
+    );
+    return json?.data ?? json?.loan ?? null;
+  },
+
+  async getPublicInstitution(slug: string): Promise<PublicLoanInstitutionDetail | null> {
+    const json = await apiClient.get<{ data?: PublicLoanInstitutionDetail; institution?: PublicLoanInstitutionDetail }>(
+      `/loans/public/institutions/${encodeURIComponent(slug)}`
+    );
+    return json?.data ?? json?.institution ?? null;
+  },
+
+  async getPublicInstitutions(subCategorySlug: string): Promise<PublicLoanInstitution[]> {
+    const json = await apiClient.get<{ institutions?: PublicLoanInstitution[] }>(
+      '/loans/public/institutions', { params: { subCategorySlug } }
+    );
+    return extractList<PublicLoanInstitution>(json?.institutions ?? json);
+  },
+
+  async getPublicLoans(subCategorySlug: string): Promise<PublicLoanScheme[]> {
+    const json = await apiClient.get('/loans', { params: { subCategorySlug, isActive: true } });
+    return extractList<PublicLoanScheme>(json);
+  },
+
   async getLookups(signal?: AbortSignal): Promise<LoanLookups> {
     const [secRes, benRes, branchRes, subRes, pdfRes] = await Promise.all([
       apiClient.get<unknown>('/loans/sectors', { signal }),
       apiClient.get<unknown>('/loans/target-beneficiaries', { signal }),
-      apiClient.get<unknown>('/loans/main-branches', { signal }),
-      apiClient.get<unknown>('/loans/sub-categories', { signal }),
+      loanService.getMainBranches(signal),
+      loanService.getSubCategories(signal),
       apiClient.get<unknown>('/loans/pdf-types', { signal }),
     ]);
 
     return {
       sectors: extractList<LoanSector>(secRes),
       beneficiaries: extractList<LoanTargetBeneficiary>(benRes),
-      mainBranches: extractList<LoanMainBranch>(branchRes),
-      subCategories: extractList<LoanSubCategory>(subRes),
+      mainBranches: branchRes,
+      subCategories: subRes,
       pdfTypes: extractList<LoanPdfType>(pdfRes),
     };
   },

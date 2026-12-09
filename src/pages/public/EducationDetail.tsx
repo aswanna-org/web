@@ -1,3 +1,4 @@
+import { courseService } from '../../services/course.service';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
@@ -80,16 +81,10 @@ export default function EducationDetail() {
   const [appSubmittedSuccess, setAppSubmittedSuccess] = useState(false);
   const [appError, setAppError] = useState('');
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
-    fetch(`${API_BASE_URL}/courses/${encodeURIComponent(slug.trim())}`)
-      .then(res => {
-        if (!res.ok) throw new Error('Course not found');
-        return res.json();
-      })
+    courseService.getBySlug(slug.trim())
       .then(data => {
         setCourse(data);
         setLoading(false);
@@ -98,7 +93,7 @@ export default function EducationDetail() {
         console.error(err);
         setLoading(false);
       });
-  }, [slug, API_BASE_URL]);
+  }, [slug]);
 
   const openApplicationForm = useCallback(() => {
     setApplyForm(prev => ({
@@ -135,24 +130,15 @@ export default function EducationDetail() {
     setAppError('');
 
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/apply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          courseId: course?.id,
-          applicantName: applyForm.applicantName,
-          applicantPhone: applyForm.applicantPhone,
-          applicantEmail: applyForm.applicantEmail,
-          applicantNic: applyForm.applicantNic,
-          applicantDistrict: applyForm.applicantDistrict,
-          remarks: applyForm.remarks
-        })
+      await courseService.apply({
+        courseId: course?.id,
+        applicantName: applyForm.applicantName,
+        applicantPhone: applyForm.applicantPhone,
+        applicantEmail: applyForm.applicantEmail,
+        applicantNic: applyForm.applicantNic,
+        applicantDistrict: applyForm.applicantDistrict,
+        remarks: applyForm.remarks
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit application.');
-      }
 
       setAppSubmittedSuccess(true);
       setTimeout(() => {
@@ -209,7 +195,7 @@ export default function EducationDetail() {
   if (!course) {
     return (
       <div className="w-full min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6 text-center pt-32">
-        <BookOpen className="w-16 h-16 text-gray-300 mb-4" />
+        <AgroLoader message="" className="scale-90 sm:scale-100" />
         <h2 className="text-2xl font-bold text-gray-800">{isSinhala ? 'පාඨමාලාව හමු නොවීය' : 'Course Not Found'}</h2>
         <p className="text-gray-500 mt-2 mb-6">
           {isSinhala ? 'ඔබ සොයන පාඨමාලා විස්තර පත්‍රිකාව දැනට නොපවතී.' : 'The course specification sheet you are looking for is currently unavailable.'}

@@ -1,3 +1,4 @@
+import { categoryService, type Category } from '../../services/category.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { Search, ArrowLeft, ChevronRight, X } from 'lucide-react';
@@ -9,18 +10,6 @@ import PageHero from '../../components/public/PageHero';
 import { useLocalizedPath } from '../../utils/language';
 import CloudBackground from '../../components/ui/CloudBackground';
 
-interface Category {
-  id: string;
-  name: string;
-  sinhalaName: string | null;
-  slug: string;
-  parentId: string | null;
-  image: string | null;
-  headerImage?: string | null;
-  order: number;
-  children?: Category[];
-}
-
 export default function AgroMainCategoryDetail() {
   const { mainSlug } = useParams<{ mainSlug: string }>();
   const { t, i18n } = useTranslation();
@@ -29,23 +18,19 @@ export default function AgroMainCategoryDetail() {
   const [mainCategoryWithItems, setMainCategoryWithItems] = useState<any>(null);
   const [search, setSearch] = useState('');
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
-    fetch(`${API_BASE_URL}/categories/tree`)
-      .then(res => res.json())
-      .then(data => setDbCategories(Array.isArray(data) ? data : (data.data || [])))
+    categoryService.getCategoryTree(undefined, false)
+      .then(setDbCategories)
       .catch(console.error);
-  }, [API_BASE_URL]);
+  }, []);
 
   useEffect(() => {
     if (mainSlug) {
-      fetch(`${API_BASE_URL}/categories/${mainSlug}`)
-        .then(res => res.ok ? res.json() : null)
+      categoryService.getBySlug(mainSlug)
         .then(data => setMainCategoryWithItems(data))
         .catch(console.error);
     }
-  }, [mainSlug, API_BASE_URL]);
+  }, [mainSlug]);
 
   const mainCategory = dbCategories.find(c => c.slug === mainSlug);
   const subCategories = (mainCategory?.children || [])
@@ -84,7 +69,7 @@ export default function AgroMainCategoryDetail() {
 
   // Wait for fetch to complete before redirecting
   if (dbCategories.length > 0 && !mainCategory) {
-    return <Navigate to="/agro" replace />;
+    return <Navigate to={l('/agro')} replace />;
   }
 
   // Don't render until we have the main category loaded
@@ -98,8 +83,12 @@ export default function AgroMainCategoryDetail() {
 
   const heroImage = mainCategory.headerImage || mainCategory.image || 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80';
   const theme = getAgroTheme(mainCategory.slug || mainSlug, mainCategory.name);
-  const pageTitle = `${mainName} - කෘෂි කාණ්ඩ නාමාවලිය | Aswanna Agro`;
-  const pageDesc = `ශ්‍රී ලංකාවේ ${mainName} යටතේ ඇති සියලුම උප කාණ්ඩ, බෝග වර්ග සහ වගා උපදෙස්. Aswanna Agro Technology.`;
+  const pageTitle = isSinhala
+    ? `${mainName} - කෘෂි කාණ්ඩ නාමාවලිය | Aswanna Agro`
+    : `${mainName} Crop Directory | Aswanna Agro`;
+  const pageDesc = isSinhala
+    ? `ශ්‍රී ලංකාවේ ${mainName} යටතේ ඇති සියලුම උප කාණ්ඩ, බෝග වර්ග සහ වගා උපදෙස්.`
+    : `Browse ${mainName} subcategories, crop varieties, and cultivation guidance for Sri Lanka.`;
 
   return (
     <div className="w-full min-h-screen bg-white">
@@ -166,6 +155,7 @@ export default function AgroMainCategoryDetail() {
           {subCategories.length > 0 ? (
             filtered.length === 0 ? (
               <div className="text-center py-20 text-gray-400">
+                <AgroLoader message="" className="scale-90 sm:scale-100" />
                 <p className="text-2xl font-bold mb-2">{t('agro.noCategories', 'No categories found')}</p>
                 <p>{t('agro.tryDifferent', 'Try a different search term.')}</p>
               </div>
@@ -302,6 +292,7 @@ export default function AgroMainCategoryDetail() {
                     
                     {items.length === 0 && (
                       <div className="col-span-full py-10 text-center text-gray-400">
+                        <AgroLoader message="" className="scale-90 sm:scale-100" />
                         <p>{t('agro.noItemsFound', 'No items found in this category.')}</p>
                       </div>
                     )}

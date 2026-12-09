@@ -1,3 +1,4 @@
+import { marketplaceService, type Marketplace as MarketplaceItem } from '../../services/marketplace.service';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,6 @@ import {
   ArrowLeft,
   RotateCcw,
   Tag,
-  Layers,
   ChevronRight,
   CheckCircle2,
   Clock
@@ -43,13 +43,6 @@ const isMushroomCategory = (
     si.includes('බිම්මල්')
   );
 };
-
-interface MarketplaceImage {
-  id: string;
-  imageUrl: string;
-  isPrimary: boolean;
-  slug: string;
-}
 
 interface MarketplaceCategory {
   id: string;
@@ -93,30 +86,6 @@ const MANUAL_SPECIAL_CATEGORIES: MarketplaceCategory[] = [
   }
 ];
 
-interface MarketplaceItem {
-  id: string;
-  slug: string;
-  titleEn: string;
-  titleSi: string;
-  districtEn: string;
-  districtSi: string;
-  locationEn?: string | null;
-  locationSi?: string | null;
-  priceEn?: string | null;
-  priceSi?: string | null;
-  phoneNumber?: string | null;
-  ownerNameEn?: string | null;
-  ownerNameSi?: string | null;
-  descriptionEn?: string | null;
-  descriptionSi?: string | null;
-  activeState: boolean;
-  isPublished: boolean;
-  createdAt: string;
-  categoryId: string;
-  category?: MarketplaceCategory;
-  images?: MarketplaceImage[];
-}
-
 // Reusable SVG for wavy card divider matching reference UI
 const CardWaveDivider = () => (
   <svg
@@ -138,8 +107,6 @@ const AswannaLeafBadge = () => (
     </svg>
   </div>
 );
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const DEFAULT_CATEGORY_IMAGES = [
   'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&q=80',
@@ -234,29 +201,17 @@ export default function Marketplace() {
   const fetchCategories = useCallback(async () => {
     setIsLoadingCategories(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/categories?activeOnly=true`);
-      if (res.ok) {
-        const json = await res.json();
-        const rawList: MarketplaceCategory[] = Array.isArray(json.data)
-          ? json.data
-          : Array.isArray(json.items)
-          ? json.items
-          : Array.isArray(json)
-          ? json
-          : [];
+      const rawList = await marketplaceService.getCategories(undefined, true);
 
-        const specialSlugs = new Set(['agricultural-workers', 'agricultural-lands', 'planting-material']);
-        const dbFiltered = rawList
-          .filter((c) => !specialSlugs.has(c.slug))
-          .map((c) =>
-            isMushroomCategory(c.slug, c.nameEn, c.nameSi)
-              ? { ...c, targetUrl: '/mushrooms' }
-              : c
-          );
-        setCategories([...dbFiltered, ...MANUAL_SPECIAL_CATEGORIES]);
-      } else {
-        setCategories(MANUAL_SPECIAL_CATEGORIES);
-      }
+      const specialSlugs = new Set(['agricultural-workers', 'agricultural-lands', 'planting-material']);
+      const dbFiltered = rawList
+        .filter((c) => !specialSlugs.has(c.slug))
+        .map((c) =>
+          isMushroomCategory(c.slug, c.nameEn, c.nameSi)
+            ? { ...c, targetUrl: '/mushrooms' }
+            : c
+        );
+      setCategories([...dbFiltered, ...MANUAL_SPECIAL_CATEGORIES]);
     } catch (err) {
       console.error('Failed to load marketplace categories:', err);
       setCategories(MANUAL_SPECIAL_CATEGORIES);
@@ -269,59 +224,34 @@ export default function Marketplace() {
   const fetchItems = useCallback(async () => {
     setIsLoadingItems(true);
     try {
-      const params = new URLSearchParams();
-      params.append('page', String(currentPage));
-      params.append('limit', String(itemsPerPage));
-      params.append('activeOnly', 'true');
-      params.append('isPublished', 'true');
+      const { items: fetchedItems, pagination } = await marketplaceService.getPublicListings({
+        page: currentPage,
+        limit: itemsPerPage,
+        categorySlug,
+        search: searchQuery.trim(),
+        districtEn: selectedDistrict === 'ALL' ? undefined : selectedDistrict,
+        sortBy: sortBy === 'newest' ? 'createdAt' : undefined,
+        sortOrder: sortBy === 'newest' ? 'desc' : undefined,
+      });
 
-      if (categorySlug) {
-        params.append('categorySlug', categorySlug);
-      }
-      if (searchQuery.trim()) {
-        params.append('search', searchQuery.trim());
-      }
-      if (selectedDistrict !== 'ALL') {
-        params.append('districtEn', selectedDistrict);
+      // In-memory sort by price if requested
+      if (sortBy === 'priceAsc') {
+        fetchedItems.sort((a, b) => {
+          const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          return pA - pB;
+        });
+      } else if (sortBy === 'priceDesc') {
+        fetchedItems.sort((a, b) => {
+          const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          return pB - pA;
+        });
       }
 
-      if (sortBy === 'newest') {
-        params.append('sortBy', 'createdAt');
-        params.append('sortOrder', 'desc');
-      }
-
-      const res = await fetch(`${API_BASE_URL}/marketplace?${params.toString()}`);
-      if (res.ok) {
-        const json = await res.json();
-        let fetchedItems: MarketplaceItem[] = Array.isArray(json.data)
-          ? json.data
-          : Array.isArray(json.items)
-          ? json.items
-          : Array.isArray(json)
-          ? json
-          : [];
-
-        // In-memory sort by price if requested
-        if (sortBy === 'priceAsc') {
-          fetchedItems = fetchedItems.sort((a, b) => {
-            const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            return pA - pB;
-          });
-        } else if (sortBy === 'priceDesc') {
-          fetchedItems = fetchedItems.sort((a, b) => {
-            const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            return pB - pA;
-          });
-        }
-
-        setItems(fetchedItems);
-        const total = json.meta?.total ?? json.pagination?.total ?? fetchedItems.length;
-        const totalP = json.meta?.totalPages ?? json.pagination?.totalPages ?? 1;
-        setTotalPages(totalP);
-        setTotalItems(total);
-      }
+      setItems(fetchedItems);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to load marketplace items:', err);
     } finally {
@@ -411,8 +341,8 @@ export default function Marketplace() {
                   <AgroLoader message={isSi ? 'කාණ්ඩ පූරණය වෙමින් පවතී...' : 'Loading categories...'} />
                 </div>
               ) : filteredCategories.length === 0 ? (
-                <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-gray-200 p-6">
-                  <Layers className="w-12 h-12 mx-auto text-gray-300 mb-2" />
+                <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                  <AgroLoader message="" className="scale-90 sm:scale-100" />
                   <h3 className="font-bold text-gray-700 text-base">
                     {isSi ? 'කාණ්ඩ හමු නොවීය' : 'No categories found'}
                   </h3>
@@ -585,8 +515,8 @@ export default function Marketplace() {
                 <AgroLoader message={isSi ? 'අයිතම පූරණය වෙමින් පවතී...' : 'Loading category items...'} />
               </div>
             ) : items.length === 0 ? (
-              <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200 p-8">
-                <Store className="w-12 h-12 mx-auto text-gray-300 mb-2" />
+              <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                <AgroLoader message="" className="scale-90 sm:scale-100" />
                 <h3 className="text-base font-bold text-gray-800">
                   {isSi ? 'මෙම ප්‍රවර්ගයේ දැන්වීම් හමු නොවීය' : 'No listings found in this category'}
                 </h3>

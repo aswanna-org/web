@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -59,6 +60,7 @@ export interface RelatedJob {
 }
 
 export interface CourseLevel {
+  slug?: string;
   id: string;
   name: string;
   nameSi?: string;
@@ -170,6 +172,39 @@ export interface AdminCourseApplicationQuery {
 }
 
 export const courseService = {
+  async getLevels(): Promise<CourseLevel[]> {
+    const json = await apiClient.get<unknown>('/courses/levels');
+    return extractList<CourseLevel>(json);
+  },
+
+  async apply(payload: {
+    courseId: string;
+    applicantName: string;
+    applicantPhone: string;
+    applicantEmail: string;
+    applicantNic: string;
+    applicantDistrict: string;
+    remarks: string;
+  }): Promise<void> {
+    await apiClient.post('/courses/apply', payload);
+  },
+
+  async getPublicCourses(params: {
+    page: number;
+    limit: number;
+    educationTypeId?: string;
+    courseLevel?: string;
+    search?: string;
+  }) {
+    const json = await apiClient.get<unknown>('/courses', { params });
+    const items = extractList<Course>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
+  getBySlug(slug: string): Promise<Course> {
+    return getEntity<Course>(`/courses/${encodeURIComponent(slug)}`);
+  },
+
   async getAdminCourses(query: AdminCourseQuery = {}): Promise<{
     items: Course[];
     pagination: PaginationMeta;
@@ -258,9 +293,9 @@ export const courseService = {
     await apiClient.delete<unknown>(`/courses/admin/applications/${appId}`, { auth: true });
   },
 
-  async getEducationTypes(signal?: AbortSignal): Promise<EducationType[]> {
+  async getEducationTypes(signal?: AbortSignal, all = true): Promise<EducationType[]> {
     const json = await apiClient.get<unknown>('/courses/types', {
-      params: { all: true },
+      params: all ? { all: true } : undefined,
       signal,
     });
     return extractList<EducationType>(json);

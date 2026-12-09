@@ -1,3 +1,4 @@
+import { careerService } from '../../services/career.service';
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -123,20 +124,13 @@ export default function JobDetail() {
   const [error, setError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     if (!jobIdentifier) return;
     const fetchJob = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_BASE_URL}/careers/openings/${jobIdentifier}`);
-        if (!res.ok) {
-          throw new Error('රැකියා තොරතුරු ලබා ගැනීමට නොහැකි විය.');
-        }
-        const data = await res.json();
-        setJob(data);
+        setJob(await careerService.getOpening(jobIdentifier));
       } catch (err: any) {
         console.error('Failed to load job details:', err);
         setError(err.message || 'Job not found');
@@ -145,7 +139,7 @@ export default function JobDetail() {
       }
     };
     fetchJob();
-  }, [jobIdentifier, API_BASE_URL]);
+  }, [jobIdentifier]);
 
   const handleShare = () => {
     const jobSlugOrId = job?.slug || job?.id || jobIdentifier;
@@ -187,8 +181,8 @@ export default function JobDetail() {
   if (error || !job) {
     return (
       <div className="w-full min-h-[60vh] flex flex-col items-center justify-center py-24 px-4 bg-[#fafbfc]">
-        <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-md text-center max-w-md w-full">
-          <Briefcase className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+        <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
           <h2 className="text-xl font-bold text-[#143d4d] mb-2">
             {isSi ? 'රැකියාව සොයාගත නොහැකි විය' : 'Job Post Not Found'}
           </h2>

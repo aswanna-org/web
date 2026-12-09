@@ -1,3 +1,4 @@
+import { nurseryService } from '../../services/nursery.service';
 import React, { useState, useEffect, useRef, useMemo, type ChangeEvent, type DragEvent } from 'react';
 import { X, ChevronLeft, ChevronRight, UploadCloud, RefreshCw, Trash2, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -144,8 +145,7 @@ export default function PublicNurseryPostModal({
     return options.varieties.filter((v: any) => v.cropId === newStockCrop);
   }, [options.varieties, newStockCrop]);
 
-  const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-  const draftKey = `${DRAFT_PREFIX}${user?.id || 'anonymous'}`;
+    const draftKey = `${DRAFT_PREFIX}${user?.id || 'anonymous'}`;
 
   const stepsList: { num: StepNumber; label: string }[] = [
     { num: 1, label: isSi ? 'මූලික තොරතුරු' : 'Basic Info' },
@@ -162,10 +162,9 @@ export default function PublicNurseryPostModal({
     if (externalOptions && (externalOptions.grades?.length > 0 || externalOptions.crops?.length > 0)) {
       return;
     }
-    fetch(`${API_BASE}/nurseries/form-options`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.data) setInternalOptions(json.data);
+    nurseryService.getFormOptions()
+      .then((options) => {
+        if (options) setInternalOptions(options);
       })
       .catch((err) => console.error('Error fetching nursery options:', err));
   }, [isOpen, externalOptions]);
@@ -357,44 +356,8 @@ export default function PublicNurseryPostModal({
     setIsUploadingPhotos(true);
     setErrorMsg(null);
     try {
-      const uploadFormData = new FormData();
-      filesToUpload.forEach((file) => uploadFormData.append('image', file));
-      filesToUpload.forEach((file) => uploadFormData.append('images', file));
-
-      const authHeaders: Record<string, string> = {};
-      const authToken = token || localStorage.getItem('token') || localStorage.getItem('admin_token');
-      if (authToken) authHeaders['Authorization'] = `Bearer ${authToken}`;
-
-      const res = await fetch(`${API_BASE}/nurseries/upload-image`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: uploadFormData
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        const urls = json.urls || (json.url ? [json.url] : []) || json.data?.urls || [];
-        if (urls.length > 0) {
-          setUploadedPhotos((prev) => [...prev, ...urls].slice(0, 5));
-          return;
-        }
-      }
-
-      const fallbackRes = await fetch(`${API_BASE}/upload/image`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: uploadFormData
-      });
-      if (fallbackRes.ok) {
-        const fJson = await fallbackRes.json();
-        const fUrl = fJson.url || fJson.urls?.[0];
-        if (fUrl) {
-          setUploadedPhotos((prev) => [...prev, fUrl].slice(0, 5));
-          return;
-        }
-      }
-
-      throw new Error(isSi ? 'ඡායාරූප උඩුගත කිරීම අසාර්ථක විය.' : 'Image upload failed. Please verify format and size.');
+      const urls = await nurseryService.uploadPublicPhotos(filesToUpload);
+      setUploadedPhotos((prev) => [...prev, ...urls].slice(0, 5));
     } catch (err: any) {
       console.error('Photo upload error:', err);
       setErrorMsg(err.message || (isSi ? 'ඡායාරූප උඩුගත කිරීම අසාර්ථක විය.' : 'Image upload failed.'));
@@ -418,43 +381,7 @@ export default function PublicNurseryPostModal({
     setIsUploadingFastPhoto(true);
     setErrorMsg(null);
     try {
-      const uploadFormData = new FormData();
-      uploadFormData.append('image', file);
-      uploadFormData.append('images', file);
-
-      const authHeaders: Record<string, string> = {};
-      const authToken = token || localStorage.getItem('token') || localStorage.getItem('admin_token');
-      if (authToken) authHeaders['Authorization'] = `Bearer ${authToken}`;
-
-      const res = await fetch(`${API_BASE}/nurseries/upload-image`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: uploadFormData
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        const u = json.url || json.urls?.[0] || json.data?.url;
-        if (u) {
-          setNewFastPhoto(u);
-          return;
-        }
-      }
-
-      const fb = await fetch(`${API_BASE}/upload/image`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: uploadFormData
-      });
-      if (fb.ok) {
-        const fj = await fb.json();
-        const fu = fj.url || fj.urls?.[0];
-        if (fu) {
-          setNewFastPhoto(fu);
-          return;
-        }
-      }
-      throw new Error(isSi ? 'පැළයේ ඡායාරූපය උඩුගත කිරීම අසාර්ථක විය.' : 'Plant photo upload failed.');
+      setNewFastPhoto(await nurseryService.uploadFastPhoto(file));
     } catch (err: any) {
       setErrorMsg(err.message || (isSi ? 'පැළයේ ඡායාරූපය උඩුගත කිරීම අසාර්ථක විය.' : 'Plant photo upload failed.'));
     } finally {
@@ -642,19 +569,7 @@ export default function PublicNurseryPostModal({
         }))
       };
 
-      const res = await fetch(`${API_BASE}/nurseries`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${activeToken}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.message || (isSi ? 'තවාන ලියාපදිංචි කිරීම අසාර්ථක විය.' : 'Failed to submit nursery.'));
-      }
+      await nurseryService.saveNursery(payload);
 
       localStorage.removeItem(draftKey);
       localStorage.removeItem(`${DRAFT_PREFIX}anonymous`);

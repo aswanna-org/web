@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -88,6 +89,7 @@ export interface AscListQuery {
   search?: string;
   province?: string;
   district?: string;
+  auth?: boolean;
   signal?: AbortSignal;
 }
 
@@ -106,14 +108,22 @@ export interface AscDepartmentPayload {
 }
 
 export const ascService = {
+  getStats(): Promise<Record<string, number>> {
+    return getEntity<Record<string, number>>('/asc/stats');
+  },
+
+  getById(id: string): Promise<ASC> {
+    return getEntity<ASC>(`/asc/${encodeURIComponent(id)}`);
+  },
+
   async getAscs(query: AscListQuery = {}): Promise<{
     items: ASC[];
     pagination: PaginationMeta;
   }> {
-    const { signal, ...params } = query;
+    const { signal, auth = true, ...params } = query;
     const limit = params.limit ?? 15;
     const json = await apiClient.get<unknown>('/asc', {
-      auth: true,
+      auth,
       params: {
         page: params.page ?? 1,
         limit,

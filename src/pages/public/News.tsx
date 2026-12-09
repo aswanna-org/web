@@ -1,3 +1,4 @@
+import { newsService } from '../../services/news.service';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -32,8 +33,6 @@ interface CategoryCount {
   category: string;
   count: number;
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // Known Sri Lankan districts & locations to extract from story content/title
 const DISTRICTS_AND_LOCATIONS = [
@@ -190,43 +189,27 @@ export default function News() {
 
   // Fetch category counts
   useEffect(() => {
-    fetch(`${API_BASE_URL}/news/categories/counts`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.counts) {
-          setCategoryCounts(data.counts);
-        }
-      })
+    newsService.getCategoryCounts()
+      .then(setCategoryCounts)
       .catch(console.error);
   }, []);
 
   // Fetch news articles
   useEffect(() => {
     setIsLoading(true);
-    const params = new URLSearchParams();
-    params.set('page', currentPage.toString());
-    params.set('limit', '10');
+    const section = selectedCategory ? findSection(selectedCategory) : undefined;
 
-    if (selectedCategory) {
-      const sec = findSection(selectedCategory);
-      params.set('category', sec ? sec.aliases.join(',') : selectedCategory);
-    }
-    if (searchQuery) {
-      params.set('search', searchQuery);
-    }
-
-    fetch(`${API_BASE_URL}/news?${params.toString()}`)
-      .then(res => res.json())
-      .then(data => {
-        const items = data.data || data;
-        setNewsList(Array.isArray(items) ? items : []);
-        if (data.meta) {
-          setTotalStories(data.meta.total || 0);
-          setTotalPages(data.meta.totalPages || 1);
-        } else {
-          setTotalStories(Array.isArray(items) ? items.length : 0);
-          setTotalPages(1);
-        }
+    newsService.getNews({
+      page: currentPage,
+      limit: 10,
+      category: section?.aliases.join(',') || selectedCategory || undefined,
+      search: searchQuery,
+      auth: false,
+    })
+      .then(({ items, pagination }) => {
+        setNewsList(items);
+        setTotalStories(pagination.total);
+        setTotalPages(pagination.totalPages);
       })
       .catch(err => {
         console.error("Error fetching news:", err);
@@ -476,10 +459,8 @@ export default function News() {
                 <AgroLoader message={t('newsPage.loading', 'පුවත් තොරතුරු පූරණය වෙමින් පවතී...')} />
               </div>
             ) : newsList.length === 0 ? (
-              <div className="py-16 text-center max-w-md mx-auto space-y-3">
-                <div className="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto">
-                  <Newspaper className="w-6 h-6" />
-                </div>
+              <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                <AgroLoader message="" className="scale-90 sm:scale-100" />
                 <h3 className="text-base font-bold text-gray-800">
                   {t('newsPage.noNews', 'No news articles found.')}
                 </h3>

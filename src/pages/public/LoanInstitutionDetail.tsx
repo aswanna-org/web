@@ -1,3 +1,5 @@
+import { loanService } from '../../services/loan.service';
+import type { PublicLoanInstitutionDetail as InstitutionDetail } from '../../services/loan.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -15,56 +17,6 @@ import SEO from '../../components/common/SEO';
 import PageHero from '../../components/public/PageHero';
 import Card from '../../components/ui/Card';
 
-interface LoanScheme {
-  id: string;
-  slug: string;
-  programNameSi: string | null;
-  programNameEn: string | null;
-  institutionName: string | null;
-  institutionNameSi: string | null;
-  institutionNameEn: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  maxLoanAmount: string | null;
-  annualInterestRate: string | null;
-  repaymentPeriod: string | null;
-  gracePeriod: string | null;
-  benefitOrValue?: string | null;
-  benefitOrValueSi?: string | null;
-  benefitOrValueEn?: string | null;
-  institutionContribution?: number | null;
-  farmerContribution?: number | null;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  closingDate: string | null;
-  isOngoing: boolean;
-  isActive: boolean;
-  sector?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  targetBeneficiary?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  mainBranch?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  subCategory?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  pdfAttachments?: any[];
-}
-
-interface InstitutionDetail {
-  name: string;
-  nameSi: string | null;
-  nameEn: string | null;
-  slug: string;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  authorityAddress: string | null;
-  hotline: string | null;
-  email: string | null;
-  website: string | null;
-  loanCount: number;
-  loans: LoanScheme[];
-}
-
 export default function LoanInstitutionDetail() {
   const { institutionSlug } = useParams<{ institutionSlug: string }>();
   const { i18n } = useTranslation();
@@ -75,20 +27,12 @@ export default function LoanInstitutionDetail() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     const fetchInstitution = async () => {
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${API_BASE_URL}/loans/public/institutions/${institutionSlug}`);
-        if (!res.ok) {
-          throw new Error('Institution not found');
-        }
-        const json = await res.json();
-        const data = json.data || json.institution;
-        setInstitution(data);
+        setInstitution(await loanService.getPublicInstitution(institutionSlug!));
       } catch (err: any) {
         console.error('Failed to load institution loans:', err);
         setError(err.message || 'Failed to load details');
@@ -100,7 +44,7 @@ export default function LoanInstitutionDetail() {
     if (institutionSlug) {
       fetchInstitution();
     }
-  }, [API_BASE_URL, institutionSlug]);
+  }, [institutionSlug]);
 
   const filteredLoans = useMemo(() => {
     if (!institution?.loans) return [];

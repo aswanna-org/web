@@ -1,3 +1,4 @@
+import { categoryService } from '../../services/category.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
@@ -18,19 +19,13 @@ export default function AgroCategoryDetail() {
   const [category, setCategory] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   useEffect(() => {
+    if (!mainSlug || !subSlug) return;
     setLoading(true);
     Promise.all([
-      fetch(`${API_BASE_URL}/categories/${mainSlug}`).then(res => {
-        if (!res.ok) throw new Error('Main category not found');
-        return res.json();
-      }),
-      fetch(`${API_BASE_URL}/categories/${subSlug}`).then(res => {
-        if (!res.ok) throw new Error('Sub category not found');
-        return res.json();
-      })
+      categoryService.getBySlug(mainSlug),
+      categoryService.getBySlug(subSlug),
     ])
       .then(([mainData, subData]) => {
         setMainCategory(mainData);
@@ -38,7 +33,7 @@ export default function AgroCategoryDetail() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [mainSlug, subSlug, API_BASE_URL]);
+  }, [mainSlug, subSlug]);
 
   const isSinhala = i18n.language === 'si';
   const catName = isSinhala ? (category?.sinhalaName || category?.name) : (category?.name || category?.sinhalaName);
@@ -66,7 +61,7 @@ export default function AgroCategoryDetail() {
     return Array.from(words).filter(Boolean).slice(0, 50).join(', ');
   }, [catName, mainName, category]);
 
-  if (loading) {
+  if (loading && mainSlug && subSlug) {
     return (
       <div className="w-full min-h-screen flex items-center justify-center bg-gray-50">
         <AgroLoader message={i18n.language === 'si' ? 'කාණ්ඩ විස්තර පූරණය වෙමින් පවතී...' : 'Loading category details...'} />
@@ -80,8 +75,12 @@ export default function AgroCategoryDetail() {
   const theme = getAgroTheme(category.slug || subSlug, category.name);
   const itemNames = items.slice(0, 15).map((it: any) => isSinhala ? (it.sinhalaName || it.name) : it.name).filter(Boolean).join(', ');
   
-  const pageTitle = `${catName} (${mainName}) - වගා තොරතුරු හා ප්‍රභේද | Aswanna`;
-  const pageDesc = `ශ්‍රී ලංකාවේ ${catName} වර්ග, වගා උපදෙස් සහ තොරතුරු. ${itemNames ? `අඩංගු බෝග: ${itemNames}.` : ''} Aswanna Agro.`;
+  const pageTitle = isSinhala
+    ? `${catName} (${mainName}) - වගා තොරතුරු හා ප්‍රභේද | Aswanna`
+    : `${catName} (${mainName}) Cultivation and Varieties | Aswanna`;
+  const pageDesc = isSinhala
+    ? `ශ්‍රී ලංකාවේ ${catName} වර්ග, වගා උපදෙස් සහ තොරතුරු. ${itemNames}`
+    : `Explore ${catName} varieties and cultivation guidance for Sri Lanka. ${itemNames}`;
 
   return (
     <div className="w-full min-h-screen bg-gray-50">
@@ -202,6 +201,7 @@ export default function AgroCategoryDetail() {
             
             {items.length === 0 && (
               <div className="col-span-full py-10 text-center text-gray-400">
+                <AgroLoader message="" className="scale-90 sm:scale-100" />
                 <p>{t('agro.noItemsFound', 'No items found in this category.')}</p>
               </div>
             )}

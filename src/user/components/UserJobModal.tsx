@@ -1,3 +1,4 @@
+import { careerService } from '../../services/career.service';
 import React, { useState, useEffect } from 'react';
 import { X, Briefcase, Calendar, FileText, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -10,7 +11,7 @@ export interface UserJobItem {
   jobCategoryId: string;
   jobCategory?: { id: string; name: string; sinhalaName?: string };
   institutionId?: string | null;
-  institution?: { id: string; name: string };
+  institution?: { id: string; name: string } | null;
   companyName?: string | null;
   companyNameSi?: string | null;
   jobNature?: string | null;
@@ -57,8 +58,7 @@ export const UserJobModal: React.FC<UserJobModalProps> = ({
   categories,
   institutions
 }) => {
-  const { token, user } = useAuth();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'basic' | 'requirements' | 'application'>('basic');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -201,21 +201,7 @@ export const UserJobModal: React.FC<UserJobModalProps> = ({
         formData.append('gazette', gazetteFile);
       }
 
-      const url = jobToEdit
-        ? `${API_BASE_URL}/careers/jobs/${jobToEdit.id}`
-        : `${API_BASE_URL}/careers/jobs`;
-      const method = jobToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit,
-        body: formData
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.message || 'Failed to save job post.');
-      }
+      await careerService.saveJob(formData, jobToEdit?.id);
 
       onSuccess();
     } catch (err: any) {

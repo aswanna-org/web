@@ -1,4 +1,5 @@
 import {
+  getEntityWithFallback,
   apiClient,
   extractList,
   extractPagination,
@@ -11,6 +12,11 @@ import type {
 } from '../admin/components/mushroom/types';
 
 export interface MushroomSupplierListQuery {
+  auth?: boolean;
+  district?: string;
+  dsd?: string;
+  deliveryId?: string;
+  userId?: string;
   page?: number;
   limit?: number;
   search?: string;
@@ -60,6 +66,11 @@ function extractMushroomPagination(
 }
 
 export const mushroomService = {
+  getBySlugOrId(identifier: string): Promise<MushroomSupplierItem> {
+    const id = encodeURIComponent(identifier);
+    return getEntityWithFallback<MushroomSupplierItem>([`/mushroom-suppliers/slug/${id}`, `/mushroom-suppliers/${id}`], { auth: true });
+  },
+
   async getFormOptions(signal?: AbortSignal): Promise<MushroomFormDropdownOptions | null> {
     const json = await apiClient.get<{ data?: MushroomFormDropdownOptions }>(
       '/mushroom-suppliers/form-options',
@@ -72,13 +83,18 @@ export const mushroomService = {
     items: MushroomSupplierItem[];
     pagination: PaginationMeta;
   }> {
-    const { signal, ...params } = query;
+    const { signal, auth = Boolean(query.userId), ...params } = query;
     const limit = params.limit ?? 15;
     const json = await apiClient.get<unknown>('/mushroom-suppliers', {
+      auth,
       params: {
         page: params.page ?? 1,
         limit,
         search: params.search?.trim() || undefined,
+        district: params.district,
+        dsd: params.dsd,
+        deliveryId: params.deliveryId,
+        userId: params.userId,
         categoryId: params.categoryId || undefined,
         activeOnly: params.activeOnly,
       },

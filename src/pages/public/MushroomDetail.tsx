@@ -1,3 +1,4 @@
+import { mushroomService } from '../../services/mushroom.service';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +37,6 @@ export default function MushroomDetail() {
   const [showShareMenu, setShowShareMenu] = useState<boolean>(false);
   const shareMenuRef = useRef<HTMLDivElement>(null);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
   const targetIdentifier = slug || id;
 
   useEffect(() => {
@@ -60,27 +60,7 @@ export default function MushroomDetail() {
       setError(null);
       setActiveImageIndex(0);
 
-      const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-      const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-
-      // Try slug endpoint first
-      let res = await fetch(`${API_BASE_URL}/mushroom-suppliers/slug/${encodeURIComponent(targetIdentifier!)}`, {
-        headers
-      });
-
-      // Fallback by ID if needed
-      if (!res.ok) {
-        res = await fetch(`${API_BASE_URL}/mushroom-suppliers/${encodeURIComponent(targetIdentifier!)}`, {
-          headers
-        });
-      }
-
-      if (!res.ok) {
-        throw new Error('බිම්මල් ව්‍යාපාරයේ තොරතුරු සොයාගත නොහැක (Mushroom supplier not found)');
-      }
-
-      const json = await res.json();
-      const data = json.data || json;
+      const data = await mushroomService.getBySlugOrId(targetIdentifier!);
 
       if (!data) {
         throw new Error('තොරතුරු ලබා ගැනීමට නොහැකි විය');

@@ -1,3 +1,4 @@
+import { loanService } from '../../services/loan.service';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -139,31 +140,17 @@ export default function LoanBranchSubCategories() {
   const [subCategories, setSubCategories] = useState<LoanSubCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [branchRes, subRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/loans/main-branches`),
-          fetch(`${API_BASE_URL}/loans/sub-categories`),
+        const [branches, subCategories] = await Promise.all([
+          loanService.getMainBranches(),
+          loanService.getSubCategories(),
         ]);
-
-        if (branchRes.ok && subRes.ok) {
-          const branchJson = await branchRes.json();
-          const subJson = await subRes.json();
-
-          const branchList: LoanMainBranch[] = branchJson.data || branchJson.items || [];
-          const current = branchList.find(b => b.slug === branchSlug) || branchList[0];
-          setBranch(current || null);
-
-          if (current) {
-            const allSubs: LoanSubCategory[] = subJson.data || subJson.items || [];
-            const filtered = allSubs.filter(s => s.mainBranchId === current.id);
-            setSubCategories(filtered);
-          }
-        }
+        const current = branches.find((branch) => branch.slug === branchSlug) ?? branches[0];
+        setBranch(current ?? null);
+        setSubCategories(current ? subCategories.filter((sub) => sub.mainBranchId === current.id) : []);
       } catch (err) {
         console.error('Failed to fetch branch sub-categories:', err);
       } finally {
@@ -172,7 +159,7 @@ export default function LoanBranchSubCategories() {
     };
 
     fetchData();
-  }, [API_BASE_URL, branchSlug]);
+  }, [branchSlug]);
 
   if (loading) {
     return (

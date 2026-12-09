@@ -1,3 +1,8 @@
+import { nurseryService } from '../../services/nursery.service';
+import { mushroomService } from '../../services/mushroom.service';
+import { agriLandService } from '../../services/agriLand.service';
+import { careerService } from '../../services/career.service';
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -18,8 +23,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 export const UserDashboardOverview = () => {
-  const { user, token } = useAuth();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -47,39 +51,22 @@ export const UserDashboardOverview = () => {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-
-      const [nursRes, mushRes, landsRes, jobsRes, trainingsRes, postedTrainingsRes, receivedRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/nurseries?userId=${user.id}&approvalStatus=ALL&limit=100`, { headers }),
-        fetch(`${API_BASE_URL}/mushroom-suppliers?userId=${user.id}&limit=100`, { headers }),
-        fetch(`${API_BASE_URL}/agri-lands/my/listings`, { headers }),
-        fetch(`${API_BASE_URL}/careers/jobs?userId=${user.id}&limit=100`, { headers }),
-        fetch(`${API_BASE_URL}/agri-training-opportunity-applications/my`, { headers }),
-        fetch(`${API_BASE_URL}/agri-training-opportunities/my/listings?limit=100`, { headers }),
-        fetch(`${API_BASE_URL}/agri-training-opportunity-applications/received`, { headers })
+      const [nurseries, mushrooms, lands, jobs, applications, opportunities, received] = await Promise.allSettled([
+        nurseryService.getNurseries({ userId: user.id, approvalStatus: 'ALL', limit: 100 }),
+        mushroomService.getSuppliers({ userId: user.id, limit: 100 }),
+        agriLandService.getMyLands(),
+        careerService.getJobs({ userId: user.id, limit: 100 }),
+        agriOpportunityService.getMyApplications(),
+        agriOpportunityService.getMyOpportunities(),
+        agriOpportunityService.getReceivedApplications(),
       ]);
-
-      const nursJson = nursRes.ok ? await nursRes.json() : { data: [] };
-      const mushJson = mushRes.ok ? await mushRes.json() : { data: [] };
-      const landsJson = landsRes.ok ? await landsRes.json() : { data: [] };
-      const jobsJson = jobsRes.ok ? await jobsRes.json() : { data: [] };
-      const trainingsJson = trainingsRes.ok ? await trainingsRes.json() : { data: [] };
-      const postedTrainingsJson = postedTrainingsRes.ok ? await postedTrainingsRes.json() : { data: [] };
-      const receivedJson = receivedRes.ok ? await receivedRes.json() : { data: [] };
-
-      const nList: any[] = Array.isArray(nursJson.data) ? nursJson.data : [];
-      const mList: any[] = Array.isArray(mushJson.data) ? mushJson.data : [];
-      const lList: any[] = Array.isArray(landsJson.data) ? landsJson.data : [];
-      const jList: any[] = Array.isArray(jobsJson.data) ? jobsJson.data : [];
-      const tList: any[] = Array.isArray(trainingsJson.data || trainingsJson.items)
-        ? trainingsJson.data || trainingsJson.items
-        : [];
-      const ptList: any[] = Array.isArray(postedTrainingsJson.data || postedTrainingsJson.items)
-        ? postedTrainingsJson.data || postedTrainingsJson.items
-        : [];
-      const rList: any[] = Array.isArray(receivedJson.data || receivedJson.items)
-        ? receivedJson.data || receivedJson.items
-        : [];
+      const nList = nurseries.status === 'fulfilled' ? nurseries.value.items : [];
+      const mList = mushrooms.status === 'fulfilled' ? mushrooms.value.items : [];
+      const lList = lands.status === 'fulfilled' ? lands.value : [];
+      const jList = jobs.status === 'fulfilled' ? jobs.value.items : [];
+      const tList = applications.status === 'fulfilled' ? applications.value : [];
+      const ptList = opportunities.status === 'fulfilled' ? opportunities.value : [];
+      const rList = received.status === 'fulfilled' ? received.value.items : [];
 
       setStats({
         nurseriesTotal: nList.length,
@@ -106,7 +93,7 @@ export const UserDashboardOverview = () => {
     } finally {
       setLoading(false);
     }
-  }, [API_BASE_URL, user?.id, token]);
+  }, [user?.id]);
 
   useEffect(() => {
     fetchUserSummary();

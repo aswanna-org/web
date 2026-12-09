@@ -1,4 +1,6 @@
 import {
+  ApiError,
+  getEntityWithFallback,
   apiClient,
   extractList,
   extractPagination,
@@ -92,8 +94,99 @@ export interface AgriLandLocationPayload {
   activeState: boolean;
 }
 
+interface PublicAgriLandQuery {
+  page: number;
+  limit: number;
+  search?: string;
+  dealTypeId?: string;
+  district?: string;
+  dsd?: string;
+  landCategoryId?: string;
+}
+
+export interface LegacyAgriLandType {
+  id: string;
+  name?: string;
+  nameSi?: string;
+  slug?: string;
+}
+
+interface LegacyAgriLand {
+  id: string;
+  title: string;
+  titleSi?: string | null;
+  slug?: string;
+  description?: string | null;
+  descriptionSi?: string | null;
+  location?: string | null;
+  locationSi?: string | null;
+  size?: string;
+  price?: number | string;
+  priceFormatted?: string;
+  typeId?: string;
+  type?: LegacyAgriLandType;
+  image?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  contactNumber?: string;
+}
+
+type PublicAgriLand = Omit<Partial<AgriLand>, 'location' | 'titleSi' | 'id'> &
+  Omit<Partial<LegacyAgriLand>, 'location'> & {
+    id: string;
+    location?: AgriLandLocation | string | null;
+    provinceSi?: string;
+    provinceEn?: string;
+    districtSi?: string;
+    districtEn?: string;
+    divisionalSecretariatSi?: string;
+    divisionalSecretariatEn?: string;
+    gramaNiladhariDivisionSi?: string;
+    gramaNiladhariDivisionEn?: string;
+  };
+
 export const agriLandService = {
-  async getLookups(signal?: AbortSignal): Promise<AgriLandLookups> {
+  async getMyLands(): Promise<AgriLand[]> {
+    const json = await apiClient.get('/agri-lands/my/listings', { auth: true });
+    return extractList<AgriLand>(json);
+  },
+
+  async getPublicLands(params: PublicAgriLandQuery) {
+    const json = await apiClient.get<unknown>('/agri-lands', { params: { ...params }, auth: true });
+    const items = extractList<AgriLand>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
+  async getLegacyLands(params: PublicAgriLandQuery) {
+    const json = await apiClient.get<{
+      data?: { lands?: LegacyAgriLand[] } | LegacyAgriLand[];
+      lands?: LegacyAgriLand[];
+      filters?: { types?: LegacyAgriLandType[] };
+    }>('/agrolands', { params: { ...params } });
+    const lands = Array.isArray(json?.data) ? undefined : json?.data?.lands;
+    return {
+      items: lands ?? json?.lands ?? extractList<LegacyAgriLand>(json),
+      types: json?.filters?.types,
+    };
+  },
+
+  getBySlugOrId(identifier: string): Promise<PublicAgriLand> {
+    const id = encodeURIComponent(identifier);
+    return getEntityWithFallback<PublicAgriLand>(
+      [`/agri-lands/slug/${id}`, `/agri-lands/${id}`, `/agrolands/${id}`],
+      { auth: true }
+    );
+  },
+
+  async getLookups(signal?: AbortSignal, auth = true, allowPartial = false): Promise<AgriLandLookups> {
+    const request = async (endpoint: string): Promise<unknown> => {
+      try {
+        return await apiClient.get(endpoint, { auth, signal });
+      } catch (error) {
+        if (allowPartial && error instanceof ApiError) return undefined;
+        throw error;
+      }
+    };
     const [
       dtRes,
       locRes,
@@ -111,21 +204,21 @@ export const agriLandService = {
       elRes,
       wsRes,
     ] = await Promise.all([
-      apiClient.get<unknown>('/agri-land-deal-types', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-locations', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-deed-types', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-categories', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-terrains', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-elephant-fences', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-wildlife-threats', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-boundary-fencings', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-farm-buildings', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-irrigation-techs', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-machinery-accesses', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-crops', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-access-roads', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-electricities', { auth: true, signal }),
-      apiClient.get<unknown>('/agri-land-water-sources', { auth: true, signal }),
+      request('/agri-land-deal-types'),
+      request('/agri-land-locations'),
+      request('/agri-land-deed-types'),
+      request('/agri-land-categories'),
+      request('/agri-land-terrains'),
+      request('/agri-land-elephant-fences'),
+      request('/agri-land-wildlife-threats'),
+      request('/agri-land-boundary-fencings'),
+      request('/agri-land-farm-buildings'),
+      request('/agri-land-irrigation-techs'),
+      request('/agri-land-machinery-accesses'),
+      request('/agri-land-crops'),
+      request('/agri-land-access-roads'),
+      request('/agri-land-electricities'),
+      request('/agri-land-water-sources'),
     ]);
 
     return {

@@ -28,6 +28,10 @@ export interface ContactQuery {
 }
 
 export const contactService = {
+  async sendInquiry(payload: Record<string, string>): Promise<void> {
+    await apiClient.post('/contacts', payload);
+  },
+
   async getInquiries(query: ContactQuery = {}): Promise<{
     items: ContactInquiry[];
     pagination: PaginationMeta;

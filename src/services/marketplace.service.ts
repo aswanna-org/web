@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -84,9 +85,28 @@ export interface MarketplaceStats {
 }
 
 export const marketplaceService = {
-  async getCategories(signal?: AbortSignal): Promise<MarketplaceCategory[]> {
+  async getPublicListings(params: {
+    page: number;
+    limit: number;
+    categorySlug?: string;
+    search?: string;
+    districtEn?: string;
+    sortBy?: string;
+    sortOrder?: string;
+  }) {
+    const json = await apiClient.get<unknown>('/marketplace', { params: { ...params, activeOnly: true, isPublished: true } });
+    const items = extractList<Marketplace>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
+  getBySlug(slug: string): Promise<Marketplace> {
+    return getEntity<Marketplace>(`/marketplace/id-or-slug/${encodeURIComponent(slug)}`, { auth: true });
+  },
+
+  async getCategories(signal?: AbortSignal, activeOnly = false): Promise<MarketplaceCategory[]> {
     const json = await apiClient.get<unknown>('/marketplace/categories', {
-      auth: true,
+      auth: !activeOnly,
+      params: activeOnly ? { activeOnly } : undefined,
       signal,
     });
     return extractList<MarketplaceCategory>(json);

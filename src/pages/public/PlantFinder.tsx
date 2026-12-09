@@ -1,3 +1,4 @@
+import { nurseryService } from '../../services/nursery.service';
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../../components/public/PageHero';
@@ -59,14 +60,11 @@ export default function PlantFinder() {
   const [isNurseryModalOpen, setIsNurseryModalOpen] = useState(false);
   const [showSubmitNotice, setShowSubmitNotice] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   // Load dropdown options
   useEffect(() => {
-    fetch(`${API_BASE_URL}/nurseries/form-options`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.data) setOptions(json.data);
+    nurseryService.getFormOptions()
+      .then((options) => {
+        if (options) setOptions(options);
       })
       .catch((err) => console.error('Failed to load nursery options:', err));
   }, []);
@@ -87,44 +85,23 @@ export default function PlantFinder() {
   const fetchNurseries = async (page = 1) => {
     try {
       setIsLoading(true);
-      const q = new URLSearchParams();
-      q.append('page', page.toString());
-      q.append('limit', '16');
-      q.append('publicOnly', 'true');
-      q.append('approvalStatus', 'APPROVED');
-      if (debouncedSearch.trim()) q.append('search', debouncedSearch.trim());
-      if (selectedDistrict && selectedDistrict !== 'all') q.append('district', selectedDistrict);
-      if (selectedDsd && selectedDsd !== 'all') q.append('dsd', selectedDsd);
-      if (selectedCategory && selectedCategory !== 'all') q.append('categoryId', selectedCategory);
-      if (selectedCrop && selectedCrop !== 'all') q.append('cropId', selectedCrop);
-      if (selectedVariety && selectedVariety !== 'all') q.append('varietyId', selectedVariety);
-      if (selectedGrade && selectedGrade !== 'all') {
-        if (selectedGrade === 'gov_only') {
-          q.append('isGovRegistered', 'true');
-        } else {
-          q.append('gradeId', selectedGrade);
-        }
-      }
-
-      const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch(`${API_BASE_URL}/nurseries?${q.toString()}`, { headers });
-      if (res.ok) {
-        const json = await res.json();
-        const rawItems = json.data?.items || json.items || json.data || [];
-        const items = Array.isArray(rawItems)
-          ? rawItems.filter((item: any) => item.approvalStatus === 'APPROVED')
-          : [];
-        setNurseries(items);
-        if (json.data?.totalPages || json.meta?.totalPages) {
-          setTotalPages(json.data?.totalPages || json.meta?.totalPages || 1);
-        }
-        if (json.data?.total !== undefined || json.meta?.total !== undefined) {
-          setTotalCount(json.data?.total ?? json.meta?.total ?? items.length);
-        }
-      }
+      const { items, pagination } = await nurseryService.getNurseries({
+        page: page,
+        limit: 16,
+        search: debouncedSearch.trim(),
+        district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+        dsd: selectedDsd === 'all' ? undefined : selectedDsd,
+        categoryId: selectedCategory === 'all' ? undefined : selectedCategory,
+        publicOnly: true,
+        approvalStatus: 'APPROVED',
+        cropId: selectedCrop === 'all' ? undefined : selectedCrop,
+        varietyId: selectedVariety === 'all' ? undefined : selectedVariety,
+        gradeId: selectedGrade === 'all' || selectedGrade === 'gov_only' ? undefined : selectedGrade,
+        isGovRegistered: selectedGrade === 'gov_only' ? 'true' : undefined,
+      });
+      setNurseries(items.filter((item) => item.approvalStatus === 'APPROVED'));
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Failed to fetch plant nurseries:', err);
     } finally {

@@ -1,3 +1,4 @@
+import { contactService } from '../../services/contact.service';
 import { useState } from 'react';
 import { 
   MapPin, 
@@ -14,8 +15,6 @@ import { useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 import { trackContactSubmit, trackSocialClick, trackAppDownload } from '../../utils/analytics';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // --- Official Brand SVGs ---
 function AppleIcon({ className = "w-6 h-6" }: { className?: string }) {
@@ -124,19 +123,7 @@ export default function Contact() {
     setSubmitted(false);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/contacts`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit contact message');
-      }
+      await contactService.sendInquiry(formData);
 
       // Track successful submission in Google Analytics
       trackContactSubmit(formData.service);

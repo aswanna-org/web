@@ -1,3 +1,4 @@
+import { nurseryService } from '../../services/nursery.service';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +33,6 @@ export default function NurseryDetail() {
   });
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
   const targetIdentifier = slug || id;
 
   useEffect(() => {
@@ -46,26 +46,7 @@ export default function NurseryDetail() {
       setError(null);
       setActiveImageIndex(0);
 
-      const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-      }
-
-      // Try fetching by slug endpoint first
-      let res = await fetch(`${API_BASE_URL}/nurseries/slug/${encodeURIComponent(targetIdentifier!)}`, { headers });
-      
-      // If not found or error, try by id
-      if (!res.ok) {
-        res = await fetch(`${API_BASE_URL}/nurseries/${encodeURIComponent(targetIdentifier!)}`, { headers });
-      }
-
-      if (!res.ok) {
-        throw new Error('පැළ තවාන සොයාගත නොහැක (Plant nursery not found)');
-      }
-
-      const json = await res.json();
-      const data = json.data || json;
+      const data = await nurseryService.getBySlugOrId(targetIdentifier!);
 
       if (!data) {
         throw new Error('පැළ තවාන සොයාගත නොහැක');
@@ -117,10 +98,8 @@ export default function NurseryDetail() {
   if (error || !nursery) {
     return (
       <div className="w-full min-h-screen bg-gray-50 py-16 px-4">
-        <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-          <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertCircle size={32} />
-          </div>
+        <div className="max-w-xl mx-auto py-12 text-center space-y-3">
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
           <h2 className="text-xl font-bold text-gray-800 mb-2">
             {error || 'පැළ තවාන සොයාගත නොහැක'}
           </h2>

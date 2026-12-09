@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -13,8 +14,13 @@ export interface Category {
   parentId?: string | null;
   order?: number;
   image?: string | null;
+  images?: string | string[] | Record<string, string> | null;
   headerImage?: string | null;
   children?: Category[];
+}
+
+export interface CategoryDetail extends Category {
+  items?: import('./item.service').Item[];
 }
 
 export interface CategoryQuery {
@@ -25,9 +31,13 @@ export interface CategoryQuery {
 }
 
 export const categoryService = {
-  async getCategoryTree(signal?: AbortSignal): Promise<Category[]> {
+  getBySlug(slug: string): Promise<CategoryDetail> {
+    return getEntity<CategoryDetail>(`/categories/${encodeURIComponent(slug)}`);
+  },
+
+  async getCategoryTree(signal?: AbortSignal, auth = true): Promise<Category[]> {
     const json = await apiClient.get<unknown>('/categories/tree', {
-      auth: true,
+      auth,
       signal,
     });
     return extractList<Category>(json);

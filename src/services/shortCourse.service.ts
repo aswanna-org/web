@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -17,6 +18,7 @@ export interface ShortCourseSubject {
 }
 
 export interface ShortCourseCenter {
+  mapUrl?: string | null;
   id: string;
   slug: string;
   activeState: boolean;
@@ -31,6 +33,8 @@ export interface ShortCourseCenter {
 }
 
 export interface ShortCourseTrainer {
+  phone?: string | null;
+  email?: string | null;
   id: string;
   slug: string;
   activeState: boolean;
@@ -101,6 +105,39 @@ export interface AdminShortCourseQuery {
 }
 
 export const shortCourseService = {
+  async getPublicTrainers(): Promise<ShortCourseTrainer[]> {
+    const json = await apiClient.get('/short-courses/trainers', { params: { limit: 100 } });
+    return extractList<ShortCourseTrainer>(json);
+  },
+
+  async getPublicCenters(): Promise<ShortCourseCenter[]> {
+    const json = await apiClient.get('/short-courses/centers', { params: { limit: 100 } });
+    return extractList<ShortCourseCenter>(json);
+  },
+
+  async getPublicSubjects(): Promise<ShortCourseSubject[]> {
+    const json = await apiClient.get('/short-courses/subjects', { params: { limit: 100 } });
+    return extractList<ShortCourseSubject>(json);
+  },
+
+  async getPublicCourses(params: {
+    page: number;
+    limit: number;
+    subject?: string;
+    district?: string;
+    center?: string;
+    trainer?: string;
+    search?: string;
+  }) {
+    const json = await apiClient.get<unknown>('/short-courses', { params });
+    const items = extractList<ShortCourse>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
+  getBySlug(slug: string): Promise<ShortCourse> {
+    return getEntity<ShortCourse>(`/short-courses/slug/${encodeURIComponent(slug)}`);
+  },
+
   async getDropdownLookups(signal?: AbortSignal): Promise<{
     subjects: ShortCourseSubject[];
     centers: ShortCourseCenter[];

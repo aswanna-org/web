@@ -1,3 +1,4 @@
+import { marketplaceService } from '../../services/marketplace.service';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,6 @@ import {
   ChevronRight,
   Share2,
   Check,
-  Building2,
   Clock,
   Store,
   Image as ImageIcon,
@@ -75,8 +75,6 @@ const WhatsAppIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   </svg>
 );
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
 export default function MarketplaceDetail() {
   const { slug, id } = useParams<{ slug?: string; id?: string; categorySlug?: string }>();
   const navigate = useNavigate();
@@ -97,20 +95,8 @@ export default function MarketplaceDetail() {
     setLoading(true);
     setSelectedImageIndex(0);
 
-    const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-    const headers: Record<string, string> = {};
-    if (token) {
-      headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-    }
-
-    fetch(`${API_BASE_URL}/marketplace/id-or-slug/${targetIdentifier}`, { headers })
-      .then((res) => {
-        if (!res.ok) throw new Error('Listing not found');
-        return res.json();
-      })
-      .then((json) => {
-        setItem(json.data);
-      })
+    marketplaceService.getBySlug(targetIdentifier)
+      .then(setItem)
       .catch((err) => {
         console.error('Error fetching marketplace item:', err);
         setItem(null);
@@ -171,7 +157,7 @@ export default function MarketplaceDetail() {
   if (!item) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center bg-gray-50/50">
-        <Building2 className="w-16 h-16 text-gray-300 mb-3" />
+        <AgroLoader message="" className="scale-90 sm:scale-100" />
         <h2 className="text-xl font-bold text-gray-800">
           {isSi ? 'වෙළඳපල අයිතමය හමු නොවීය' : 'Marketplace Item Not Found'}
         </h2>

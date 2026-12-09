@@ -1,3 +1,4 @@
+import { galleryService } from '../../services/gallery.service';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -41,29 +42,33 @@ export default function Gallery() {
   const [dragStartX, setDragStartX] = useState<number | null>(null);
 
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-  const fetchGallery = async (page = 1) => {
-    setIsLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/gallery?page=${page}&limit=12&type=${activeTab}`);
-      if (res.ok) {
-        const data = await res.json();
-        setItems(data.data || []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch gallery items", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   useEffect(() => {
-    fetchGallery(currentPage);
-  }, [API_BASE_URL, currentPage, activeTab]);
+    const controller = new AbortController();
+
+    const fetchGallery = async () => {
+      setIsLoading(true);
+      try {
+        const { items, pagination } = await galleryService.getItems({
+          page: currentPage,
+          limit: 12,
+          type: activeTab,
+          auth: false,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setItems(items);
+        setTotalPages(pagination.totalPages);
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('Failed to fetch gallery items', error);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    };
+
+    fetchGallery();
+    return () => controller.abort();
+  }, [currentPage, activeTab]);
 
   // Handle direct navigation via slug e.g. /gallery/:slug
   useEffect(() => {
@@ -78,18 +83,15 @@ export default function Gallery() {
       }
       // Otherwise fetch by slug from API
       try {
-        const res = await fetch(`${API_BASE_URL}/gallery/slug/${slug}`);
-        if (res.ok) {
-          const item = await res.json();
-          setSelectedAlbum(item);
-          setActivePhotoIndex(0);
-        }
+        const item = await galleryService.getBySlug(slug);
+        setSelectedAlbum(item);
+        setActivePhotoIndex(0);
       } catch (e) {
         console.error("Failed to load gallery item by slug", e);
       }
     };
     loadBySlug();
-  }, [slug, items, API_BASE_URL]);
+  }, [slug, items]);
 
   const openLightbox = (item: GalleryItem, startIndex = 0) => {
     setSelectedAlbum(item);
@@ -347,8 +349,8 @@ export default function Gallery() {
               <AgroLoader message={t('galleryPage.loading', 'මාධ්‍ය තොරතුරු පූරණය වෙමින් පවතී...')} />
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-3xl shadow-sm border border-gray-100">
-              <ImageIcon className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+              <AgroLoader message="" className="scale-90 sm:scale-100" />
               <p className="text-xl font-bold text-gray-400">{t('galleryPage.noMedia', 'No media found.')}</p>
             </div>
           ) : (

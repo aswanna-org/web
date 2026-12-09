@@ -1,3 +1,4 @@
+import { agriLandService } from '../../services/agriLand.service';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Upload, Trash2, Loader2, Star, Check, AlertCircle, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +54,6 @@ interface PublicAgriLandPostModalProps {
   accessRoads: AgriLandAccessRoad[];
   electricities: AgriLandElectricity[];
   waterSources: AgriLandWaterSource[];
-  apiBaseUrl: string;
   token: string | null;
 }
 
@@ -242,7 +242,6 @@ export default function PublicAgriLandPostModal({
   accessRoads = [],
   electricities = [],
   waterSources = [],
-  apiBaseUrl,
   token
 }: PublicAgriLandPostModalProps) {
   const { i18n } = useTranslation();
@@ -660,20 +659,8 @@ export default function PublicAgriLandPostModal({
         const formData = new FormData();
         formData.append('image', file);
 
-        const res = await fetch(`${apiBaseUrl}/agri-land-images/upload`, {
-          method: 'POST',
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: formData
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || `Upload failed for ${file.name}`);
-        }
-
-        const uploadedUrl = data.url || data.imageUrl || data.data?.imageUrl;
+        const data = await agriLandService.uploadImage(formData);
+        const uploadedUrl = data.url || data.imageUrl || data.data?.imageUrl || data.data?.url;
         if (uploadedUrl) {
           const isFirst = imagesList.length === 0 && newUploaded.length === 0;
           newUploaded.push({ imageUrl: uploadedUrl, isPrimary: isFirst });
@@ -833,24 +820,7 @@ export default function PublicAgriLandPostModal({
         images: finalImages
       };
 
-      const url = landToEdit
-        ? `${apiBaseUrl}/agri-lands/${landToEdit.id}`
-        : `${apiBaseUrl}/agri-lands`;
-      const method = landToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || data.message || `Request failed with status ${res.status}`);
-      }
+      await agriLandService.saveLand(payload, landToEdit?.id);
 
       // Clear draft for user on successful submission
       localStorage.removeItem(getDraftKey(user?.id));

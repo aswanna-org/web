@@ -1,3 +1,4 @@
+import { institutionService } from '../../services/institution.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -35,8 +36,6 @@ import {
   type InstitutionDocument
 } from '../../data/agriInstitutionsData';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
 interface RegionalCenter {
   nameSi?: string;
   nameEn?: string;
@@ -60,11 +59,7 @@ export default function InstitutionDetail() {
     if (!slug) return;
 
     setIsLoading(true);
-    fetch(`${API_BASE_URL}/institutions/slug/${slug}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Not found');
-        return res.json();
-      })
+    institutionService.getBySlug(slug)
       .then((data) => {
         setInstitution(data);
       })
@@ -203,8 +198,8 @@ export default function InstitutionDetail() {
   if (!institution) {
     return (
       <div className="w-full min-h-[70vh] flex items-center justify-center bg-[#f8faf8] p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center border border-gray-100 shadow-sm">
-          <Building className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+        <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
           <h2 className="text-lg font-bold text-gray-800">
             {isSinhala ? 'ආයතනය සොයාගත නොහැකි විය' : 'Institution Not Found'}
           </h2>
@@ -690,9 +685,12 @@ export default function InstitutionDetail() {
 
                 {/* Centers 2-Column Grid */}
                 {filteredCenters.length === 0 ? (
-                  <p className="text-center py-8 text-xs text-gray-400">
-                    {isSinhala ? 'සෙවුමට ගැළපෙන මධ්‍යස්ථානයක් හමු නොවීය.' : 'No stations matching your search.'}
-                  </p>
+                  <div className="py-8 text-center text-xs text-gray-400">
+                    <AgroLoader message="" className="scale-90 sm:scale-100" />
+                    <p>
+                      {isSinhala ? 'සෙවුමට ගැළපෙන මධ්‍යස්ථානයක් හමු නොවීය.' : 'No stations matching your search.'}
+                    </p>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {filteredCenters.map((center, idx) => {

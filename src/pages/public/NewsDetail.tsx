@@ -1,3 +1,4 @@
+import { newsService } from '../../services/news.service';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -43,9 +44,6 @@ interface NewsItem {
   createdAt: string;
 }
 
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
 // Helper to strip HTML and test if there is real text inside
 const cleanHtmlText = (html?: string | null): string => {
   if (!html) return '';
@@ -88,15 +86,7 @@ export default function NewsDetail() {
     setIsLoading(true);
     setError(false);
 
-    // Try fetching by primary route, with fallback to slug route
-    fetch(`${API_BASE_URL}/news/${encodeURIComponent(slug)}`)
-      .then(async (res) => {
-        if (res.ok) return res.json();
-        // Fallback to /slug/:slug endpoint if needed
-        const slugRes = await fetch(`${API_BASE_URL}/news/slug/${encodeURIComponent(slug)}`);
-        if (slugRes.ok) return slugRes.json();
-        throw new Error('Not found');
-      })
+    newsService.getBySlugOrId(slug)
       .then(data => {
         setNews(data);
       })
@@ -106,7 +96,6 @@ export default function NewsDetail() {
       })
       .finally(() => setIsLoading(false));
   }, [slug]);
-
 
   const handleShare = (type: 'copy' | 'whatsapp' | 'facebook') => {
     if (!news) return;
@@ -320,10 +309,8 @@ export default function NewsDetail() {
             <AgroLoader message={isSinhala ? 'පුවත් තොරතුරු පූරණය වෙමින් පවතී...' : 'Loading news article...'} />
           </div>
         ) : error || !news ? (
-          <div className="py-16 text-center max-w-md mx-auto space-y-4 bg-white rounded-xl p-8 border border-gray-100 shadow-xs">
-            <div className="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
-              <Newspaper className="w-7 h-7" />
-            </div>
+          <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+            <AgroLoader message="" className="scale-90 sm:scale-100" />
             <h2 className="text-xl font-bold text-gray-900">
               {isSinhala ? 'පුවත සොයාගත නොහැකි විය' : 'News Article Not Found'}
             </h2>

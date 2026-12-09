@@ -1,3 +1,4 @@
+import { marketplaceService } from '../../services/marketplace.service';
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -30,8 +31,6 @@ interface Props {
   defaultCategorySlug?: string;
   onSuccess: () => void;
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export default function MarketplacePublicPostModal({
   isOpen,
@@ -204,18 +203,7 @@ export default function MarketplacePublicPostModal({
         formData.append('images', file);
       });
 
-      const res = await fetch(`${API_BASE_URL}/marketplace`, {
-        method: 'POST',
-        headers: {
-          Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`
-        },
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || errorData.message || (isSi ? 'දැන්වීම පළ කිරීමට නොහැකි විය.' : 'Failed to post listing.'));
-      }
+      await marketplaceService.saveListing(formData);
 
       onSuccess();
       onClose();

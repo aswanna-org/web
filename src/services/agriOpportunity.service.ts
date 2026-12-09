@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   ApiError,
   extractList,
@@ -79,6 +80,75 @@ function normalizeEndpoint(endpoint: string): string {
 }
 
 export const agriOpportunityService = {
+  async submitApplication(payload: Pick<
+    AgriOpportunityApplicationItem,
+    'opportunityId' | 'studentFullName' | 'educationalInstitute' | 'qualificationLevel' |
+    'phoneWhatsapp' | 'availableStartMonth' | 'specialNotes' | 'cvUrl' | 'cvFileName'
+  >): Promise<AgriOpportunityApplicationItem> {
+    const json = await apiClient.post<AgriOpportunityApplicationItem | { data: AgriOpportunityApplicationItem }>(
+      '/agri-training-opportunity-applications', payload, { auth: true }
+    );
+    return 'data' in json ? json.data : json;
+  },
+
+  async getMyOpportunities(limit = 100): Promise<AgriOpportunityItem[]> {
+    const json = await apiClient.get<unknown>('/agri-training-opportunities/my/listings', {
+      params: { limit },
+      auth: true,
+    });
+    return extractList<AgriOpportunityItem>(json);
+  },
+
+  async getMyApplications(): Promise<AgriOpportunityApplicationItem[]> {
+    const json = await apiClient.get<unknown>('/agri-training-opportunity-applications/my', { auth: true });
+    return extractList<AgriOpportunityApplicationItem>(json);
+  },
+
+  async getReceivedApplications(params: {
+    opportunityId?: string;
+    status?: AgriOpportunityApplicationStatus;
+    search?: string;
+  } = {}) {
+    const json = await apiClient.get<{ stats?: AgriOpportunityApplicationStats }>(
+      '/agri-training-opportunity-applications/received',
+      { params, auth: true }
+    );
+    return { items: extractList<AgriOpportunityApplicationItem>(json), stats: json?.stats };
+  },
+
+  async checkMyApplication(opportunityId: string): Promise<AgriOpportunityApplicationItem | null> {
+    try {
+      const json = await apiClient.get<{ applied?: boolean; data?: AgriOpportunityApplicationItem }>(
+        `/agri-training-opportunity-applications/check/${encodeURIComponent(opportunityId)}`,
+        { auth: true }
+      );
+      return json?.applied ? json.data ?? null : null;
+    } catch (error) {
+      if (error instanceof ApiError) return null;
+      throw error;
+    }
+  },
+
+  async getPublicOpportunities(params: {
+    page: number;
+    limit: number;
+    search?: string;
+    district?: string;
+    sectorId?: string;
+    fieldId?: string;
+    durationId?: string;
+    isNaitaApproved?: boolean;
+    onlyOpen?: boolean;
+  }) {
+    const json = await apiClient.get<unknown>('/agri-training-opportunities', { params });
+    const items = extractList<AgriOpportunityItem>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
+  getBySlug(slug: string): Promise<AgriOpportunityItem> {
+    return getEntity<AgriOpportunityItem>(`/agri-training-opportunities/slug/${encodeURIComponent(slug)}`);
+  },
+
   async getFormOptions(signal?: AbortSignal): Promise<AgriOpportunityFormOptions> {
     const json = await apiClient.get<{ data?: Partial<AgriOpportunityFormOptions> } & Partial<AgriOpportunityFormOptions>>(
       '/agri-training-opportunities/form-options',

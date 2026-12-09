@@ -1,3 +1,4 @@
+import { ascService } from '../../services/asc.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +24,6 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { getShareUrl } from '../../utils/shareUrl';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 interface AscOfficer {
   id?: string;
@@ -92,19 +91,14 @@ export default function GovijanaSewaDetail() {
     if (!id) return;
 
     setIsLoading(true);
-    fetch(`${API_BASE_URL}/asc/${id}`)
-      .then(res => {
-        if (!res.ok) throw new Error('Failed to fetch center');
-        return res.json();
-      })
+    ascService.getById(id)
       .then((data: CenterDetail) => {
         setCenter(data);
         // Fetch other centers in the same district for sidebar navigation
         if (data.district) {
-          fetch(`${API_BASE_URL}/asc?district=${encodeURIComponent(data.district)}`)
-            .then(r => r.ok ? r.json() : [])
-            .then((list: CenterDetail[]) => {
-              setDistrictCenters(list.filter(c => c.id !== data.id && c.ascId !== data.ascId).slice(0, 6));
+          ascService.getAscs({ district: data.district, auth: false })
+            .then(({ items }) => {
+              setDistrictCenters(items.filter(c => c.id !== data.id && c.ascId !== data.ascId).slice(0, 6));
             })
             .catch(() => {});
         }
@@ -245,9 +239,7 @@ export default function GovijanaSewaDetail() {
   if (!center) {
     return (
       <div className="w-full min-h-screen bg-[#f8faf9] flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-20 h-20 bg-amber-50 text-amber-700 rounded-3xl flex items-center justify-center mb-4 border border-amber-200">
-          <Building size={36} />
-        </div>
+        <AgroLoader message="" className="scale-90 sm:scale-100" />
         <h2 className="text-2xl font-bold text-gray-900 mb-2">
           {isSinhala ? 'මධ්‍යස්ථානය හමු නොවීය' : 'Agrarian Service Center Not Found'}
         </h2>
@@ -578,6 +570,7 @@ export default function GovijanaSewaDetail() {
 
               {filteredStaff.length === 0 ? (
                 <div className="py-12 text-center text-gray-400">
+                  <AgroLoader message="" className="scale-90 sm:scale-100" />
                   <p className="text-xs">
                     {officerSearch
                       ? (isSinhala ? 'සෙවුමට ගැලපෙන නිලධාරීන් හමු නොවීය.' : 'No officers found matching your search.')

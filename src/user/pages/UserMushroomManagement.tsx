@@ -1,3 +1,4 @@
+import { mushroomService } from '../../services/mushroom.service';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Plus,
@@ -23,9 +24,8 @@ import type {
 import MushroomViewModal from '../../admin/components/mushroom/MushroomViewModal';
 
 export const UserMushroomManagement = () => {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const { confirm } = useConfirm();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const [suppliers, setSuppliers] = useState<MushroomSupplierItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,42 +45,30 @@ export const UserMushroomManagement = () => {
 
   const fetchFormOptions = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers/form-options`);
-      const json = await res.json();
-      if (json.success && json.data) {
-        setFormOptions(json.data);
-      }
+      const options = await mushroomService.getFormOptions();
+      if (options) setFormOptions(options);
     } catch (err) {
       console.error('Error fetching mushroom options:', err);
     }
-  }, [API_BASE_URL]);
+  }, []);
 
   const fetchSuppliers = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams({
+      const { items } = await mushroomService.getSuppliers({
         userId: user.id,
-        limit: '100'
+        limit: 100,
+        search: search.trim(),
       });
-      if (search.trim()) params.append('search', search.trim());
-
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers?${params.toString()}`, {
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setSuppliers(json.data);
-      } else {
-        setSuppliers([]);
-      }
+      setSuppliers(items);
     } catch (err) {
       console.error('Error fetching user mushroom suppliers:', err);
       setSuppliers([]);
     } finally {
       setLoading(false);
     }
-  }, [API_BASE_URL, user?.id, token, search]);
+  }, [user?.id, search]);
 
   useEffect(() => {
     fetchFormOptions();
@@ -103,31 +91,18 @@ export const UserMushroomManagement = () => {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers/${id}`, {
-        method: 'DELETE',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchSuppliers();
-      } else {
-        const data = await res.json();
-        alert(data.error || 'Failed to delete mushroom business.');
-      }
+      await mushroomService.deleteSupplier(id);
+      fetchSuppliers();
     } catch (err) {
       console.error('Delete error:', err);
-      alert('Network error while deleting.');
+      alert(err instanceof Error ? err.message : 'Network error while deleting.');
     }
   };
 
   const handleToggleStatus = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers/${id}/toggle-status`, {
-        method: 'PATCH',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchSuppliers();
-      }
+      await mushroomService.toggleSupplierStatus(id);
+      fetchSuppliers();
     } catch (err) {
       console.error('Toggle status error:', err);
     }

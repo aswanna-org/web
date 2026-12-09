@@ -1,3 +1,4 @@
+import { institutionService } from '../../services/institution.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -54,7 +55,6 @@ function IntlBadgeLogo({ institution, index }: { institution: AgriInstitution; i
   );
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const PAGE_SIZE = 12;
 
 export default function InternationalInstitutions() {
@@ -77,30 +77,17 @@ export default function InternationalInstitutions() {
     let isMounted = true;
     setIsLoading(true);
 
-    const catParam = selectedCategory !== 'all' ? `&categoryKey=${encodeURIComponent(selectedCategory)}` : '';
-    const searchParam = searchQuery.trim() ? `&search=${encodeURIComponent(searchQuery.trim())}` : '';
-    const queryUrl = `${API_BASE_URL}/institutions/intl?page=${currentPage}&limit=${PAGE_SIZE}${catParam}${searchParam}`;
-
-    fetch(queryUrl)
-      .then((res) => {
-        if (!res.ok) throw new Error('API fetch failed');
-        return res.json();
-      })
-      .then((data) => {
+    institutionService.getPublicInstitutions('intl', {
+      page: currentPage,
+      limit: PAGE_SIZE,
+      categoryKey: selectedCategory === 'all' ? undefined : selectedCategory,
+      search: searchQuery.trim(),
+    })
+      .then(({ items, pagination }) => {
         if (isMounted) {
-          const items = data.data || data;
-          if (Array.isArray(items)) {
-            setInstitutions(items);
-            if (data.meta) {
-              setTotalPages(data.meta.totalPages || 1);
-              setTotalCount(data.meta.total || 0);
-            } else {
-              setTotalPages(1);
-              setTotalCount(items.length);
-            }
-          } else {
-            throw new Error('Unexpected data format');
-          }
+          setInstitutions(items);
+          setTotalPages(pagination.totalPages);
+          setTotalCount(pagination.total);
         }
       })
       .catch((err) => {
@@ -259,10 +246,8 @@ export default function InternationalInstitutions() {
               <AgroLoader message={isSinhala ? 'ජාත්‍යන්තර ආයතන තොරතුරු පූරණය වෙමින් පවතී...' : 'Loading international institutions...'} />
             </div>
           ) : institutions.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm p-8 max-w-lg mx-auto">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
-                <Search className="w-8 h-8" />
-              </div>
+            <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+              <AgroLoader message="" className="scale-90 sm:scale-100" />
               <h3 className="text-lg font-bold text-gray-800 mb-1">
                 {isSinhala ? 'ආයතනයක් හමු නොවීය' : 'No international institutions found'}
               </h3>

@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -155,6 +156,7 @@ export interface JobPost {
 }
 
 export interface AdminJobQuery {
+  userId?: string;
   page?: number;
   limit?: number;
   approvalStatus?: string;
@@ -171,27 +173,160 @@ export interface AdminWorkerQuery {
   signal?: AbortSignal;
 }
 
+export interface PublicJobOpening {
+  id: string;
+  slug?: string;
+  designation?: string;
+  designationSi?: string;
+  title?: string;
+  sinhalaTitle?: string;
+  description?: string;
+  sinhalaDescription?: string;
+  location?: string;
+  sinhalaLocation?: string;
+  jobCategory?: { id: string; slug?: string; name: string; nameSi?: string };
+  institution?: { id: string; name: string; nameSi?: string; ministry?: { id: string; name: string; nameSi?: string } };
+  serviceCategory?: string;
+  serviceCategorySi?: string;
+  jobNature?: string;
+  jobNatureSi?: string;
+  serviceConditions?: string;
+  serviceConditionsSi?: string;
+  recruitmentType?: string;
+  recruitmentTypeSi?: string;
+  companyName?: string | null;
+  companyNameSi?: string | null;
+  governingMinistry?: string | null;
+  governingMinistrySi?: string | null;
+  agency?: string | null;
+  agencySi?: string | null;
+  country?: string | null;
+  countrySi?: string | null;
+  applyLink?: string | null;
+  bannerImage?: string | null;
+  expiryDate?: string;
+  salaryDetails?: {
+    salaryCode?: string;
+    basicSalary?: string;
+    basicSalarySi?: string;
+    salaryScale?: string;
+    salaryScaleSi?: string;
+    allowances?: string;
+    allowancesSi?: string;
+    salaryDisplay?: string;
+    salaryDisplaySi?: string;
+  };
+  eligibility?: {
+    ageLimit?: string;
+    ageLimitSi?: string;
+    ageRelaxation?: string;
+    ageRelaxationSi?: string;
+    qualifications?: string;
+    qualificationsSi?: string;
+    basicExperience?: string;
+    basicExperienceSi?: string;
+  };
+  selectionProcedure?: {
+    method?: string;
+    methodSi?: string;
+    examDetails?: string;
+    examDetailsSi?: string;
+  };
+  applicationInfo?: {
+    gazetteNo?: string;
+    gazetteDate?: string;
+    examFee?: string;
+    examFeeSi?: string;
+    gazetteUrl?: string;
+    gazetteUrlSi?: string;
+    specimenAppUrl?: string;
+    specimenAppUrlSi?: string;
+    postalAddress?: string;
+    postalAddressSi?: string;
+    envelopeMarking?: string;
+    envelopeMarkingSi?: string;
+    submissionDetails?: string;
+    submissionDetailsSi?: string;
+    applyLink?: string;
+  };
+  approvalStatus?: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface PublicDailyWageWorker {
+  id: string;
+  fullName: string;
+  phone: string;
+  province: string;
+  district: string;
+  dsDivision: string;
+  gnDivision: string;
+  expectedWage?: string | null;
+  experience?: string | null;
+  notes?: string | null;
+  status: string;
+  isActive: boolean;
+  createdAt: string;
+  skills: { skill: DailyWageSkill }[];
+}
+
+export interface PublicDailyWageSkill {
+  id: string;
+  name: string;
+  nameSi: string;
+  order: number;
+}
+
 export const careerService = {
+  async toggleJobStatus(id: string): Promise<void> {
+    await apiClient.patch(`/careers/jobs/${encodeURIComponent(id)}/status`, undefined, { auth: true });
+  },
+
+  getOpening(identifier: string): Promise<PublicJobOpening> {
+    return getEntity<PublicJobOpening>(`/careers/openings/${encodeURIComponent(identifier)}`);
+  },
+
+  async getCategories(signal?: AbortSignal): Promise<JobCategory[]> {
+    return extractList<JobCategory>(await apiClient.get('/careers/categories', { signal }));
+  },
+
+  async getInstitutions(signal?: AbortSignal): Promise<Institution[]> {
+    return extractList<Institution>(await apiClient.get('/careers/institutions', { signal }));
+  },
+
+  async getPublicWorkers(search?: string): Promise<PublicDailyWageWorker[]> {
+    const json = await apiClient.get<unknown>('/careers/daily-wage-workers', {
+      params: { page: 1, limit: 100, isActive: true, status: 'APPROVED', search },
+    });
+    return extractList<PublicDailyWageWorker>(json);
+  },
+
+  async registerWorker(payload: Record<string, unknown>): Promise<void> {
+    await apiClient.post('/careers/daily-wage-workers/public', payload, { auth: true });
+  },
+
+  async getOpenings(params: { page: number; limit: number; search?: string; jobCategoryId?: string }) {
+    const json = await apiClient.get<unknown>('/careers/openings', { params: { ...params, approvalStatus: 'APPROVED', isActive: true } });
+    const items = extractList<PublicJobOpening>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
   async getLookups(signal?: AbortSignal): Promise<{
     categories: JobCategory[];
     ministries: Ministry[];
     institutions: Institution[];
   }> {
-    const [catsRes, minsRes, instsRes] = await Promise.all([
-      apiClient.get<unknown>('/careers/categories', { signal }),
-      apiClient.get<unknown>('/careers/ministries', { signal }),
-      apiClient.get<unknown>('/careers/institutions', { signal }),
+    const [categories, ministries, institutions] = await Promise.all([
+      careerService.getCategories(signal),
+      apiClient.get<unknown>('/careers/ministries', { signal }).then(extractList<Ministry>),
+      careerService.getInstitutions(signal),
     ]);
-
-    return {
-      categories: extractList<JobCategory>(catsRes),
-      ministries: extractList<Ministry>(minsRes),
-      institutions: extractList<Institution>(instsRes),
-    };
+    return { categories, ministries, institutions };
   },
 
-  async getSkills(signal?: AbortSignal): Promise<DailyWageSkill[]> {
-    const json = await apiClient.get<unknown>('/careers/daily-wage-skills', { signal });
+  async getSkills(signal?: AbortSignal, activeOnly = false): Promise<DailyWageSkill[]> {
+    const json = await apiClient.get<unknown>('/careers/daily-wage-skills', { signal, params: activeOnly ? { isActive: true } : undefined });
     return extractList<DailyWageSkill>(json);
   },
 
@@ -264,6 +399,7 @@ export const careerService = {
           params.approvalStatus && params.approvalStatus !== 'ALL'
             ? params.approvalStatus
             : undefined,
+        userId: params.userId,
         jobCategoryId:
           params.jobCategoryId && params.jobCategoryId !== 'ALL'
             ? params.jobCategoryId

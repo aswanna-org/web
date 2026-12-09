@@ -1,3 +1,4 @@
+import { ascService, type ASC, type AscOfficerItem } from '../../services/asc.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -16,48 +17,10 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { ManIcon, WomanIcon } from '../../components/icons/GenderIcons';
 
-export interface AscOfficerItem {
-  id?: string;
-  name: string;
-  nameSi?: string | null;
-  position: string;
-  positionSi?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  avatar?: string | null;
-  gender?: string | null;
-  isPrimary?: boolean;
-  order?: number;
-}
-
-interface ASC {
-  id: string;
-  ascId: string;
-  name: string;
-  nameSi: string | null;
-  province: string;
-  district: string;
-  officePhone: string | null;
-  mobilePhone: string | null;
-  email: string | null;
-  address: string | null;
-  addressSi: string | null;
-  googleMapsUrl: string | null;
-  officerInCharge: string | null;
-  officerInChargeSi: string | null;
-  officerDesignation: string | null;
-  officerDesignationSi: string | null;
-  officers?: AscOfficerItem[] | null;
-  additionalOfficers?: AscOfficerItem[] | string | null;
-  specialNote?: string | null;
-  specialNoteSi?: string | null;
-}
-
 export default function GovijanaSewa() {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const [stats, setStats] = useState<Record<string, number>>({});
   const [districts, setDistricts] = useState<District[]>([]);
@@ -81,14 +44,9 @@ export default function GovijanaSewa() {
     }
   }, []);
 
-
   const fetchStats = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/asc/stats`);
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data);
-      }
+      setStats(await ascService.getStats());
     } catch (err) {
       console.error('Failed to fetch stats:', err);
     }
@@ -97,18 +55,8 @@ export default function GovijanaSewa() {
   const fetchCentersForDistrict = async (districtName: string) => {
     setIsLoading(true);
     try {
-      const url = districtName
-        ? `${API_BASE_URL}/asc?district=${encodeURIComponent(districtName)}&limit=200`
-        : `${API_BASE_URL}/asc?limit=200`;
-      
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        const items = Array.isArray(data) ? data : (data.data || []);
-        setCenters(items);
-      } else {
-        setCenters([]);
-      }
+      const { items } = await ascService.getAscs({ district: districtName, limit: 200, auth: false });
+      setCenters(items);
     } catch (err) {
       console.error('Failed to fetch centers:', err);
       setCenters([]);

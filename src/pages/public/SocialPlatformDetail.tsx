@@ -1,9 +1,9 @@
+import { socialLinkService } from '../../services/socialLink.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Search,
-  Users,
   CheckCircle,
   Copy,
   ChevronRight,
@@ -19,8 +19,6 @@ import SEO from '../../components/common/SEO';
 import AgroLoader from '../../components/common/AgroLoader';
 import CustomDropdown, { type DropdownOption } from '../../components/ui/CustomDropdown';
 import CloudBackground from '../../components/ui/CloudBackground';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 interface SocialLinkItem {
   id: string;
@@ -78,8 +76,8 @@ export default function SocialPlatformDetail() {
 
     const fetchPlatform = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/platforms/${platformSlug}`);
-        if (!res.ok) {
+        const data = await socialLinkService.getPlatformBySlug(platformSlug!);
+        if (!data) {
           // If not in DB, create placeholder from brand definition
           if (isMounted) {
             const brand = getBrandConfig(platformSlug);
@@ -97,9 +95,6 @@ export default function SocialPlatformDetail() {
           }
           return;
         }
-
-        const json = await res.json();
-        const data = json?.data || json;
 
         if (isMounted && data) {
           setPlatform(data);
@@ -343,10 +338,8 @@ export default function SocialPlatformDetail() {
           </div>
         ) : filteredLinks.length === 0 ? (
           /* Empty State */
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-10 sm:p-14 text-center max-w-xl mx-auto my-8">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-              <Users className="w-8 h-8" />
-            </div>
+          <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+            <AgroLoader message="" className="scale-90 sm:scale-100" />
             <h3 className="text-lg font-bold text-gray-900">
               {searchQuery
                 ? isSinhala ? 'සෙවුමට ගැළපෙන සමූහ හමු නොවීය' : 'No matching groups found'

@@ -1,4 +1,5 @@
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -21,19 +22,26 @@ export interface GalleryItem {
 export interface GalleryQuery {
   page?: number;
   limit?: number;
+  auth?: boolean;
+  type?: GalleryItem['type'];
   signal?: AbortSignal;
 }
 
 export const galleryService = {
+  getBySlug(slug: string): Promise<GalleryItem> {
+    return getEntity<GalleryItem>(`/gallery/slug/${encodeURIComponent(slug)}`);
+  },
+
   async getItems(query: GalleryQuery = {}): Promise<{
     items: GalleryItem[];
     pagination: PaginationMeta;
   }> {
-    const { signal, ...params } = query;
+    const { signal, auth = true, ...params } = query;
     const limit = params.limit ?? 15;
     const json = await apiClient.get<unknown>('/gallery', {
-      auth: true,
+      auth,
       params: {
+        type: params.type,
         page: params.page ?? 1,
         limit,
       },

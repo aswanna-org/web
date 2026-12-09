@@ -1,3 +1,4 @@
+import { agriLandService } from '../../services/agriLand.service';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -148,38 +149,22 @@ export default function AgroLandDetail() {
   const [waterSources, setWaterSources] = useState<AgriLandWaterSource[]>([]);
   const [lookupsLoaded, setLookupsLoaded] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
   const targetIdentifier = slug || id;
 
   const fetchMasterLookups = async () => {
     if (lookupsLoaded) return;
     try {
-      const [
-        dtRes, deedRes, catRes, terrRes,
-        bfRes, fbRes, crRes, arRes, elRes, wsRes
-      ] = await Promise.all([
-        fetch(`${API_BASE_URL}/agri-land-deal-types`),
-        fetch(`${API_BASE_URL}/agri-land-deed-types`),
-        fetch(`${API_BASE_URL}/agri-land-categories`),
-        fetch(`${API_BASE_URL}/agri-land-terrains`),
-        fetch(`${API_BASE_URL}/agri-land-boundary-fencings`),
-        fetch(`${API_BASE_URL}/agri-land-farm-buildings`),
-        fetch(`${API_BASE_URL}/agri-land-crops`),
-        fetch(`${API_BASE_URL}/agri-land-access-roads`),
-        fetch(`${API_BASE_URL}/agri-land-electricities`),
-        fetch(`${API_BASE_URL}/agri-land-water-sources`)
-      ]);
-
-      if (dtRes.ok) setDealTypes((await dtRes.json()).data || []);
-      if (deedRes.ok) setDeedTypes((await deedRes.json()).data || []);
-      if (catRes.ok) setCategories((await catRes.json()).data || []);
-      if (terrRes.ok) setTerrains((await terrRes.json()).data || []);
-      if (bfRes.ok) setBoundaryFencings((await bfRes.json()).data || []);
-      if (fbRes.ok) setFarmBuildings((await fbRes.json()).data || []);
-      if (crRes.ok) setCrops((await crRes.json()).data || []);
-      if (arRes.ok) setAccessRoads((await arRes.json()).data || []);
-      if (elRes.ok) setElectricities((await elRes.json()).data || []);
-      if (wsRes.ok) setWaterSources((await wsRes.json()).data || []);
+      const lookups = await agriLandService.getLookups(undefined, false, true);
+      setDealTypes(lookups.dealTypes);
+      setDeedTypes(lookups.deedTypes);
+      setCategories(lookups.categories);
+      setTerrains(lookups.terrains);
+      setBoundaryFencings(lookups.boundaryFencings);
+      setFarmBuildings(lookups.farmBuildings);
+      setCrops(lookups.crops);
+      setAccessRoads(lookups.accessRoads);
+      setElectricities(lookups.electricities);
+      setWaterSources(lookups.waterSources);
       setLookupsLoaded(true);
     } catch (err) {
       console.error('Error fetching lookups for edit:', err);
@@ -192,31 +177,7 @@ export default function AgroLandDetail() {
       setLoading(true);
       setActiveImageIndex(0);
 
-      const authToken = token || localStorage.getItem('token') || localStorage.getItem('admin_token');
-      const headers: Record<string, string> = {};
-      if (authToken) {
-        headers['Authorization'] = authToken.startsWith('Bearer ') ? authToken : `Bearer ${authToken}`;
-      }
-
-      // 1. Try slug endpoint
-      let res = await fetch(`${API_BASE_URL}/agri-lands/slug/${encodeURIComponent(targetIdentifier)}`, { headers });
-      
-      // 2. If not found, try ID endpoint
-      if (!res.ok) {
-        res = await fetch(`${API_BASE_URL}/agri-lands/${encodeURIComponent(targetIdentifier)}`, { headers });
-      }
-
-      // 3. Fallback to legacy agrolands if needed
-      if (!res.ok) {
-        res = await fetch(`${API_BASE_URL}/agrolands/${encodeURIComponent(targetIdentifier)}`, { headers });
-      }
-
-      if (!res.ok) {
-        throw new Error('Land listing not found');
-      }
-
-      const json = await res.json();
-      const data = json.data || json;
+      const data = await agriLandService.getBySlugOrId(targetIdentifier);
 
       if (data) {
         // Normalize legacy or new
@@ -251,7 +212,7 @@ export default function AgroLandDetail() {
             gramaNiladhariDivisionSi: data.gramaNiladhariDivisionSi,
             gramaNiladhariDivisionEn: data.gramaNiladhariDivisionEn,
           } : null),
-          locationStr: typeof data.location === 'string' ? data.location : null,
+          locationStr: typeof data.location === 'string' ? data.location : undefined,
           acres: data.acres,
           roods: data.roods,
           perches: data.perches,
@@ -370,9 +331,7 @@ export default function AgroLandDetail() {
   if (!land) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center px-4 py-24 text-center">
-        <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center text-amber-600 mb-4 shadow-xs">
-          <MapPin size={38} />
-        </div>
+        <AgroLoader message="" className="scale-90 sm:scale-100" />
         <h2 className="text-2xl font-bold text-gray-900 mb-2">
           {isSinhala ? 'ඉඩම් තොරතුරු හමු නොවීය' : 'Land listing not found'}
         </h2>
@@ -1174,7 +1133,6 @@ export default function AgroLandDetail() {
           accessRoads={accessRoads}
           electricities={electricities}
           waterSources={waterSources}
-          apiBaseUrl={API_BASE_URL}
           token={token}
         />
       )}

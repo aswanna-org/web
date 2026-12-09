@@ -1,3 +1,6 @@
+import { loanService } from '../../services/loan.service';
+import type { PublicLoanScheme as LoanScheme } from '../../services/loan.service';
+import type { PublicLoanInstitution as InstitutionSummary } from '../../services/loan.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -16,55 +19,6 @@ import SEO from '../../components/common/SEO';
 import PageHero from '../../components/public/PageHero';
 import Card from '../../components/ui/Card';
 import CloudBackground from '../../components/ui/CloudBackground';
-
-interface LoanScheme {
-  id: string;
-  slug: string;
-  programNameSi: string | null;
-  programNameEn: string | null;
-  institutionName: string | null;
-  institutionNameSi: string | null;
-  institutionNameEn: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  maxLoanAmount: string | null;
-  annualInterestRate: string | null;
-  repaymentPeriod: string | null;
-  gracePeriod: string | null;
-  benefitOrValue: string | null;
-  benefitOrValueSi: string | null;
-  benefitOrValueEn: string | null;
-  institutionContribution: number | null;
-  farmerContribution: number | null;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  closingDate: string | null;
-  isOngoing: boolean;
-  isActive: boolean;
-  sector?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  targetBeneficiary?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  mainBranch?: { id: string; slug: string; nameSi: string | null; nameEn: string | null } | null;
-  subCategory?: { id: string; slug: string; nameSi: string | null; nameEn: string | null } | null;
-}
-
-interface InstitutionSummary {
-  name: string;
-  nameSi: string | null;
-  nameEn: string | null;
-  slug: string;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  authorityAddress: string | null;
-  hotline: string | null;
-  email: string | null;
-  website: string | null;
-  loanCount: number;
-  loans?: LoanScheme[];
-}
 
 interface LoanSubCategory {
   id: string;
@@ -93,38 +47,23 @@ export default function LoanSubCategoryInstitutions() {
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'institutions' | 'schemes'>('institutions');
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
 
         // Fetch sub-category info, institutions and schemes
-        const [subRes, instRes, loansRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/loans/sub-categories`),
-          fetch(`${API_BASE_URL}/loans/public/institutions?subCategorySlug=${subCategorySlug}`),
-          fetch(`${API_BASE_URL}/loans?subCategorySlug=${subCategorySlug}&isActive=true`),
+        if (!subCategorySlug) return;
+        const [subCategories, institutions, loans] = await Promise.allSettled([
+          loanService.getSubCategories(),
+          loanService.getPublicInstitutions(subCategorySlug),
+          loanService.getPublicLoans(subCategorySlug),
         ]);
-
-        if (subRes.ok) {
-          const subJson = await subRes.json();
-          const subList: LoanSubCategory[] = subJson.data || subJson.items || [];
-          const current = subList.find(s => s.slug === subCategorySlug);
-          setSubCategory(current || null);
+        if (subCategories.status === 'fulfilled') {
+          setSubCategory(subCategories.value.find((sub) => sub.slug === subCategorySlug) ?? null);
         }
-
-        if (instRes.ok) {
-          const instJson = await instRes.json();
-          const list = Array.isArray(instJson) ? instJson : (instJson.data || instJson.institutions || []);
-          setInstitutions(list);
-        }
-
-        if (loansRes.ok) {
-          const loansJson = await loansRes.json();
-          const items: LoanScheme[] = loansJson.data || loansJson.items || [];
-          setAllLoans(items);
-        }
+        if (institutions.status === 'fulfilled') setInstitutions(institutions.value);
+        if (loans.status === 'fulfilled') setAllLoans(loans.value);
       } catch (err) {
         console.error('Failed to fetch sub-category institutions:', err);
       } finally {
@@ -133,7 +72,7 @@ export default function LoanSubCategoryInstitutions() {
     };
 
     fetchData();
-  }, [API_BASE_URL, subCategorySlug]);
+  }, [subCategorySlug]);
 
   const filteredInstitutions = useMemo(() => {
     if (!search.trim()) return institutions;

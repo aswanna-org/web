@@ -1,3 +1,4 @@
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +36,6 @@ import type {
   AgriOpportunityFormOptions,
 } from '../../admin/components/agriTrainingOpportunity/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const DEFAULT_COVER =
   'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80';
 
@@ -88,18 +88,8 @@ export default function AgriTrainingOpportunities() {
 
   // Load lookup filter options
   const fetchFilterOptions = useCallback(() => {
-    fetch(`${API_BASE_URL}/agri-training-opportunities/form-options`)
-      .then((res) => res.json())
-      .then((json) => {
-        const data = json.data || json;
-        setOptions({
-          sectors: Array.isArray(data.sectors) ? data.sectors : [],
-          fields: Array.isArray(data.fields) ? data.fields : [],
-          durations: Array.isArray(data.durations) ? data.durations : [],
-          accommodations: Array.isArray(data.accommodations) ? data.accommodations : [],
-          qualifications: Array.isArray(data.qualifications) ? data.qualifications : [],
-        });
-      })
+    agriOpportunityService.getFormOptions()
+      .then(setOptions)
       .catch((err) => console.error('Failed to fetch training filter options:', err));
   }, []);
 
@@ -118,27 +108,20 @@ export default function AgriTrainingOpportunities() {
   const fetchOpportunities = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(currentPage),
-        limit: String(limit),
-        isActive: 'true',
+      const { items, pagination } = await agriOpportunityService.getPublicOpportunities({
+        page: currentPage,
+        limit,
+        search: debouncedSearch,
+        district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+        sectorId: selectedSector === 'all' ? undefined : selectedSector,
+        fieldId: selectedField === 'all' ? undefined : selectedField,
+        durationId: selectedDuration === 'all' ? undefined : selectedDuration,
+        isNaitaApproved: naitaOnly || undefined,
+        onlyOpen: openOnly || undefined,
       });
-      if (debouncedSearch) params.append('search', debouncedSearch);
-      if (selectedDistrict !== 'all') params.append('district', selectedDistrict);
-      if (selectedSector !== 'all') params.append('sectorId', selectedSector);
-      if (selectedField !== 'all') params.append('fieldId', selectedField);
-      if (selectedDuration !== 'all') params.append('durationId', selectedDuration);
-      if (naitaOnly) params.append('isNaitaApproved', 'true');
-      if (openOnly) params.append('onlyOpen', 'true');
-
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to load training opportunities');
-
-      const list = json.data || json.items || [];
-      setItems(Array.isArray(list) ? list : []);
-      setTotalCount(json.pagination?.total ?? list.length ?? 0);
-      setTotalPages(json.pagination?.totalPages || 1);
+      setItems(items);
+      setTotalCount(pagination.total);
+      setTotalPages(pagination.totalPages);
     } catch (err) {
       console.error('Error fetching training opportunities:', err);
       setItems([]);

@@ -1,3 +1,5 @@
+import { categoryService } from '../../services/category.service';
+import { itemService } from '../../services/item.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, Globe } from 'lucide-react';
@@ -19,14 +21,13 @@ export default function AgroProductDetail() {
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
+    if (!mainSlug || !subSlug || !productId) return;
     setLoading(true);
     Promise.all([
-      fetch(`${API_BASE_URL}/categories/${mainSlug}`).then(res => res.ok ? res.json() : null),
-      fetch(`${API_BASE_URL}/categories/${subSlug}`).then(res => res.ok ? res.json() : null),
-      fetch(`${API_BASE_URL}/items/slug/${productId}`).then(res => res.ok ? res.json() : null)
+      categoryService.getBySlug(mainSlug),
+      categoryService.getBySlug(subSlug),
+      itemService.getBySlug(productId),
     ])
       .then(([mainData, subData, productData]) => {
         setMainCategory(mainData);
@@ -35,7 +36,7 @@ export default function AgroProductDetail() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [mainSlug, subSlug, productId, API_BASE_URL]);
+  }, [mainSlug, subSlug, productId]);
 
   const isSinhala = i18n.language === 'si';
   const displayName = isSinhala 
@@ -83,7 +84,7 @@ export default function AgroProductDetail() {
     return Array.from(words).filter(Boolean).join(', ');
   }, [product, displayName, altName, category, mainCategory]);
 
-  if (loading) {
+  if (loading && mainSlug && subSlug && productId) {
     return (
       <div className="w-full min-h-screen flex items-center justify-center bg-gray-50">
         <AgroLoader message={i18n.language === 'si' ? 'නිෂ්පාදන විස්තර පූරණය වෙමින් පවතී...' : 'Loading product details...'} />
@@ -109,15 +110,18 @@ export default function AgroProductDetail() {
   const headerImage = (productImages.length > 1 && productImages[1]) ? productImages[1] : (productImages[0] || defaultImage);
   const theme = getAgroTheme(productId || product?.slug || subSlug, product?.name || category?.name);
 
-  const pageTitle = altName && altName !== displayName 
-    ? `${displayName} (${altName}) - වගා උපදෙස් සහ තොරතුරු | Aswanna`
-    : `${displayName} - වගා උපදෙස් සහ තොරතුරු | Aswanna`;
+  const titleName = altName && altName !== displayName ? `${displayName} (${altName})` : displayName;
+  const pageTitle = isSinhala
+    ? `${titleName} - වගා උපදෙස් සහ තොරතුරු | Aswanna`
+    : `${titleName} Cultivation Guide | Aswanna`;
 
   const rawDesc = (isSinhala ? product.sinhalaDescription : product.description) || product.description || product.sinhalaDescription || '';
   const cleanDesc = rawDesc.replace(/<[^>]*>?/gm, '').trim();
   const pageDesc = cleanDesc 
     ? `${cleanDesc.slice(0, 150)}...`
-    : `ශ්‍රී ලංකාවේ ${displayName} වගාව පිළිබඳ සම්පූර්ණ තොරතුරු, දේශගුණය, පස, පළිබෝධ පාලනය සහ උපදෙස්. Aswanna Agri.`;
+    : isSinhala
+      ? `ශ්‍රී ලංකාවේ ${displayName} වගාව පිළිබඳ සම්පූර්ණ තොරතුරු, දේශගුණය, පස, පළිබෝධ පාලනය සහ උපදෙස්.`
+      : `Learn about the climate, soil, and pest management for growing ${displayName} in Sri Lanka.`;
 
   return (
     <div className="w-full min-h-screen bg-white">

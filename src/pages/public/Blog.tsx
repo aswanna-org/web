@@ -1,3 +1,4 @@
+import { blogService } from '../../services/blog.service';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +24,6 @@ export interface BlogItem {
   authorAvatar?: string | null;
   createdAt: string;
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // Helper to strip HTML and test if there is real text inside
 const cleanHtmlText = (html?: string | null): string => {
@@ -57,18 +56,11 @@ export default function Blog() {
   // Fetch paginated blog posts
   useEffect(() => {
     setIsLoading(true);
-    fetch(`${API_BASE_URL}/blogs?page=${currentPage}&limit=10`)
-      .then(res => res.json())
-      .then(data => {
-        const items = data.data || data;
-        setBlogList(Array.isArray(items) ? items : []);
-        if (data.meta) {
-          setTotalBlogs(data.meta.total || 0);
-          setTotalPages(data.meta.totalPages || 1);
-        } else {
-          setTotalBlogs(Array.isArray(items) ? items.length : 0);
-          setTotalPages(1);
-        }
+    blogService.getBlogs({ page: currentPage, limit: 10, auth: false })
+      .then(({ items, pagination }) => {
+        setBlogList(items);
+        setTotalBlogs(pagination.total);
+        setTotalPages(pagination.totalPages);
       })
       .catch(err => {
         console.error("Error fetching blogs:", err);
@@ -141,10 +133,8 @@ export default function Blog() {
               <AgroLoader message={t('blogPage.loading', 'ලිපි තොරතුරු පූරණය වෙමින් පවතී...')} />
             </div>
           ) : blogList.length === 0 ? (
-            <div className="py-16 text-center max-w-md mx-auto space-y-3">
-              <div className="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto">
-                <BookOpen className="w-6 h-6" />
-              </div>
+            <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+              <AgroLoader message="" className="scale-90 sm:scale-100" />
               <h3 className="text-base font-bold text-gray-800">
                 {t('blogPage.noPosts', 'No blog posts found.')}
               </h3>

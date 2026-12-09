@@ -1,51 +1,38 @@
+import { categoryService, type Category } from '../../services/category.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, ChevronRight, Layers, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLocalizedPath } from '../../utils/language';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import CloudBackground from '../../components/ui/CloudBackground';
 
-interface Category {
-  id: string;
-  name: string;
-  sinhalaName: string | null;
-  slug: string;
-  parentId: string | null;
-  image?: string | null;
-  images?: any;
-  order: number;
-}
-
 export default function AgroCategories() {
+  const { l } = useLocalizedPath();
   const [search, setSearch] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     setIsLoading(true);
-    fetch(`${API_BASE_URL}/categories/tree`)
-      .then(res => res.json())
-      .then(data => {
-        setCategories(Array.isArray(data) ? data : (data.data || []));
-      })
+    categoryService.getCategoryTree(undefined, false)
+      .then(setCategories)
       .catch(error => {
         console.error('Error fetching categories:', error);
       })
       .finally(() => {
         setIsLoading(false);
       });
-  }, [API_BASE_URL]);
+  }, []);
 
   const { t, i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
 
   const mainCategories = categories
     .filter(cat => !cat.parentId)
-    .sort((a, b) => a.order - b.order);
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   const filtered = mainCategories.filter(
     (c) =>
@@ -72,8 +59,10 @@ export default function AgroCategories() {
   return (
     <div className="w-full min-h-screen bg-white">
       <SEO 
-        title="කෘෂි තාක්ෂණික නාමාවලිය | Agro Technology Hub"
-        description="ශ්‍රී ලංකාවේ සියලුම බෝග වර්ග, එළවළු, පළතුරු, ධාන්‍ය, මල් සහ වාණිජ වගා තොරතුරු. Aswanna Agro Technology Hub."
+        title={isSinhala ? 'කෘෂි තාක්ෂණික නාමාවලිය' : 'Agro Technology Hub'}
+        description={isSinhala
+          ? 'ශ්‍රී ලංකාවේ සියලුම බෝග වර්ග, එළවළු, පළතුරු, ධාන්‍ය, මල් සහ වාණිජ වගා තොරතුරු.'
+          : 'Explore Sri Lankan crops, including vegetables, fruit, grains, flowers, and commercial crops.'}
         canonical="/agro"
         keywords={keywords}
       />
@@ -124,6 +113,7 @@ export default function AgroCategories() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-20 text-gray-400">
+              <AgroLoader message="" className="scale-90 sm:scale-100" />
               <p className="text-2xl font-bold mb-2">{t('agro.noCategories', 'No categories found')}</p>
               <p>{t('agro.tryDifferent', 'Try a different search term.')}</p>
             </div>
@@ -138,7 +128,7 @@ export default function AgroCategories() {
                 return (
                   <Link
                     key={cat.id}
-                    to={`/agro/${cat.slug}`}
+                    to={l(`/agro/${cat.slug}`)}
                     style={{ animationDelay: `${Math.min(index * 45, 600)}ms` }}
                     className="animate-card-pop group relative flex flex-col items-center justify-between p-1.5 sm:p-2.5 md:p-3 rounded-xl sm:rounded-2xl bg-white border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.04)] hover:shadow-xl hover:border-emerald-200/80 hover:-translate-y-1 transition-all duration-300"
                   >

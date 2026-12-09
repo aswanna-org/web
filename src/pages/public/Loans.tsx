@@ -1,3 +1,4 @@
+import { loanService } from '../../services/loan.service';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -39,18 +40,11 @@ export default function Loans() {
   const [branches, setBranches] = useState<LoanMainBranch[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     const fetchBranches = async () => {
       try {
         setLoading(true);
-        const res = await fetch(`${API_BASE_URL}/loans/main-branches`);
-        if (res.ok) {
-          const json = await res.json();
-          const list: LoanMainBranch[] = json.data || json.items || [];
-          setBranches(list);
-        }
+        setBranches(await loanService.getMainBranches());
       } catch (err) {
         console.error('Failed to fetch main branches:', err);
       } finally {
@@ -59,7 +53,7 @@ export default function Loans() {
     };
 
     fetchBranches();
-  }, [API_BASE_URL]);
+  }, []);
 
   if (loading) {
     return (

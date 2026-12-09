@@ -1,3 +1,4 @@
+import { courseService, type CourseLevel as DBLevel } from '../../services/course.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -13,15 +14,6 @@ import AgroLoader from '../../components/common/AgroLoader';
 import { QUALIFICATION_LEVELS } from '../../data/educationData';
 import { formatQualificationLevel, formatDurationUnit, formatCourseTitle } from '../../utils/educationFormat';
 import SEO from '../../components/common/SEO';
-
-interface DBLevel {
-  id: string;
-  name: string;
-  nameSi?: string;
-  slug: string;
-  levelCode?: string;
-  levelOrder?: number;
-}
 
 interface EducationTypeData {
   id: string;
@@ -93,7 +85,6 @@ export default function Education() {
   const [totalPages, setTotalPages] = useState(1);
 
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   // Seeded defaults for the 6 types in case network call is loading
   const defaultTypes: EducationTypeData[] = useMemo(() => [
@@ -168,8 +159,7 @@ export default function Education() {
   // Fetch education types and qualification levels
   useEffect(() => {
     // Fetch Education Types
-    fetch(`${API_BASE_URL}/courses/types`)
-      .then(res => res.json())
+    courseService.getEducationTypes(undefined, false)
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setEducationTypes(data);
@@ -178,15 +168,14 @@ export default function Education() {
       .catch(err => console.error('Failed to fetch education types:', err));
 
     // Fetch DB Qualification Levels
-    fetch(`${API_BASE_URL}/courses/levels`)
-      .then(res => res.json())
+    courseService.getLevels()
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setDbLevels(data);
         }
       })
       .catch(() => {});
-  }, [API_BASE_URL]);
+  }, []);
 
   const displayTypes = useMemo(() => {
     if (educationTypes.length > 0) {
@@ -252,36 +241,25 @@ export default function Education() {
 
   // Fetch courses when inside an education type or searching
   useEffect(() => {
-    let url = `${API_BASE_URL}/courses?page=${currentPage}&limit=12`;
-    if (activeTypeView && activeTypeView.toUpperCase() !== 'ALL') {
-      url += `&educationTypeId=${encodeURIComponent(activeTypeView)}`;
-    }
-    if (selectedLevel !== 'All') {
-      url += `&courseLevel=${encodeURIComponent(selectedLevel)}`;
-    }
-    if (debouncedSearch.trim()) {
-      url += `&search=${encodeURIComponent(debouncedSearch.trim())}`;
-    }
-
     setLoading(true);
-    fetch(url)
-      .then(res => res.json())
-      .then(data => {
-        setCourses(Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []));
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalCount(data.meta.total || 0);
-        } else {
-          setTotalPages(1);
-          setTotalCount(Array.isArray(data) ? data.length : 0);
-        }
+    courseService.getPublicCourses({
+      page: currentPage,
+      limit: 12,
+      educationTypeId: activeTypeView && activeTypeView.toUpperCase() !== 'ALL' ? activeTypeView : undefined,
+      courseLevel: selectedLevel === 'All' ? undefined : selectedLevel,
+      search: debouncedSearch.trim(),
+    })
+      .then(({ items, pagination }) => {
+        setCourses(items);
+        setTotalPages(pagination.totalPages);
+        setTotalCount(pagination.total);
         setLoading(false);
       })
       .catch((err) => {
         console.error('Error fetching courses:', err);
         setLoading(false);
       });
-  }, [API_BASE_URL, activeTypeView, selectedLevel, debouncedSearch, currentPage]);
+  }, [activeTypeView, selectedLevel, debouncedSearch, currentPage]);
 
   const handleSelectTypeCard = (typeItem: EducationTypeData) => {
     const selectedKey = (typeItem.slug || typeItem.id || '').toLowerCase();
@@ -635,8 +613,8 @@ export default function Education() {
                 <AgroLoader message={isSinhala ? 'පාඨමාලා තොරතුරු පූරණය වෙමින් පවතී...' : 'Loading courses...'} />
               </div>
             ) : courses.length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
-                <BookOpen className="mx-auto text-gray-300 mb-4" size={48} />
+              <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                <AgroLoader message="" className="scale-90 sm:scale-100" />
                 <h3 className="text-xl font-medium text-gray-700 mb-2">
                   {isSinhala ? 'පාඨමාලා හමු නොවීය' : 'No courses found'}
                 </h3>
@@ -743,7 +721,6 @@ export default function Education() {
                 })}
               </div>
             )}
-
 
             {/* Pagination */}
             {totalPages > 1 && (

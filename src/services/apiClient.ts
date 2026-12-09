@@ -82,7 +82,7 @@ export async function apiRequest<T>(
   if (auth) {
     const token = authStorage.getToken();
     if (token && !finalHeaders.has('Authorization')) {
-      finalHeaders.set('Authorization', `Bearer ${token}`);
+      finalHeaders.set('Authorization', token.startsWith('Bearer ') ? token : `Bearer ${token}`);
     }
   }
 
@@ -171,6 +171,10 @@ export function extractList<T>(response: unknown): T[] {
     const rec = response as Record<string, unknown>;
     if (Array.isArray(rec.data)) return rec.data as T[];
     if (Array.isArray(rec.items)) return rec.items as T[];
+    if (rec.data && typeof rec.data === 'object') {
+      const nested = rec.data as { items?: unknown };
+      if (Array.isArray(nested.items)) return nested.items as T[];
+    }
   }
   return [];
 }
@@ -185,15 +189,16 @@ export function extractPagination(
 ): PaginationMeta {
   if (response && typeof response === 'object') {
     const rec = response as Record<string, unknown>;
-    const meta = (rec.pagination || rec.meta) as Partial<PaginationMeta> | undefined;
-    if (meta && typeof meta === 'object') {
-      return {
-        total: typeof meta.total === 'number' ? meta.total : fallbackLength,
-        page: typeof meta.page === 'number' ? meta.page : 1,
-        limit: typeof meta.limit === 'number' ? meta.limit : defaultLimit,
-        totalPages: typeof meta.totalPages === 'number' && meta.totalPages > 0 ? meta.totalPages : 1,
-      };
-    }
+    const nested = rec.data && typeof rec.data === 'object' && !Array.isArray(rec.data)
+      ? rec.data
+      : undefined;
+    const meta = { ...rec, ...(nested ?? {}), ...((rec.pagination || rec.meta || {}) as object) } as Partial<PaginationMeta>;
+    return {
+      total: typeof meta.total === 'number' ? meta.total : fallbackLength,
+      page: typeof meta.page === 'number' ? meta.page : 1,
+      limit: typeof meta.limit === 'number' ? meta.limit : defaultLimit,
+      totalPages: typeof meta.totalPages === 'number' && meta.totalPages > 0 ? meta.totalPages : 1,
+    };
   }
   return {
     total: fallbackLength,
@@ -201,4 +206,28 @@ export function extractPagination(
     limit: defaultLimit,
     totalPages: 1,
   };
+}
+
+/** Accepts both a bare entity and the standard data envelope. */
+export async function getEntity<T>(
+  endpoint: string,
+  options?: Omit<ApiRequestOptions, 'method' | 'body'>
+): Promise<T> {
+  const json = await apiClient.get<T | { data: T }>(endpoint, options);
+  return json && typeof json === 'object' && 'data' in json ? json.data : json;
+}
+
+/** Older records and links can require an alternate lookup endpoint. */
+export async function getEntityWithFallback<T>(
+  endpoints: readonly string[],
+  options?: Omit<ApiRequestOptions, 'method' | 'body'>
+): Promise<T> {
+  for (const [index, endpoint] of endpoints.entries()) {
+    try {
+      return await getEntity<T>(endpoint, options);
+    } catch (error) {
+      if (!(error instanceof ApiError) || index === endpoints.length - 1) throw error;
+    }
+  }
+  throw new Error('An entity endpoint is required');
 }

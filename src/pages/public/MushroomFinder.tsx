@@ -1,3 +1,4 @@
+import { mushroomService } from '../../services/mushroom.service';
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../../components/public/PageHero';
@@ -54,17 +55,14 @@ export default function MushroomFinder() {
     locations: []
   });
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   // Load dropdown options
   useEffect(() => {
-    fetch(`${API_BASE_URL}/mushroom-suppliers/form-options`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.data) setOptions(json.data);
+    mushroomService.getFormOptions()
+      .then((options) => {
+        if (options) setOptions(options);
       })
       .catch((err) => console.error('Failed to load mushroom options:', err));
-  }, [API_BASE_URL]);
+  }, []);
 
   // Debounce search
   useEffect(() => {
@@ -82,24 +80,20 @@ export default function MushroomFinder() {
   const fetchSuppliers = async (page = 1) => {
     try {
       setIsLoading(true);
-      const q = new URLSearchParams();
-      q.append('page', page.toString());
-      q.append('limit', '16');
-      q.append('activeOnly', 'true');
-      if (debouncedSearch.trim()) q.append('search', debouncedSearch.trim());
-      if (selectedDistrict && selectedDistrict !== 'all') q.append('district', selectedDistrict);
-      if (selectedDsd && selectedDsd !== 'all') q.append('dsd', selectedDsd);
-      if (selectedCategory && selectedCategory !== 'all') q.append('categoryId', selectedCategory);
-      if (selectedDelivery && selectedDelivery !== 'all') q.append('deliveryId', selectedDelivery);
-
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers?${q.toString()}`);
-      if (!res.ok) throw new Error('Failed to fetch suppliers');
-      const json = await res.json();
-
-      const items = json.data || json.items || [];
-      setSuppliers(Array.isArray(items) ? items : []);
-      setTotalPages(json.totalPages || json.meta?.totalPages || 1);
-      setTotalCount(json.total || json.meta?.total || items.length || 0);
+      const { items, pagination } = await mushroomService.getSuppliers({
+        page: page,
+        limit: 16,
+        search: debouncedSearch.trim(),
+        district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+        dsd: selectedDsd === 'all' ? undefined : selectedDsd,
+        categoryId: selectedCategory === 'all' ? undefined : selectedCategory,
+        activeOnly: 'true',
+        auth: false,
+        deliveryId: selectedDelivery === 'all' ? undefined : selectedDelivery,
+      });
+      setSuppliers(items);
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Error fetching mushroom suppliers:', err);
       setSuppliers([]);
@@ -179,7 +173,6 @@ export default function MushroomFinder() {
     setSelectedDelivery('all');
     setCurrentPage(1);
   };
-
 
   // SEO
   const pageTitle = isSinhala
@@ -540,10 +533,9 @@ export default function MushroomFinder() {
         editingItem={null}
         options={options}
         onOptionsRefresh={() => {
-          fetch(`${API_BASE_URL}/mushroom-suppliers/form-options`)
-            .then((res) => res.json())
-            .then((json) => {
-              if (json.data) setOptions(json.data);
+          mushroomService.getFormOptions()
+            .then((options) => {
+              if (options) setOptions(options);
             });
         }}
         isAdmin={false}

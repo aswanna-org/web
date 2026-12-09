@@ -1,4 +1,6 @@
+import type { AgriInstitution } from '../data/agriInstitutionsData';
 import {
+  getEntity,
   apiClient,
   extractList,
   extractPagination,
@@ -105,6 +107,17 @@ export interface InstitutionListQuery {
 }
 
 export const institutionService = {
+  getBySlug(slug: string): Promise<AgriInstitution> {
+    return getEntity<AgriInstitution>(`/institutions/slug/${encodeURIComponent(slug)}`);
+  },
+
+  async getPublicInstitutions(sector: SectorType, query: InstitutionListQuery & { categoryKey?: string }) {
+    const { signal, ...params } = query;
+    const json = await apiClient.get<unknown>(`/institutions/${sector}`, { params, signal });
+    const items = extractList<AgriInstitution>(json);
+    return { items, pagination: extractPagination(json, items.length, params.limit) };
+  },
+
   async getInstitutions(
     sector: SectorType,
     query: InstitutionListQuery = {}

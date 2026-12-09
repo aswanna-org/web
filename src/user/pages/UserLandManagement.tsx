@@ -1,3 +1,4 @@
+import { agriLandService } from '../../services/agriLand.service';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Plus,
@@ -41,7 +42,6 @@ import type {
 export const UserLandManagement = () => {
   const { user, token } = useAuth();
   const { confirm } = useConfirm();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const [lands, setLands] = useState<AgriLand[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,81 +73,39 @@ export const UserLandManagement = () => {
 
   const fetchLookups = useCallback(async () => {
     try {
-      const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-      const [
-        dtRes,
-        locRes,
-        deedRes,
-        catRes,
-        terrRes,
-        efRes,
-        wtRes,
-        bfRes,
-        fbRes,
-        itRes,
-        maRes,
-        crRes,
-        arRes,
-        elRes,
-        wsRes
-      ] = await Promise.all([
-        fetch(`${API_BASE_URL}/agri-land-deal-types`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-locations`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-deed-types`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-categories`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-terrains`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-elephant-fences`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-wildlife-threats`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-boundary-fencings`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-farm-buildings`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-irrigation-techs`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-machinery-accesses`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-crops`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-access-roads`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-electricities`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-water-sources`, { headers })
-      ]);
-
-      if (dtRes.ok) setDealTypes((await dtRes.json()).data || []);
-      if (locRes.ok) setLocations((await locRes.json()).data || []);
-      if (deedRes.ok) setDeedTypes((await deedRes.json()).data || []);
-      if (catRes.ok) setCategories((await catRes.json()).data || []);
-      if (terrRes.ok) setTerrains((await terrRes.json()).data || []);
-      if (efRes.ok) setElephantFences((await efRes.json()).data || []);
-      if (wtRes.ok) setWildlifeThreats((await wtRes.json()).data || []);
-      if (bfRes.ok) setBoundaryFencings((await bfRes.json()).data || []);
-      if (fbRes.ok) setFarmBuildings((await fbRes.json()).data || []);
-      if (itRes.ok) setIrrigationTechs((await itRes.json()).data || []);
-      if (maRes.ok) setMachineryAccesses((await maRes.json()).data || []);
-      if (crRes.ok) setCrops((await crRes.json()).data || []);
-      if (arRes.ok) setAccessRoads((await arRes.json()).data || []);
-      if (elRes.ok) setElectricities((await elRes.json()).data || []);
-      if (wsRes.ok) setWaterSources((await wsRes.json()).data || []);
+      const lookups = await agriLandService.getLookups(undefined, true, true);
+      setDealTypes(lookups.dealTypes);
+      setLocations(lookups.locations);
+      setDeedTypes(lookups.deedTypes);
+      setCategories(lookups.categories);
+      setTerrains(lookups.terrains);
+      setElephantFences(lookups.elephantFences);
+      setWildlifeThreats(lookups.wildlifeThreats);
+      setBoundaryFencings(lookups.boundaryFencings);
+      setFarmBuildings(lookups.farmBuildings);
+      setIrrigationTechs(lookups.irrigationTechs);
+      setMachineryAccesses(lookups.machineryAccesses);
+      setCrops(lookups.crops);
+      setAccessRoads(lookups.accessRoads);
+      setElectricities(lookups.electricities);
+      setWaterSources(lookups.waterSources);
     } catch (err) {
       console.error('Error fetching land lookups:', err);
     }
-  }, [API_BASE_URL, token]);
+  }, []);
 
   const fetchLands = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-lands/my/listings`, {
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setLands(json.data);
-      } else {
-        setLands([]);
-      }
+      setLands(await agriLandService.getMyLands());
     } catch (err) {
       console.error('Error fetching user lands:', err);
       setLands([]);
     } finally {
       setLoading(false);
     }
-  }, [API_BASE_URL, user?.id, token]);
+  }, [user?.id]);
 
   useEffect(() => {
     fetchLookups();
@@ -170,31 +128,18 @@ export const UserLandManagement = () => {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-lands/${id}`, {
-        method: 'DELETE',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchLands();
-      } else {
-        const data = await res.json();
-        alert(data.error || 'Failed to delete land.');
-      }
+      await agriLandService.deleteLand(id);
+      fetchLands();
     } catch (err) {
       console.error('Delete error:', err);
-      alert('Network error while deleting.');
+      alert(err instanceof Error ? err.message : 'Network error while deleting.');
     }
   };
 
   const handleToggleStatus = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-lands/${id}/toggle-status`, {
-        method: 'PATCH',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchLands();
-      }
+      await agriLandService.toggleLandStatus(id);
+      fetchLands();
     } catch (err) {
       console.error('Toggle status error:', err);
     }
@@ -702,7 +647,6 @@ export const UserLandManagement = () => {
           accessRoads={accessRoads}
           electricities={electricities}
           waterSources={waterSources}
-          apiBaseUrl={API_BASE_URL}
           token={token}
         />
       )}
@@ -720,7 +664,6 @@ export const UserLandManagement = () => {
           isOpen={isImagesOpen}
           onClose={() => setIsImagesOpen(false)}
           land={selectedLand}
-          apiBaseUrl={API_BASE_URL}
           token={token}
           onSuccess={() => {
             setIsImagesOpen(false);

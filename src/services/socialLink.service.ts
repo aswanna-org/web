@@ -1,4 +1,4 @@
-import { apiClient, extractList } from './apiClient';
+import { ApiError, getEntity, apiClient, extractList } from './apiClient';
 
 export interface PlatformSubType {
   id: string;
@@ -60,6 +60,15 @@ export interface SubTypePayload {
 }
 
 export const socialLinkService = {
+  async getPlatformBySlug(slug: string): Promise<(Platform & { socialLinks?: SocialLink[] }) | null> {
+    try {
+      return await getEntity<Platform & { socialLinks?: SocialLink[] }>(`/platforms/${encodeURIComponent(slug)}`);
+    } catch (error) {
+      if (error instanceof ApiError) return null;
+      throw error;
+    }
+  },
+
   async getAll(signal?: AbortSignal): Promise<{
     links: SocialLink[];
     platforms: Platform[];

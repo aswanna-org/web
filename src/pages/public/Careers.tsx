@@ -1,3 +1,7 @@
+import { careerService } from '../../services/career.service';
+import type { PublicDailyWageSkill as DailyWageSkill } from '../../services/career.service';
+import type { PublicDailyWageWorker as DailyWageWorker } from '../../services/career.service';
+import type { PublicJobOpening as Job } from '../../services/career.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,111 +18,6 @@ import GoogleAd from '../../components/common/GoogleAd';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthModal } from '../../context/AuthModalContext';
 import { SRI_LANKA_PROVINCES, getDistricts, getDistrictsForProvince, getDSDsForDistrict, getGNDsForDSD } from '../../data/sriLankaLocations';
-
-interface Job {
-  id: string;
-  slug?: string;
-  designation?: string;
-  designationSi?: string;
-  title?: string;
-  sinhalaTitle?: string;
-  description?: string;
-  sinhalaDescription?: string;
-  location?: string;
-  sinhalaLocation?: string;
-  jobCategory?: { id: string; slug?: string; name: string; nameSi?: string };
-  institution?: { id: string; name: string; nameSi?: string; ministry?: { id: string; name: string; nameSi?: string } };
-  serviceCategory?: string;
-  serviceCategorySi?: string;
-  jobNature?: string;
-  jobNatureSi?: string;
-  serviceConditions?: string;
-  serviceConditionsSi?: string;
-  recruitmentType?: string;
-  recruitmentTypeSi?: string;
-  companyName?: string | null;
-  companyNameSi?: string | null;
-  governingMinistry?: string | null;
-  governingMinistrySi?: string | null;
-  agency?: string | null;
-  agencySi?: string | null;
-  country?: string | null;
-  countrySi?: string | null;
-  applyLink?: string | null;
-  bannerImage?: string | null;
-  expiryDate?: string;
-  salaryDetails?: {
-    salaryCode?: string;
-    basicSalary?: string;
-    basicSalarySi?: string;
-    salaryScale?: string;
-    salaryScaleSi?: string;
-    allowances?: string;
-    allowancesSi?: string;
-    salaryDisplay?: string;
-    salaryDisplaySi?: string;
-  };
-  eligibility?: {
-    ageLimit?: string;
-    ageLimitSi?: string;
-    ageRelaxation?: string;
-    ageRelaxationSi?: string;
-    qualifications?: string;
-    qualificationsSi?: string;
-    basicExperience?: string;
-    basicExperienceSi?: string;
-  };
-  selectionProcedure?: {
-    method?: string;
-    methodSi?: string;
-    examDetails?: string;
-    examDetailsSi?: string;
-  };
-  applicationInfo?: {
-    gazetteNo?: string;
-    gazetteDate?: string;
-    examFee?: string;
-    examFeeSi?: string;
-    gazetteUrl?: string;
-    gazetteUrlSi?: string;
-    specimenAppUrl?: string;
-    specimenAppUrlSi?: string;
-    postalAddress?: string;
-    postalAddressSi?: string;
-    envelopeMarking?: string;
-    envelopeMarkingSi?: string;
-    submissionDetails?: string;
-    submissionDetailsSi?: string;
-    applyLink?: string;
-  };
-  approvalStatus?: string;
-  isActive: boolean;
-  createdAt: string;
-}
-
-interface DailyWageSkill {
-  id: string;
-  name: string;
-  nameSi: string;
-  order: number;
-}
-
-interface DailyWageWorker {
-  id: string;
-  fullName: string;
-  phone: string;
-  province: string;
-  district: string;
-  dsDivision: string;
-  gnDivision: string;
-  expectedWage?: string | null;
-  experience?: string | null;
-  notes?: string | null;
-  status: string;
-  isActive: boolean;
-  createdAt: string;
-  skills: { skill: DailyWageSkill }[];
-}
 
 interface JobCategoryData {
   id: string;
@@ -228,31 +127,23 @@ export default function Careers() {
 
   const { isAuthenticated, token, user } = useAuth();
   const { openLoginModal } = useAuthModal();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   // Fetch categories & available daily skills on mount
   useEffect(() => {
     const fetchLookups = async () => {
       try {
-        const [catsRes, skillsRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/careers/categories`),
-          fetch(`${API_BASE_URL}/careers/daily-wage-skills?isActive=true`)
+        const [categories, skills] = await Promise.allSettled([
+          careerService.getCategories(),
+          careerService.getSkills(undefined, true),
         ]);
-
-        if (catsRes.ok) {
-          const data = await catsRes.json();
-          setCategories(data || []);
-        }
-        if (skillsRes.ok) {
-          const data = await skillsRes.json();
-          setAvailableSkills(data || []);
-        }
+        if (categories.status === 'fulfilled') setCategories(categories.value);
+        if (skills.status === 'fulfilled') setAvailableSkills(skills.value);
       } catch (err) {
         console.error('Failed to load initial lookups', err);
       }
     };
     fetchLookups();
-  }, [API_BASE_URL]);
+  }, []);
 
   // Debounce search query
   useEffect(() => {
@@ -369,30 +260,15 @@ export default function Careers() {
   const fetchJobs = async (page = 1, search = '', categoryId: string | number = 'ALL') => {
     setIsLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(pageSize),
-        approvalStatus: 'APPROVED',
-        isActive: 'true'
+      const { items, pagination } = await careerService.getOpenings({
+        page,
+        limit: pageSize,
+        search: search.trim(),
+        jobCategoryId: categoryId && categoryId !== 'ALL' && categoryId !== 'DAILY_WAGE' ? String(categoryId) : undefined,
       });
-
-      if (search.trim()) {
-        params.append('search', search.trim());
-      }
-
-      if (categoryId && categoryId !== 'ALL' && categoryId !== 'DAILY_WAGE') {
-        params.append('jobCategoryId', String(categoryId));
-      }
-
-      const res = await fetch(`${API_BASE_URL}/careers/openings?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setJobsData(data.data || []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalItems(data.meta.total || 0);
-        }
-      }
+      setJobsData(items);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to fetch jobs', err);
     } finally {
@@ -403,20 +279,7 @@ export default function Careers() {
   const fetchDailyWorkers = async (search = '') => {
     setIsLoadingWorkers(true);
     try {
-      const params = new URLSearchParams({
-        page: '1',
-        limit: '100',
-        isActive: 'true',
-        status: 'APPROVED'
-      });
-      if (search.trim()) {
-        params.append('search', search.trim());
-      }
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-workers?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setDailyWorkers(data.data || []);
-      }
+      setDailyWorkers(await careerService.getPublicWorkers(search.trim()));
     } catch (err) {
       console.error('Failed to fetch daily workers', err);
     } finally {
@@ -685,38 +548,25 @@ export default function Careers() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-workers/public`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(dailyWorkerForm)
+      await careerService.registerWorker(dailyWorkerForm);
+      setSubmitSuccess(true);
+      setDailyWorkerForm({
+        fullName: '',
+        phone: '',
+        province: '',
+        district: '',
+        dsDivision: '',
+        gnDivision: '',
+        expectedWage: '',
+        experience: '',
+        skills: []
       });
-
-      if (res.ok) {
-        setSubmitSuccess(true);
-        setDailyWorkerForm({
-          fullName: '',
-          phone: '',
-          province: '',
-          district: '',
-          dsDivision: '',
-          gnDivision: '',
-          expectedWage: '',
-          experience: '',
-          skills: []
-        });
-        if (selectedCategoryId === 'DAILY_WAGE') {
-          fetchDailyWorkers(debouncedSearch);
-        }
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to register worker');
+      if (selectedCategoryId === 'DAILY_WAGE') {
+        fetchDailyWorkers(debouncedSearch);
       }
     } catch (err) {
       console.error('Error registering worker:', err);
-      alert('ලියාපදිංචි වීමේදී දෝෂයක් සිදු විය.');
+      alert(err instanceof Error ? err.message : 'ලියාපදිංචි වීමේදී දෝෂයක් සිදු විය.');
     } finally {
       setIsSubmitting(false);
     }
@@ -1228,8 +1078,8 @@ export default function Careers() {
                     ))}
                   </div>
                 ) : (
-                  <div className="w-full py-16 bg-white rounded-3xl border border-gray-100 flex flex-col items-center justify-center text-center p-6 shadow-xs">
-                    <Search className="w-12 h-12 text-gray-300 mb-3" />
+                  <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                    <AgroLoader message="" className="scale-90 sm:scale-100" />
                     <h3 className="text-lg font-bold text-[#143d4d] mb-1">
                       {isSi ? 'දෛනික ශ්‍රමිකයන් කිසිවෙකු හමු නොවීය' : 'No workers found'}
                     </h3>
@@ -1294,8 +1144,8 @@ export default function Careers() {
                     )}
                   </div>
                 ) : (
-                  <div className="w-full py-16 bg-white rounded-3xl border border-gray-100 flex flex-col items-center justify-center text-center p-6 shadow-xs">
-                    <Search className="w-12 h-12 text-gray-300 mb-3" />
+                  <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                    <AgroLoader message="" className="scale-90 sm:scale-100" />
                     <h3 className="text-lg font-bold text-[#143d4d] mb-1">{t('careers.noResults', 'No jobs found')}</h3>
                   </div>
                 )}
@@ -1305,8 +1155,6 @@ export default function Careers() {
         )}
 
       </div>
-
-
 
       {/* DAILY WAGE WORKER REGISTRATION MODAL */}
       {isModalOpen && (

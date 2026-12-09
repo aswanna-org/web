@@ -1,4 +1,5 @@
 import {
+  getEntityWithFallback,
   apiClient,
   ApiError,
   extractList,
@@ -12,6 +13,13 @@ import type {
 } from '../admin/components/nursery/types';
 
 export interface NurseryListQuery {
+  district?: string;
+  dsd?: string;
+  categoryId?: string;
+  cropId?: string;
+  varietyId?: string;
+  publicOnly?: boolean;
+  userId?: string;
   page?: number;
   limit?: number;
   search?: string;
@@ -54,6 +62,34 @@ function extractUploadedUrl(json: UploadResponse | null | undefined): string {
 }
 
 export const nurseryService = {
+  async uploadPublicPhotos(files: File[]): Promise<string[]> {
+    const formData = new FormData();
+    for (const file of files) {
+      formData.append('image', file);
+      formData.append('images', file);
+    }
+
+    try {
+      const json = await apiClient.post<UploadResponse>('/nurseries/upload-image', formData, { auth: true });
+      const urls = json?.urls ?? extractList<string>(json);
+      if (urls.length > 0) return urls;
+      const url = extractUploadedUrl(json);
+      if (url) return [url];
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+    }
+
+    const json = await apiClient.post<UploadResponse>('/upload/image', formData, { auth: true });
+    const url = extractUploadedUrl(json);
+    if (url) return [url];
+    throw new Error('Image upload failed. Please verify format and size.');
+  },
+
+  getBySlugOrId(identifier: string): Promise<NurseryItem> {
+    const id = encodeURIComponent(identifier);
+    return getEntityWithFallback<NurseryItem>([`/nurseries/slug/${id}`, `/nurseries/${id}`], { auth: true });
+  },
+
   async getFormOptions(signal?: AbortSignal): Promise<FormDropdownOptions | null> {
     const json = await apiClient.get<{ data?: FormDropdownOptions }>('/nurseries/form-options', {
       signal,
@@ -68,10 +104,18 @@ export const nurseryService = {
     const { signal, ...params } = query;
     const limit = params.limit ?? 12;
     const json = await apiClient.get<unknown>('/nurseries', {
+      auth: Boolean(params.publicOnly || params.userId),
       params: {
         page: params.page ?? 1,
         limit,
         search: params.search?.trim() || undefined,
+        district: params.district,
+        dsd: params.dsd,
+        categoryId: params.categoryId,
+        cropId: params.cropId,
+        varietyId: params.varietyId,
+        publicOnly: params.publicOnly,
+        userId: params.userId,
         gradeId: params.gradeId || undefined,
         isGovRegistered: params.isGovRegistered !== '' ? params.isGovRegistered : undefined,
         activeOnly: params.activeOnly,
