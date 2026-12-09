@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   Megaphone,
   Layers,
+  Landmark,
+  Building2,
   FileType2,
   Plus,
   Search,
@@ -34,6 +36,8 @@ type ActiveTab = 'notices' | NoticeLookupTabKey;
 
 const DEFAULT_OPTIONS: AgriNoticeFormOptions = {
   categories: [],
+  departments: [],
+  institutions: [],
   documentTypes: [],
 };
 
@@ -50,6 +54,8 @@ export default function AgriNoticeManagement() {
   // Filters & Pagination
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
+  const [filterDepartment, setFilterDepartment] = useState('all');
+  const [filterInstitution, setFilterInstitution] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterExpiry, setFilterExpiry] = useState<'all' | 'activeWindow'>('all');
   const [page, setPage] = useState(1);
@@ -77,6 +83,8 @@ export default function AgriNoticeManagement() {
       const data = json.data || json;
       setOptions({
         categories: Array.isArray(data.categories) ? data.categories : [],
+        departments: Array.isArray(data.departments) ? data.departments : [],
+        institutions: Array.isArray(data.institutions) ? data.institutions : [],
         documentTypes: Array.isArray(data.documentTypes) ? data.documentTypes : [],
       });
     } catch (err) {
@@ -95,6 +103,8 @@ export default function AgriNoticeManagement() {
 
       if (search.trim()) params.append('search', search.trim());
       if (filterCategory !== 'all') params.append('categoryId', filterCategory);
+      if (filterDepartment !== 'all') params.append('departmentId', filterDepartment);
+      if (filterInstitution !== 'all') params.append('institutionId', filterInstitution);
       if (filterStatus !== 'all') params.append('activeOnly', filterStatus);
       params.append('includeExpired', filterExpiry === 'activeWindow' ? 'false' : 'true');
 
@@ -115,7 +125,7 @@ export default function AgriNoticeManagement() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, search, filterCategory, filterStatus, filterExpiry]);
+  }, [page, pageSize, search, filterCategory, filterDepartment, filterInstitution, filterStatus, filterExpiry]);
 
   useEffect(() => {
     fetchFormOptions();
@@ -181,6 +191,8 @@ export default function AgriNoticeManagement() {
   const handleResetFilters = () => {
     setSearch('');
     setFilterCategory('all');
+    setFilterDepartment('all');
+    setFilterInstitution('all');
     setFilterStatus('all');
     setFilterExpiry('all');
     setPage(1);
@@ -207,6 +219,18 @@ export default function AgriNoticeManagement() {
       count: options.categories.length,
     },
     {
+      key: 'departments',
+      label: 'Departments',
+      icon: <Landmark size={14} />,
+      count: options.departments.length,
+    },
+    {
+      key: 'institutions',
+      label: 'Institutions',
+      icon: <Building2 size={14} />,
+      count: options.institutions.length,
+    },
+    {
       key: 'documentTypes',
       label: 'Document Types',
       icon: <FileType2 size={14} />,
@@ -218,6 +242,10 @@ export default function AgriNoticeManagement() {
     switch (key) {
       case 'categories':
         return <Layers size={16} />;
+      case 'departments':
+        return <Landmark size={16} />;
+      case 'institutions':
+        return <Building2 size={16} />;
       case 'documentTypes':
         return <FileType2 size={16} />;
     }
@@ -396,6 +424,40 @@ export default function AgriNoticeManagement() {
             </select>
 
             <select
+              value={filterDepartment}
+              onChange={(e) => {
+                setFilterDepartment(e.target.value);
+                setPage(1);
+              }}
+              className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium text-gray-700 outline-none"
+            >
+              <option value="all">All Departments</option>
+              {options.departments.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.nameEn || dept.name}
+                  {dept.nameSi ? ` (${dept.nameSi})` : ''}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filterInstitution}
+              onChange={(e) => {
+                setFilterInstitution(e.target.value);
+                setPage(1);
+              }}
+              className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium text-gray-700 outline-none"
+            >
+              <option value="all">All Institutions</option>
+              {options.institutions.map((inst) => (
+                <option key={inst.id} value={inst.id}>
+                  {inst.nameEn || inst.name}
+                  {inst.nameSi ? ` (${inst.nameSi})` : ''}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={filterStatus}
               onChange={(e) => {
                 setFilterStatus(e.target.value);
@@ -422,6 +484,8 @@ export default function AgriNoticeManagement() {
 
             {(search ||
               filterCategory !== 'all' ||
+              filterDepartment !== 'all' ||
+              filterInstitution !== 'all' ||
               filterStatus !== 'all' ||
               filterExpiry !== 'all') && (
               <button
@@ -478,8 +542,16 @@ export default function AgriNoticeManagement() {
                         .join(' • ');
                       const categoryLabel =
                         item.category?.nameEn || item.category?.name || item.category?.nameSi || '—';
-                      const ministryLabel = item.ministryEn || item.ministry || item.ministrySi || '—';
+                      const ministryLabel =
+                        item.department?.nameEn ||
+                        item.department?.name ||
+                        item.ministryEn ||
+                        item.ministry ||
+                        item.ministrySi ||
+                        '—';
                       const institutionLabel =
+                        item.institution?.nameEn ||
+                        item.institution?.name ||
                         item.issuingInstitutionEn ||
                         item.issuingInstitution ||
                         item.issuingInstitutionSi ||

@@ -131,10 +131,14 @@ export default function AgriNotices() {
     cat ? pick(cat.nameEn, cat.nameSi, cat.name) : '';
 
   const getMinistry = (item: AgriNoticeItem) =>
-    pick(item.ministryEn, item.ministrySi, item.ministry);
+    (item.department
+      ? pick(item.department.nameEn, item.department.nameSi, item.department.name)
+      : '') || pick(item.ministryEn, item.ministrySi, item.ministry);
 
   const getInstitution = (item: AgriNoticeItem) =>
-    pick(item.issuingInstitutionEn, item.issuingInstitutionSi, item.issuingInstitution);
+    (item.institution
+      ? pick(item.institution.nameEn, item.institution.nameSi, item.institution.name)
+      : '') || pick(item.issuingInstitutionEn, item.issuingInstitutionSi, item.issuingInstitution);
 
   const getRegion = (item: AgriNoticeItem) =>
     pick(item.regionOrDistrictEn, item.regionOrDistrictSi, item.regionOrDistrict) ||
@@ -653,7 +657,7 @@ export default function AgriNotices() {
                                 </h3>
                               </Link>
 
-                              {getMinistry(item) && (
+                              {(getMinistry(item) || getInstitution(item)) && (
                                 <p className="text-[11px] font-semibold text-emerald-800/90 mt-0.5 truncate">
                                   {[getMinistry(item), getInstitution(item)]
                                     .filter(Boolean)

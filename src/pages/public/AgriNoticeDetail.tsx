@@ -114,18 +114,23 @@ export default function AgriNoticeDetail() {
     return pick(notice.category.nameEn, notice.category.nameSi, notice.category.name);
   }, [notice, isSinhala]);
 
-  const ministry = useMemo(
-    () => (notice ? pick(notice.ministryEn, notice.ministrySi, notice.ministry) : ''),
-    [notice, isSinhala]
-  );
+  const ministry = useMemo(() => {
+    if (!notice) return '';
+    return (
+      (notice.department
+        ? pick(notice.department.nameEn, notice.department.nameSi, notice.department.name)
+        : '') || pick(notice.ministryEn, notice.ministrySi, notice.ministry)
+    );
+  }, [notice, isSinhala]);
 
-  const institution = useMemo(
-    () =>
-      notice
-        ? pick(notice.issuingInstitutionEn, notice.issuingInstitutionSi, notice.issuingInstitution)
-        : '',
-    [notice, isSinhala]
-  );
+  const institution = useMemo(() => {
+    if (!notice) return '';
+    return (
+      (notice.institution
+        ? pick(notice.institution.nameEn, notice.institution.nameSi, notice.institution.name)
+        : '') || pick(notice.issuingInstitutionEn, notice.issuingInstitutionSi, notice.issuingInstitution)
+    );
+  }, [notice, isSinhala]);
 
   const region = useMemo(
     () =>
@@ -454,7 +459,7 @@ export default function AgriNoticeDetail() {
                 <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
                     <Landmark className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>{isSinhala ? 'අමාත්‍යාංශය' : 'Ministry'}</span>
+                    <span>{isSinhala ? 'දෙපාර්තමේන්තුව / අමාත්‍යාංශය' : 'Department / Ministry'}</span>
                   </div>
                   <p className="text-xs sm:text-sm font-bold text-gray-900">{ministry}</p>
                 </div>

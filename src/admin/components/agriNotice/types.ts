@@ -31,6 +31,32 @@ export interface AgriNoticeCategoryItem {
   updatedAt?: string;
 }
 
+export interface AgriNoticeDepartmentItem {
+  id: string;
+  slug: string;
+  name: string;
+  nameEn: string;
+  nameSi: string;
+  _count?: {
+    notices: number;
+  };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AgriNoticeInstitutionItem {
+  id: string;
+  slug: string;
+  name: string;
+  nameEn: string;
+  nameSi: string;
+  _count?: {
+    notices: number;
+  };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface AgriDocumentTypeItem {
   id: string;
   slug: string;
@@ -88,6 +114,10 @@ export interface AgriNoticeItem {
   slug: string;
   categoryId?: string | null;
   category?: AgriNoticeCategoryItem | null;
+  departmentId?: string | null;
+  department?: AgriNoticeDepartmentItem | null;
+  institutionId?: string | null;
+  institution?: AgriNoticeInstitutionItem | null;
   userId?: string | null;
   user?: AgriNoticeUserSummary | null;
   refNo: string;
@@ -129,10 +159,12 @@ export interface AgriNoticeItem {
 
 export interface AgriNoticeFormOptions {
   categories: AgriNoticeCategoryItem[];
+  departments: AgriNoticeDepartmentItem[];
+  institutions: AgriNoticeInstitutionItem[];
   documentTypes: AgriDocumentTypeItem[];
 }
 
-export type NoticeLookupTabKey = 'categories' | 'documentTypes';
+export type NoticeLookupTabKey = 'categories' | 'departments' | 'institutions' | 'documentTypes';
 
 export interface NoticeLookupConfig {
   key: NoticeLookupTabKey;
@@ -155,6 +187,26 @@ export const NOTICE_LOOKUP_CONFIGS: Record<NoticeLookupTabKey, NoticeLookupConfi
     countLabel: 'Notices',
     placeholderEn: 'e.g., Procurement & Tenders, Gazette Notices',
     placeholderSi: 'උදා: ප්‍රසම්පාදන හා ටෙන්ඩර් දැන්වීම්, ගැසට් නිවේදන',
+  },
+  departments: {
+    key: 'departments',
+    endpoint: 'agri-notices/departments',
+    singularLabel: 'Department / Ministry',
+    pluralLabel: 'Departments & Ministries',
+    countField: 'notices',
+    countLabel: 'Notices',
+    placeholderEn: 'e.g., Ministry of Agriculture, Department of Agriculture',
+    placeholderSi: 'උදා: කෘෂිකර්ම අමාත්‍යාංශය, කෘෂිකර්ම දෙපාර්තමේන්තුව',
+  },
+  institutions: {
+    key: 'institutions',
+    endpoint: 'agri-notices/institutions',
+    singularLabel: 'Issuing Institution',
+    pluralLabel: 'Issuing Institutions',
+    countField: 'notices',
+    countLabel: 'Notices',
+    placeholderEn: 'e.g., Horticultural Crop Research & Development Institute',
+    placeholderSi: 'උදා: උද්‍යාන බෝග පර්යේෂණ හා සංවර්ධන ආයතනය',
   },
   documentTypes: {
     key: 'documentTypes',

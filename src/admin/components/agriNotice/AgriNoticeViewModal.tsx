@@ -47,9 +47,18 @@ export default function AgriNoticeViewModal({
   const displayCategory = item.category
     ? pick(item.category.nameEn, item.category.nameSi, item.category.name)
     : '';
-  const displayMinistry = pick(item.ministryEn, item.ministrySi, item.ministry) || '—';
+  const displayMinistry =
+    (item.department
+      ? pick(item.department.nameEn, item.department.nameSi, item.department.name)
+      : '') ||
+    pick(item.ministryEn, item.ministrySi, item.ministry) ||
+    '—';
   const displayInstitution =
-    pick(item.issuingInstitutionEn, item.issuingInstitutionSi, item.issuingInstitution) || '—';
+    (item.institution
+      ? pick(item.institution.nameEn, item.institution.nameSi, item.institution.name)
+      : '') ||
+    pick(item.issuingInstitutionEn, item.issuingInstitutionSi, item.issuingInstitution) ||
+    '—';
   const displayRegion =
     pick(item.regionOrDistrictEn, item.regionOrDistrictSi, item.regionOrDistrict) ||
     (isSi ? 'දිවයින පුරා / සඳහන් කර නැත' : 'Island-wide / Not specified');

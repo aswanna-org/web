@@ -35,6 +35,8 @@ interface DraftDocumentRow {
 
 interface NoticeFormData {
   categoryId: string;
+  departmentId: string;
+  institutionId: string;
   refNo: string;
   titleEn: string;
   titleSi: string;
@@ -88,6 +90,8 @@ const hasRichContent = (html?: string | null): boolean => {
 
 const createEmptyForm = (defaultCategoryId = ''): NoticeFormData => ({
   categoryId: defaultCategoryId,
+  departmentId: '',
+  institutionId: '',
   refNo: '',
   titleEn: '',
   titleSi: '',
@@ -162,15 +166,22 @@ export default function AgriNoticeFormModal({
       setSlugManuallyEdited(true);
       setForm({
         categoryId: editingItem.categoryId || '',
+        departmentId: editingItem.departmentId || '',
+        institutionId: editingItem.institutionId || '',
         refNo: editingItem.refNo || '',
         titleEn: editingItem.titleEn || editingItem.title || '',
         titleSi: editingItem.titleSi || '',
         slug: editingItem.slug || '',
-        ministryEn: editingItem.ministryEn || editingItem.ministry || '',
-        ministrySi: editingItem.ministrySi || '',
+        ministryEn:
+          editingItem.department?.nameEn || editingItem.ministryEn || editingItem.ministry || '',
+        ministrySi: editingItem.department?.nameSi || editingItem.ministrySi || '',
         issuingInstitutionEn:
-          editingItem.issuingInstitutionEn || editingItem.issuingInstitution || '',
-        issuingInstitutionSi: editingItem.issuingInstitutionSi || '',
+          editingItem.institution?.nameEn ||
+          editingItem.issuingInstitutionEn ||
+          editingItem.issuingInstitution ||
+          '',
+        issuingInstitutionSi:
+          editingItem.institution?.nameSi || editingItem.issuingInstitutionSi || '',
         publishedDate: toDateInputValue(editingItem.publishedDate),
         autoRemoveDate: toDateInputValue(editingItem.autoRemoveDate),
         closingTime: editingItem.closingTime || '',
@@ -426,6 +437,8 @@ export default function AgriNoticeFormModal({
 
       const payload = {
         categoryId: form.categoryId || null,
+        departmentId: form.departmentId || null,
+        institutionId: form.institutionId || null,
         refNo: form.refNo.trim(),
         title: form.titleEn.trim() || form.titleSi.trim(),
         titleEn: form.titleEn.trim(),
@@ -662,59 +675,82 @@ export default function AgriNoticeFormModal({
               </div>
             </div>
 
-            {/* Bilingual Ministry */}
+            {/* Department / Ministry & Issuing Institution Dropdowns */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  Ministry (English)
-                </label>
-                <input
-                  type="text"
-                  value={form.ministryEn}
-                  onChange={(e) => updateField('ministryEn', e.target.value)}
-                  placeholder="e.g., Ministry of Agriculture"
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[11px] font-bold text-gray-700">
+                    Department / Ministry (දෙපාර්තමේන්තුව / අමාත්‍යාංශය)
+                  </label>
+                  <span className="text-[10px] font-medium text-gray-400">
+                    {options.departments.length} option(s)
+                  </span>
+                </div>
+                <select
+                  value={form.departmentId}
+                  onChange={(e) => {
+                    const selectedId = e.target.value;
+                    const match = options.departments.find((d) => d.id === selectedId);
+                    setForm((prev) => ({
+                      ...prev,
+                      departmentId: selectedId,
+                      ministryEn: match ? match.nameEn || match.name || '' : '',
+                      ministrySi: match ? match.nameSi || '' : '',
+                    }));
+                  }}
                   className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none"
-                />
+                >
+                  <option value="">-- Select Department / Ministry --</option>
+                  {options.departments.map((dept) => (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.nameEn || dept.name}
+                      {dept.nameSi ? ` — ${dept.nameSi}` : ''}
+                    </option>
+                  ))}
+                </select>
+                {options.departments.length === 0 && (
+                  <p className="text-[10px] text-amber-600 mt-1">
+                    No departments yet. Add them under the &ldquo;Departments&rdquo; tab.
+                  </p>
+                )}
               </div>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  අමාත්‍යාංශය (සිංහල)
-                </label>
-                <input
-                  type="text"
-                  value={form.ministrySi}
-                  onChange={(e) => updateField('ministrySi', e.target.value)}
-                  placeholder="උදා: කෘෂිකර්ම අමාත්‍යාංශය"
-                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none"
-                />
-              </div>
-            </div>
 
-            {/* Bilingual Issuing Institution */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  Issuing Institution (English)
-                </label>
-                <input
-                  type="text"
-                  value={form.issuingInstitutionEn}
-                  onChange={(e) => updateField('issuingInstitutionEn', e.target.value)}
-                  placeholder="e.g., Department of Agriculture - Peradeniya"
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[11px] font-bold text-gray-700">
+                    Issuing Institution (නිකුත් කරන ආයතනය)
+                  </label>
+                  <span className="text-[10px] font-medium text-gray-400">
+                    {options.institutions.length} option(s)
+                  </span>
+                </div>
+                <select
+                  value={form.institutionId}
+                  onChange={(e) => {
+                    const selectedId = e.target.value;
+                    const match = options.institutions.find((inst) => inst.id === selectedId);
+                    setForm((prev) => ({
+                      ...prev,
+                      institutionId: selectedId,
+                      issuingInstitutionEn: match ? match.nameEn || match.name || '' : '',
+                      issuingInstitutionSi: match ? match.nameSi || '' : '',
+                    }));
+                  }}
                   className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  නිකුත් කරන ආයතනය (සිංහල)
-                </label>
-                <input
-                  type="text"
-                  value={form.issuingInstitutionSi}
-                  onChange={(e) => updateField('issuingInstitutionSi', e.target.value)}
-                  placeholder="උදා: කෘෂිකර්ම දෙපාර්තමේන්තුව - පේරාදෙණිය"
-                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none"
-                />
+                >
+                  <option value="">-- Select Issuing Institution --</option>
+                  {options.institutions.map((inst) => (
+                    <option key={inst.id} value={inst.id}>
+                      {inst.nameEn || inst.name}
+                      {inst.nameSi ? ` — ${inst.nameSi}` : ''}
+                    </option>
+                  ))}
+                </select>
+                {options.institutions.length === 0 && (
+                  <p className="text-[10px] text-amber-600 mt-1">
+                    No institutions yet. Add them under the &ldquo;Institutions&rdquo; tab.
+                  </p>
+                )}
               </div>
             </div>
 
