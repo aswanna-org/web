@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import DOMPurify from 'dompurify';
 import {
   X,
   Edit,
@@ -19,6 +18,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import ImageLightbox from '../../../components/common/ImageLightbox';
+import { sanitizeHtml } from '../../../utils/sanitize';
 import type { AgriNoticeItem } from './types';
 
 interface AgriNoticeViewModalProps {
@@ -288,7 +288,7 @@ export default function AgriNoticeViewModal({
             {displayDetails ? (
               <div
                 className="prose prose-sm max-w-none text-gray-700"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(displayDetails) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayDetails) }}
               />
             ) : (
               <p className="text-xs text-gray-400 italic">No details provided.</p>
@@ -303,7 +303,7 @@ export default function AgriNoticeViewModal({
             {displayInstructions ? (
               <div
                 className="prose prose-sm max-w-none text-emerald-950/90"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(displayInstructions) }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(displayInstructions) }}
               />
             ) : (
               <p className="text-xs text-gray-400 italic">No submission instructions provided.</p>

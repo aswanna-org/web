@@ -10,43 +10,13 @@ import {
   Layers
 } from 'lucide-react';
 import { SRI_LANKA_PROVINCES, type DistrictOption } from '../../../data/sriLankaLocations';
-
-interface MarketplaceImage {
-  id: string;
-  imageUrl: string;
-  isPrimary: boolean;
-  slug: string;
-  activeState: boolean;
-}
-
-interface MarketplaceCategory {
-  id: string;
-  nameEn: string;
-  nameSi: string;
-  slug: string;
-}
-
-interface Marketplace {
-  id: string;
-  slug: string;
-  titleEn: string;
-  titleSi: string;
-  districtEn: string;
-  districtSi: string;
-  locationEn?: string | null;
-  locationSi?: string | null;
-  priceEn?: string | null;
-  priceSi?: string | null;
-  phoneNumber?: string | null;
-  ownerNameEn?: string | null;
-  ownerNameSi?: string | null;
-  descriptionEn?: string | null;
-  descriptionSi?: string | null;
-  activeState: boolean;
-  isPublished: boolean;
-  categoryId: string;
-  images?: MarketplaceImage[];
-}
+import {
+  marketplaceService,
+  type Marketplace,
+  type MarketplaceCategory,
+  type MarketplaceImage,
+} from '../../../services/marketplace.service';
+import { ApiError } from '../../../services/apiClient';
 
 interface Props {
   isOpen: boolean;
@@ -55,8 +25,6 @@ interface Props {
   categories: MarketplaceCategory[];
   onSuccess: () => void;
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export default function MarketplaceFormModal({
   isOpen,
@@ -190,47 +158,33 @@ export default function MarketplaceFormModal({
   };
 
   const handleDeleteExistingImage = async (imageId: string) => {
-    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/images/${imageId}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: token ? (token.startsWith('Bearer ') ? token : `Bearer ${token}`) : ''
-        }
-      });
-      if (res.ok) {
-        setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
-      } else {
-        const data = await res.json();
-        alert(data.error || 'Failed to delete image');
-      }
+      await marketplaceService.deleteImage(imageId);
+      setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
     } catch (err) {
-      console.error('Error deleting image:', err);
+      if (err instanceof ApiError) {
+        alert(err.message || 'Failed to delete image');
+      } else {
+        console.error('Error deleting image:', err);
+      }
     }
   };
 
   const handleSetPrimaryImage = async (imageId: string) => {
-    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/images/${imageId}/primary`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: token ? (token.startsWith('Bearer ') ? token : `Bearer ${token}`) : ''
-        }
-      });
-      if (res.ok) {
-        setExistingImages((prev) =>
-          prev.map((img) => ({
-            ...img,
-            isPrimary: img.id === imageId
-          }))
-        );
-      } else {
-        const data = await res.json();
-        alert(data.error || 'Failed to set primary image');
-      }
+      await marketplaceService.setPrimaryImage(imageId);
+      setExistingImages((prev) =>
+        prev.map((img) => ({
+          ...img,
+          isPrimary: img.id === imageId,
+        }))
+      );
     } catch (err) {
-      console.error('Error setting primary image:', err);
+      if (err instanceof ApiError) {
+        alert(err.message || 'Failed to set primary image');
+      } else {
+        console.error('Error setting primary image:', err);
+      }
     }
   };
 
@@ -253,7 +207,6 @@ export default function MarketplaceFormModal({
     setError(null);
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
       const formData = new FormData();
       formData.append('categoryId', categoryId);
       formData.append('titleEn', titleEn.trim());
@@ -277,29 +230,13 @@ export default function MarketplaceFormModal({
         formData.append('images', file);
       });
 
-      const url = itemToEdit
-        ? `${API_BASE_URL}/marketplace/${itemToEdit.id}`
-        : `${API_BASE_URL}/marketplace`;
-      const method = itemToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          ...(token ? { Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}` } : {})
-        },
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || errorData.message || 'Failed to save listing');
-      }
+      await marketplaceService.saveListing(formData, itemToEdit?.id);
 
       onSuccess();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message || 'An unexpected error occurred');
+      setError(err instanceof Error && err.message ? err.message : 'An unexpected error occurred');
     } finally {
       setIsSubmitting(false);
     }

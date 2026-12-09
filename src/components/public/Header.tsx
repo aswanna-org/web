@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import FontSizeSwitcher from './FontSizeSwitcher';
 import { useLocalizedPath } from '../../utils/language';
+import { isAdminRole } from '../../utils/roles';
 
 interface Category {
   id: string;
@@ -19,7 +21,8 @@ interface Category {
 export default function Header() {
   const { t, i18n } = useTranslation();
   const { l } = useLocalizedPath();
-  const { user, logout, openLoginModal, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const [openMobileCategories, setOpenMobileCategories] = useState<Record<string, boolean>>({});
@@ -176,7 +179,7 @@ export default function Header() {
                   <LayoutDashboard size={14} className="text-emerald-300" />
                   <span>Dashboard</span>
                 </Link>
-                {user?.role === 'ADMIN' && (
+                {isAdminRole(user?.role) && (
                   <Link
                     to="/admin"
                     className="glass-btn h-[38px] px-3 sm:px-4 text-xs sm:text-sm font-bold text-amber-200"
@@ -331,7 +334,7 @@ export default function Header() {
                     <LayoutDashboard size={18} className="text-emerald-300" />
                     <span>My Dashboard</span>
                   </Link>
-                  {user?.role === 'ADMIN' && (
+                  {isAdminRole(user?.role) && (
                     <Link
                       to="/admin"
                       onClick={() => setIsMobileMenuOpen(false)}

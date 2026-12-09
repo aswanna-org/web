@@ -12,6 +12,7 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import ImageLightbox, { type LightboxImage } from '../../components/common/ImageLightbox';
 import { getShareUrl } from '../../utils/shareUrl';
+import { cleanPhone, buildWhatsAppUrl } from '../../utils/phone';
 import { useLocalizedPath } from '../../utils/language';
 import type { MushroomSupplierItem } from '../../admin/components/mushroom/types';
 
@@ -158,23 +159,11 @@ export default function MushroomDetail() {
     }
   };
 
-  const cleanPhone = (phone?: string | null) => {
-    if (!phone) return '';
-    return phone.replace(/[^0-9+]/g, '');
-  };
-
-  const getWhatsAppLink = (number?: string | null, name?: string) => {
-    const raw = cleanPhone(number);
-    if (!raw) return '#';
-    let formatted = raw.replace('+', '');
-    if (formatted.startsWith('0')) {
-      formatted = '94' + formatted.slice(1);
-    }
-    const message = encodeURIComponent(
+  const getWhatsAppLink = (number?: string | null, name?: string) =>
+    buildWhatsAppUrl(
+      number,
       `ආයුබෝවන්, මම අස්වැන්න (Aswanna) මගින් ${name || 'ඔබගේ බිම්මල් ව්‍යාපාරය'} දුටුවෙමි. බීජ හා නිෂ්පාදන පිළිබඳ වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`
     );
-    return `https://wa.me/${formatted}?text=${message}`;
-  };
 
   const formatPrice = (val?: string | null) => {
     if (!val) return '—';

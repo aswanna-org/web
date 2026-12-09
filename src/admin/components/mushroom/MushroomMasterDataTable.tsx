@@ -12,8 +12,7 @@ import {
 } from 'lucide-react';
 import type { MushroomAssociateOption } from './types';
 import { generateFrontendSlug } from './MushroomFormModal';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { mushroomService } from '../../../services/mushroom.service';
 
 interface MushroomMasterDataTableProps {
   title: string;
@@ -53,22 +52,16 @@ export default function MushroomMasterDataTable({
   const fetchItems = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      params.append('page', String(page));
-      params.append('limit', String(limit));
-      if (search.trim()) params.append('search', search.trim());
-      if (statusFilter !== 'all') {
-        params.append('activeOnly', statusFilter === 'active' ? 'true' : 'false');
-      }
+      const { items: dataItems, pagination } = await mushroomService.getMasterData(endpoint, {
+        page,
+        limit,
+        search: search.trim() || undefined,
+        activeOnly: statusFilter !== 'all' ? (statusFilter === 'active' ? 'true' : 'false') : undefined
+      });
 
-      const res = await fetch(`${API_BASE_URL}/${endpoint}?${params.toString()}`);
-      if (!res.ok) return;
-      const json = await res.json();
-
-      const dataItems = json.items || json.data || [];
-      setItems(Array.isArray(dataItems) ? dataItems : []);
-      setTotalPages(json.totalPages || json.meta?.totalPages || 1);
-      setTotalCount(json.total || json.meta?.total || dataItems.length || 0);
+      setItems(dataItems);
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error(`Failed to load ${title}:`, err);
     } finally {
@@ -108,8 +101,7 @@ export default function MushroomMasterDataTable({
     setSaving(true);
     setErrorMsg(null);
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         nameEn: nameEn.trim() || nameSi.trim(),
         nameSi: nameSi.trim() || nameEn.trim(),
         activeState
@@ -119,30 +111,13 @@ export default function MushroomMasterDataTable({
         payload.slug = generateFrontendSlug(nameEn || nameSi, endpoint);
       }
 
-      const url = editingItem
-        ? `${API_BASE_URL}/${endpoint}/${editingItem.id}`
-        : `${API_BASE_URL}/${endpoint}`;
-      const method = editingItem ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to save ${itemSingular}.`);
-      }
+      await mushroomService.saveMasterData(endpoint, payload, editingItem?.id);
 
       setIsModalOpen(false);
       fetchItems();
       onDataChanged?.();
     } catch (err: any) {
-      setErrorMsg(err.message || 'An error occurred while saving.');
+      setErrorMsg(err.message || `Failed to save ${itemSingular}.`);
     } finally {
       setSaving(false);
     }
@@ -150,17 +125,9 @@ export default function MushroomMasterDataTable({
 
   const handleToggleStatus = async (item: MushroomAssociateOption) => {
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/${endpoint}/${item.id}/toggle-status`, {
-        method: 'PATCH',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
-      if (res.ok) {
-        fetchItems();
-        onDataChanged?.();
-      }
+      await mushroomService.toggleMasterDataStatus(endpoint, item.id);
+      fetchItems();
+      onDataChanged?.();
     } catch (err) {
       console.error('Failed to toggle status:', err);
     }
@@ -171,17 +138,9 @@ export default function MushroomMasterDataTable({
       return;
     }
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
-        method: 'DELETE',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
-      if (res.ok) {
-        fetchItems();
-        onDataChanged?.();
-      }
+      await mushroomService.deleteMasterData(endpoint, id);
+      fetchItems();
+      onDataChanged?.();
     } catch (err) {
       console.error('Failed to delete item:', err);
     }

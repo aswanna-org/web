@@ -13,11 +13,10 @@ import {
 import { useConfirm } from '../ConfirmDialog';
 import AgriNoticeLookupModal from './AgriNoticeLookupModal';
 import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
   type AgriNoticeLookupItem,
   type NoticeLookupConfig,
 } from './types';
+import { agriNoticeService } from '../../../services/agriNotice.service';
 
 interface AgriNoticeMasterDataTableProps {
   config: NoticeLookupConfig;
@@ -44,22 +43,12 @@ export default function AgriNoticeMasterDataTable({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const params = new URLSearchParams();
-      if (search.trim()) params.append('search', search.trim());
-      const query = params.toString() ? `?${params.toString()}` : '';
-
-      const res = await fetch(`${API_BASE_URL}/${config.endpoint}${query}`, {
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to load ${config.pluralLabel}.`);
-      }
-
-      const list = json.data || json.items || [];
-      setItems(Array.isArray(list) ? list : []);
-    } catch (err: any) {
-      setErrorMsg(err.message || `Failed to fetch ${config.pluralLabel}.`);
+      const list = await agriNoticeService.getLookups(config.endpoint, search);
+      setItems(list);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error && err.message ? err.message : `Failed to fetch ${config.pluralLabel}.`
+      );
     } finally {
       setLoading(false);
     }
@@ -86,20 +75,16 @@ export default function AgriNoticeMasterDataTable({
 
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/${config.endpoint}/${item.id}`, {
-        method: 'DELETE',
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to delete ${config.singularLabel}.`);
-      }
-
+      await agriNoticeService.deleteLookup(config.endpoint, item.id);
       showToast(`${config.singularLabel} deleted successfully.`);
       fetchItems();
       onDataChanged?.();
-    } catch (err: any) {
-      setErrorMsg(err.message || `Failed to delete ${config.singularLabel}.`);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error && err.message
+          ? err.message
+          : `Failed to delete ${config.singularLabel}.`
+      );
     }
   };
 

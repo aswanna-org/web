@@ -14,8 +14,7 @@ import PageHero from '../../components/public/PageHero';
 import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
-import ManIcon from '@mui/icons-material/Man';
-import WomanIcon from '@mui/icons-material/Woman';
+import { ManIcon, WomanIcon } from '../../components/icons/GenderIcons';
 
 export interface AscOfficerItem {
   id?: string;

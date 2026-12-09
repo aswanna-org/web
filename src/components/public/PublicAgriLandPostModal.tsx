@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Upload, Trash2, Loader2, Star, Check, AlertCircle, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import {
   SRI_LANKA_PROVINCES,
   getDistrictsForProvince,
@@ -246,7 +247,8 @@ export default function PublicAgriLandPostModal({
 }: PublicAgriLandPostModalProps) {
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
-  const { user, isAuthenticated, openLoginModal } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   const [currentStep, setCurrentStep] = useState<StepKey>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -582,7 +584,12 @@ export default function PublicAgriLandPostModal({
   if (!isOpen) return null;
 
   // Step Navigation
-  const goToStep = (step: StepKey) => {
+  // Record timestamp whenever step changes or modal opens to guard against accidental submit clicks
+  useEffect(() => {
+    stepTransitionTimeRef.current = Date.now();
+  }, [currentStep, isOpen]);
+
+  const handleGoToStep = (step: StepKey) => {
     if (step > currentStep) {
       if (currentStep === 1) {
         if (!title.trim()) {
@@ -601,7 +608,6 @@ export default function PublicAgriLandPostModal({
     }
     setError(null);
     setCurrentStep(step);
-    stepTransitionTimeRef.current = Date.now();
   };
 
   const handleNextStep = () => {
@@ -907,7 +913,7 @@ export default function PublicAgriLandPostModal({
                 <React.Fragment key={step.num}>
                   <button
                     type="button"
-                    onClick={() => goToStep(step.num)}
+                    onClick={() => handleGoToStep(step.num)}
                     className="flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-left shrink-0"
                   >
                     <span

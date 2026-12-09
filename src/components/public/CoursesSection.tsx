@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { GraduationCap, ArrowUpRight, DollarSign, Clock, Sparkles } from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Card from '../ui/Card';
-import { formatQualificationLevel, formatDurationUnit } from '../../pages/public/EducationDetail';
+import { formatQualificationLevel, formatDurationUnit } from '../../utils/educationFormat';
 
 export default function CoursesSection() {
   const { t, i18n } = useTranslation();

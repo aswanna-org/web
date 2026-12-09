@@ -12,6 +12,7 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import GoogleAd from '../../components/common/GoogleAd';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { SRI_LANKA_PROVINCES, getDistricts, getDistrictsForProvince, getDSDsForDistrict, getGNDsForDSD } from '../../data/sriLankaLocations';
 
 interface Job {
@@ -225,7 +226,8 @@ export default function Careers() {
     skills: [] as string[]
   });
 
-  const { isAuthenticated, token, user, openLoginModal } = useAuth();
+  const { isAuthenticated, token, user } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   // Fetch categories & available daily skills on mount

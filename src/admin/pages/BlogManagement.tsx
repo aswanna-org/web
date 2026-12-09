@@ -5,14 +5,8 @@ import RichTextEditor from '../components/RichTextEditor';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
 import { sanitizeHtml } from '../../utils/sanitize';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface BlogItem {
-  id: string; title?: string; sinhalaTitle?: string; slug?: string;
-  content?: string; sinhalaContent?: string; image?: string;
-  authorName?: string; authorEmail?: string; authorAvatar?: string; createdAt: string;
-}
+import { ApiError } from '../../services/apiClient';
+import { blogService, type BlogItem, type BlogComment } from '../../services/blog.service';
 
 const defaultForm = { title: '', sinhalaTitle: '', slug: '', content: '', sinhalaContent: '', image: '', authorName: '', authorEmail: '', authorAvatar: '' };
 
@@ -31,21 +25,17 @@ export default function BlogManagement() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [commentsModalItem, setCommentsModalItem] = useState<BlogItem | null>(null);
-  const [comments, setComments] = useState<any[]>([]);
+  const [comments, setComments] = useState<BlogComment[]>([]);
   const [isLoadingComments, setIsLoadingComments] = useState(false);
-
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = { Authorization: `Bearer ${token}` };
 
   const fetchItems = async (page = 1) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/blogs?page=${page}&limit=15`, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setItems(data.data || []);
-        if (data.meta) setTotalPages(data.meta.totalPages);
-      }
+      const { items: fetchedItems, pagination } = await blogService.getBlogs({ page, limit: 15 });
+      setItems(fetchedItems);
+      setTotalPages(pagination.totalPages);
+    } catch (err) {
+      console.error(err);
     } finally { setIsLoading(false); }
   };
 
@@ -77,18 +67,18 @@ export default function BlogManagement() {
       }
     });
     if (imageFile) fd.append('image', imageFile);
-    const method = editingId ? 'PUT' : 'POST';
-    const url = editingId ? `${API_BASE_URL}/blogs/${editingId}` : `${API_BASE_URL}/blogs`;
     try {
-      const res = await fetch(url, { method, headers: authHeaders, body: fd });
-      if (res.ok) { setIsModalOpen(false); fetchItems(currentPage); }
-      else {
-        const errorData = await res.json();
-        alert(`Error: ${errorData.error || 'Failed to save blog'}`);
-      }
+      await blogService.saveBlog(fd, editingId);
+      setIsModalOpen(false);
+      fetchItems(currentPage);
     } catch (err) {
       console.error(err);
-      alert('Network error occurred while saving.');
+      if (err instanceof ApiError) {
+        const errorData = err.payload as { error?: string } | null;
+        alert(`Error: ${errorData?.error || 'Failed to save blog'}`);
+      } else {
+        alert('Network error occurred while saving.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -101,19 +91,20 @@ export default function BlogManagement() {
       message: 'Are you sure you want to delete this blog post? This action cannot be undone.',
       confirmText: 'Delete Blog'
     })) return;
-    await fetch(`${API_BASE_URL}/blogs/${id}`, { method: 'DELETE', headers: authHeaders });
-    fetchItems(currentPage);
+    try {
+      await blogService.deleteBlog(id);
+      fetchItems(currentPage);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const openComments = async (item: BlogItem) => {
     setCommentsModalItem(item);
     setIsLoadingComments(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/blogs/${item.id}/comments`);
-      if (res.ok) {
-        const data = await res.json();
-        setComments(Array.isArray(data) ? data : []);
-      }
+      const data = await blogService.getComments(item.id);
+      setComments(data);
     } catch (err) {
       console.error(err);
     } finally {
@@ -129,18 +120,15 @@ export default function BlogManagement() {
       confirmText: 'Delete Comment'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/blogs/comments/${commentId}`, {
-        method: 'DELETE',
-        headers: authHeaders,
-      });
-      if (res.ok) {
-        setComments(prev => prev.filter(c => c.id !== commentId));
-      } else {
-        alert('Failed to delete comment.');
-      }
+      await blogService.deleteComment(commentId);
+      setComments(prev => prev.filter(c => c.id !== commentId));
     } catch (err) {
       console.error(err);
-      alert('Error deleting comment.');
+      if (err instanceof ApiError) {
+        alert('Failed to delete comment.');
+      } else {
+        alert('Error deleting comment.');
+      }
     }
   };
 

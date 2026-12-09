@@ -9,13 +9,16 @@ import {
   Save,
 } from 'lucide-react';
 import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
   generateFrontendSlug,
   type AgriOpportunityLookupItem,
   type LookupConfig,
   type SlugStatus,
 } from './types';
+import { ApiError } from '../../../services/apiClient';
+import {
+  agriOpportunityService,
+  getAgriOpportunityErrorMessage,
+} from '../../../services/agriOpportunity.service';
 
 interface AgriOpportunityLookupModalProps {
   isOpen: boolean;
@@ -102,23 +105,12 @@ export default function AgriOpportunityLookupModal({
 
     const timer = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({
-          type: config.typeParam,
-          slug: normalized,
-        });
-        if (editingItem?.id) params.append('excludeId', editingItem.id);
-
-        const res = await fetch(
-          `${API_BASE_URL}/agri-training-opportunities/check-lookup-slug?${params.toString()}`
+        const json = await agriOpportunityService.checkLookupSlug(
+          config.typeParam,
+          normalized,
+          editingItem?.id
         );
-        const json = await res.json();
         if (cancelled) return;
-
-        if (!res.ok) {
-          setSlugStatus('invalid');
-          setSlugMessage(json.error || 'Unable to verify slug.');
-          return;
-        }
 
         if (json.available) {
           setSlugStatus('available');
@@ -127,10 +119,14 @@ export default function AgriOpportunityLookupModal({
           setSlugStatus('taken');
           setSlugMessage(json.message || 'This slug is already in use.');
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setSlugStatus('invalid');
-          setSlugMessage('Failed to reach server for slug verification.');
+          setSlugMessage(
+            err instanceof ApiError
+              ? getAgriOpportunityErrorMessage(err, 'Unable to verify slug.')
+              : 'Failed to reach server for slug verification.'
+          );
         }
       }
     }, 350);
@@ -176,51 +172,52 @@ export default function AgriOpportunityLookupModal({
     try {
       // Final backend slug verification before save
       if (!editingItem || normalizedSlug !== editingItem.slug) {
-        const checkParams = new URLSearchParams({
-          type: config.typeParam,
-          slug: normalizedSlug,
-        });
-        if (editingItem?.id) checkParams.append('excludeId', editingItem.id);
-        const verifyRes = await fetch(
-          `${API_BASE_URL}/agri-training-opportunities/check-lookup-slug?${checkParams.toString()}`
-        );
-        const verifyJson = await verifyRes.json();
-        if (!verifyRes.ok || !verifyJson.available) {
-          setSlugStatus('taken');
-          setSlugMessage(verifyJson.message || verifyJson.error || 'Slug is already in use.');
-          setFieldErrors({ slug: verifyJson.message || 'Slug is already in use.' });
-          setSaving(false);
-          return;
+        try {
+          const verifyJson = await agriOpportunityService.checkLookupSlug(
+            config.typeParam,
+            normalizedSlug,
+            editingItem?.id
+          );
+          if (!verifyJson.available) {
+            const msg = verifyJson.message || verifyJson.error || 'Slug is already in use.';
+            setSlugStatus('taken');
+            setSlugMessage(msg);
+            setFieldErrors({ slug: verifyJson.message || 'Slug is already in use.' });
+            setSaving(false);
+            return;
+          }
+        } catch (err) {
+          if (err instanceof ApiError) {
+            const msg = getAgriOpportunityErrorMessage(err, 'Slug is already in use.');
+            setSlugStatus('taken');
+            setSlugMessage(msg);
+            setFieldErrors({ slug: msg });
+            setSaving(false);
+            return;
+          }
+          throw err;
         }
       }
 
-      const url = editingItem
-        ? `${API_BASE_URL}/${config.endpoint}/${editingItem.id}`
-        : `${API_BASE_URL}/${config.endpoint}`;
-      const method = editingItem ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify({
+      const savedItem = await agriOpportunityService.saveLookup(
+        config.endpoint,
+        {
           nameEn: nameEn.trim(),
           nameSi: nameSi.trim(),
           slug: normalizedSlug,
-        }),
-      });
+        },
+        editingItem?.id
+      );
 
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.details || `Failed to save ${config.singularLabel}.`);
-      }
-
-      onSaved(json.data);
+      onSaved(savedItem);
       onClose();
-    } catch (err: any) {
-      setApiError(err.message || `An error occurred while saving ${config.singularLabel}.`);
+    } catch (err) {
+      setApiError(
+        getAgriOpportunityErrorMessage(
+          err,
+          `An error occurred while saving ${config.singularLabel}.`
+        )
+      );
     } finally {
       setSaving(false);
     }

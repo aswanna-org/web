@@ -12,8 +12,7 @@ import {
 } from 'lucide-react';
 import type { MushroomAssociateOption } from './types';
 import { generateFrontendSlug } from './MushroomFormModal';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { mushroomService } from '../../../services/mushroom.service';
 
 export type MushroomMasterDataType =
   | 'category'
@@ -97,7 +96,6 @@ export default function MushroomQuickAddModal({
 
     setSaving(true);
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
       const slug = generateFrontendSlug(nameEn || nameSi, config.endpoint);
 
       const payload = {
@@ -107,27 +105,13 @@ export default function MushroomQuickAddModal({
         activeState: true
       };
 
-      const res = await fetch(`${API_BASE}/${config.endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to create ${config.itemSingular}.`);
-      }
-
-      const createdItem: MushroomAssociateOption = json.data || json;
+      const createdItem = await mushroomService.saveMasterData(config.endpoint, payload);
       onCreated(createdItem);
       setNameEn('');
       setNameSi('');
       onClose();
     } catch (err: any) {
-      setErrorMsg(err.message || 'An error occurred while saving.');
+      setErrorMsg(err.message || `Failed to create ${config.itemSingular}.`);
     } finally {
       setSaving(false);
     }

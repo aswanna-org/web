@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -31,9 +31,8 @@ import PageHero from '../../components/public/PageHero';
 import { getShareUrl } from '../../utils/shareUrl';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { useLocalizedPath } from '../../utils/language';
+import { agriNoticeService } from '../../services/agriNotice.service';
 import type { AgriNoticeItem } from '../../admin/components/agriNotice/types';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const stripHtml = (html?: string | null): string => {
   if (!html) return '';
@@ -53,6 +52,7 @@ export default function AgriNoticeDetail() {
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [nowMs] = useState(() => Date.now());
   const shareMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -71,35 +71,42 @@ export default function AgriNoticeDetail() {
 
   useEffect(() => {
     if (!slug) return;
-    setIsLoading(true);
-    setError(false);
+    const controller = new AbortController();
+    let cancelled = false;
 
-    const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-    const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-
-    fetch(`${API_BASE_URL}/agri-notices/slug/${encodeURIComponent(slug)}`, { headers })
-      .then(async (res) => {
-        if (res.ok) return res.json();
-        const fallback = await fetch(`${API_BASE_URL}/agri-notices/${encodeURIComponent(slug)}`, {
-          headers,
-        });
-        if (fallback.ok) return fallback.json();
-        throw new Error('Not found');
-      })
-      .then((json) => {
-        const data = json.data || json;
-        if (!data || !data.id) throw new Error('Not found');
-        setNotice(data);
-      })
-      .catch((err) => {
+    const loadNotice = async () => {
+      setIsLoading(true);
+      setError(false);
+      try {
+        const data = await agriNoticeService.getNoticeBySlugOrId(slug, controller.signal);
+        if (!cancelled) {
+          setNotice(data);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error('Error fetching agri notice detail:', err);
-        setError(true);
-      })
-      .finally(() => setIsLoading(false));
+        if (!cancelled) {
+          setError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadNotice();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [slug]);
 
-  const pick = (en?: string | null, si?: string | null, base?: string | null): string =>
-    isSinhala ? si || en || base || '' : en || base || si || '';
+  const pick = useCallback(
+    (en?: string | null, si?: string | null, base?: string | null): string =>
+      isSinhala ? si || en || base || '' : en || base || si || '',
+    [isSinhala]
+  );
 
   const title = useMemo(() => {
     if (!notice) return isSinhala ? 'කෘෂි දැන්වීම් විස්තරය' : 'Agri Notice Detail';
@@ -107,12 +114,12 @@ export default function AgriNoticeDetail() {
       pick(notice.titleEn, notice.titleSi, notice.title) ||
       (isSinhala ? 'කෘෂි දැන්වීම' : 'Agri Notice')
     );
-  }, [notice, isSinhala]);
+  }, [notice, isSinhala, pick]);
 
   const categoryLabel = useMemo(() => {
     if (!notice?.category) return '';
     return pick(notice.category.nameEn, notice.category.nameSi, notice.category.name);
-  }, [notice, isSinhala]);
+  }, [notice, pick]);
 
   const ministry = useMemo(() => {
     if (!notice) return '';
@@ -121,7 +128,7 @@ export default function AgriNoticeDetail() {
         ? pick(notice.department.nameEn, notice.department.nameSi, notice.department.name)
         : '') || pick(notice.ministryEn, notice.ministrySi, notice.ministry)
     );
-  }, [notice, isSinhala]);
+  }, [notice, pick]);
 
   const institution = useMemo(() => {
     if (!notice) return '';
@@ -130,14 +137,14 @@ export default function AgriNoticeDetail() {
         ? pick(notice.institution.nameEn, notice.institution.nameSi, notice.institution.name)
         : '') || pick(notice.issuingInstitutionEn, notice.issuingInstitutionSi, notice.issuingInstitution)
     );
-  }, [notice, isSinhala]);
+  }, [notice, pick]);
 
   const region = useMemo(
     () =>
       notice
         ? pick(notice.regionOrDistrictEn, notice.regionOrDistrictSi, notice.regionOrDistrict)
         : '',
-    [notice, isSinhala]
+    [notice, pick]
   );
 
   const docFee = useMemo(
@@ -149,7 +156,7 @@ export default function AgriNoticeDetail() {
             notice.nonRefundableDocFee
           )
         : '',
-    [notice, isSinhala]
+    [notice, pick]
   );
 
   const bidBond = useMemo(
@@ -157,7 +164,7 @@ export default function AgriNoticeDetail() {
       notice
         ? pick(notice.bidSecurityOrBondEn, notice.bidSecurityOrBondSi, notice.bidSecurityOrBond)
         : '',
-    [notice, isSinhala]
+    [notice, pick]
   );
 
   const detailsHtml = useMemo(() => {
@@ -209,8 +216,8 @@ export default function AgriNoticeDetail() {
 
   const isExpired = useMemo(() => {
     if (!notice?.autoRemoveDate) return false;
-    return new Date(notice.autoRemoveDate) < new Date();
-  }, [notice?.autoRemoveDate]);
+    return new Date(notice.autoRemoveDate).getTime() < nowMs;
+  }, [notice, nowMs]);
 
   const handleShare = (type: 'copy' | 'whatsapp' | 'facebook') => {
     if (!notice) return;

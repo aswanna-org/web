@@ -1,10 +1,13 @@
 import React, { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import AgroLoader from '../../components/common/AgroLoader';
+import { isAdminRole } from '../../utils/roles';
 
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, isAuthenticated, isLoading, openLoginModal } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -20,8 +23,8 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  // Only users with ADMIN role can access the admin dashboard
-  if (!isAuthenticated || user?.role !== 'ADMIN') {
+  // Only users with an administrative role can access the admin dashboard
+  if (!isAuthenticated || !isAdminRole(user?.role)) {
     return <Navigate to="/" replace />;
   }
 

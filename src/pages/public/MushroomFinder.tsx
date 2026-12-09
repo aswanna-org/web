@@ -17,12 +17,14 @@ import type {
 } from '../../admin/components/mushroom/types';
 import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import MushroomFormModal from '../../admin/components/mushroom/MushroomFormModal';
 
 export default function MushroomFinder() {
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { isAuthenticated, openLoginModal } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   // Modal State for Public Supplier Registration
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);

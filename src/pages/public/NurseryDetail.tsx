@@ -12,6 +12,7 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import ImageLightbox, { type LightboxImage } from '../../components/common/ImageLightbox';
 import { getShareUrl } from '../../utils/shareUrl';
+import { cleanPhone, buildWhatsAppUrl } from '../../utils/phone';
 import type { NurseryItem } from '../../admin/components/nursery/types';
 
 export default function NurseryDetail() {
@@ -159,22 +160,11 @@ export default function NurseryDetail() {
 
   const activeImage = images[activeImageIndex] || images[0];
 
-  // Contact helpers
-  const cleanPhone = (phone?: string | null) => {
-    if (!phone) return '';
-    return phone.replace(/[^0-9+]/g, '');
-  };
-
-  const getWhatsAppLink = (number?: string | null) => {
-    const raw = cleanPhone(number);
-    if (!raw) return '#';
-    let formatted = raw.replace('+', '');
-    if (formatted.startsWith('0')) {
-      formatted = '94' + formatted.slice(1);
-    }
-    const message = encodeURIComponent(`ආයුබෝවන්, මම අස්වැන්න (Aswanna) හරහා ඔබේ ${primaryName} පැළ තවාන දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`);
-    return `https://wa.me/${formatted}?text=${message}`;
-  };
+  const getWhatsAppLink = (number?: string | null) =>
+    buildWhatsAppUrl(
+      number,
+      `ආයුබෝවන්, මම අස්වැන්න (Aswanna) හරහා ඔබේ ${primaryName} පැළ තවාන දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`
+    );
 
   const districtDisplay = isSinhala
     ? nursery.location?.districtSi || nursery.location?.districtEn

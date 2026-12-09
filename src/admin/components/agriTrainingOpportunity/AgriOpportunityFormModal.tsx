@@ -23,8 +23,6 @@ import {
 import RichTextEditor from '../RichTextEditor';
 import AgriOpportunityLookupModal from './AgriOpportunityLookupModal';
 import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
   generateFrontendSlug,
   LOOKUP_CONFIGS,
   type AgriOpportunityItem,
@@ -35,6 +33,11 @@ import {
   type LookupTabKey,
   type SlugStatus,
 } from './types';
+import { ApiError } from '../../../services/apiClient';
+import {
+  agriOpportunityService,
+  getAgriOpportunityErrorMessage,
+} from '../../../services/agriOpportunity.service';
 
 interface AgriOpportunityFormModalProps {
   isOpen: boolean;
@@ -454,20 +457,8 @@ export default function AgriOpportunityFormModal({
 
     const timer = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ slug: normalized });
-        if (editingItem?.id) params.append('excludeId', editingItem.id);
-
-        const res = await fetch(
-          `${API_BASE_URL}/agri-training-opportunities/check-slug?${params.toString()}`
-        );
-        const json = await res.json();
+        const json = await agriOpportunityService.checkSlug(normalized, editingItem?.id);
         if (cancelled) return;
-
-        if (!res.ok) {
-          setSlugStatus('invalid');
-          setSlugMessage(json.error || 'Could not verify slug.');
-          return;
-        }
 
         if (json.available) {
           setSlugStatus('available');
@@ -476,10 +467,14 @@ export default function AgriOpportunityFormModal({
           setSlugStatus('taken');
           setSlugMessage(json.message || 'This slug is already taken.');
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setSlugStatus('invalid');
-          setSlugMessage('Network error while verifying slug.');
+          setSlugMessage(
+            err instanceof ApiError
+              ? getAgriOpportunityErrorMessage(err, 'Could not verify slug.')
+              : 'Network error while verifying slug.'
+          );
         }
       }
     }, 350);
@@ -523,29 +518,12 @@ export default function AgriOpportunityFormModal({
     }
 
     try {
-      const formData = new FormData();
-      formData.append(kind === 'cover' ? 'coverPhoto' : 'logo', file);
+      const { fileUrl } = await agriOpportunityService.uploadImage(file, kind);
 
-      const endpoint =
-        kind === 'cover'
-          ? `${API_BASE_URL}/agri-training-opportunities/upload-cover`
-          : `${API_BASE_URL}/agri-training-opportunities/upload-logo`;
-
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: getAdminAuthHeaders(),
-        body: formData,
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.details || `Failed to upload ${kind} image.`);
-      }
-
-      if (kind === 'cover') setCoverPhotoUrl(json.fileUrl || '');
-      else setLogoUrl(json.fileUrl || '');
-    } catch (err: any) {
-      const msg = err.message || 'Image upload failed.';
+      if (kind === 'cover') setCoverPhotoUrl(fileUrl);
+      else setLogoUrl(fileUrl);
+    } catch (err) {
+      const msg = getAgriOpportunityErrorMessage(err, 'Image upload failed.');
       if (kind === 'cover') setCoverUploadError(msg);
       else setLogoUploadError(msg);
     } finally {
@@ -572,20 +550,7 @@ export default function AgriOpportunityFormModal({
     );
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/upload-document`, {
-        method: 'POST',
-        headers: getAdminAuthHeaders(),
-        body: formData,
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.details || 'Failed to upload PDF document.');
-      }
-
-      const uploadedUrl = json.pdfUrl || json.fileUrl || '';
+      const { pdfUrl: uploadedUrl } = await agriOpportunityService.uploadDocument(file);
       setDocuments((prev) =>
         prev.map((doc, idx) =>
           idx === index
@@ -600,11 +565,15 @@ export default function AgriOpportunityFormModal({
         )
       );
       clearFieldError(`doc_${index}`);
-    } catch (err: any) {
+    } catch (err) {
       setDocuments((prev) =>
         prev.map((doc, idx) =>
           idx === index
-            ? { ...doc, uploading: false, uploadError: err.message || 'Upload failed.' }
+            ? {
+                ...doc,
+                uploading: false,
+                uploadError: getAgriOpportunityErrorMessage(err, 'Upload failed.'),
+              }
             : doc
         )
       );
@@ -714,21 +683,33 @@ export default function AgriOpportunityFormModal({
     try {
       // Verify custom slug availability only when user supplied one
       if (normalizedSlug && (!editingItem || normalizedSlug !== editingItem.slug)) {
-        const params = new URLSearchParams({ slug: normalizedSlug });
-        if (editingItem?.id) params.append('excludeId', editingItem.id);
-        const verifyRes = await fetch(
-          `${API_BASE_URL}/agri-training-opportunities/check-slug?${params.toString()}`
-        );
-        const verifyJson = await verifyRes.json();
-        if (!verifyRes.ok || !verifyJson.available) {
-          const msg = verifyJson.message || verifyJson.error || 'This slug is already in use.';
-          setSlugStatus('taken');
-          setSlugMessage(msg);
-          setFieldErrors({ slug: msg });
-          setApiError(msg);
-          scrollBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-          setSaving(false);
-          return;
+        try {
+          const verifyJson = await agriOpportunityService.checkSlug(
+            normalizedSlug,
+            editingItem?.id
+          );
+          if (!verifyJson.available) {
+            const msg = verifyJson.message || verifyJson.error || 'This slug is already in use.';
+            setSlugStatus('taken');
+            setSlugMessage(msg);
+            setFieldErrors({ slug: msg });
+            setApiError(msg);
+            scrollBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            setSaving(false);
+            return;
+          }
+        } catch (err) {
+          if (err instanceof ApiError) {
+            const msg = getAgriOpportunityErrorMessage(err, 'This slug is already in use.');
+            setSlugStatus('taken');
+            setSlugMessage(msg);
+            setFieldErrors({ slug: msg });
+            setApiError(msg);
+            scrollBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            setSaving(false);
+            return;
+          }
+          throw err;
         }
       }
 
@@ -782,24 +763,7 @@ export default function AgriOpportunityFormModal({
         documents: validDocuments,
       };
 
-      const url = editingItem
-        ? `${API_BASE_URL}/agri-training-opportunities/${editingItem.id}`
-        : `${API_BASE_URL}/agri-training-opportunities`;
-      const method = editingItem ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.details || 'Failed to save training opportunity.');
-      }
+      const json = await agriOpportunityService.saveOpportunity(payload, editingItem?.id);
 
       // Clear saved draft ONLY after successful submission
       try {
@@ -812,7 +776,7 @@ export default function AgriOpportunityFormModal({
       resetFormFields();
 
       onSaved(
-        json.message ||
+        json?.message ||
           (editingItem
             ? 'Agri training opportunity updated successfully.'
             : isUserMode
@@ -820,8 +784,10 @@ export default function AgriOpportunityFormModal({
             : 'Agri training opportunity created successfully.')
       );
       onClose();
-    } catch (err: any) {
-      setApiError(err.message || 'An unexpected error occurred while saving.');
+    } catch (err) {
+      setApiError(
+        getAgriOpportunityErrorMessage(err, 'An unexpected error occurred while saving.')
+      );
       scrollBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);

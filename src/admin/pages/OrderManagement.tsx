@@ -3,14 +3,7 @@ import { Search, Trash2, ShoppingCart, ChevronDown, ChevronRight, Eye, X, Phone,
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface OrderItem { id: string; productName: string; price: number; quantity: number; }
-interface Order {
-  id: string; name: string; email?: string; address: string; mobile: string;
-  secondaryMobile?: string; totalAmount: number; status: string; createdAt: string; items: OrderItem[];
-}
+import { orderService, type Order } from '../../services/order.service';
 
 const STATUSES = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 
@@ -24,26 +17,26 @@ export default function OrderManagement() {
   const [totalPages, setTotalPages] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const token = localStorage.getItem('admin_token');
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
   const fetchOrders = async (page = 1) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/orders?page=${page}&limit=15`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setOrders(data.data || []);
-        if (data.meta) setTotalPages(data.meta.totalPages);
-      }
+      const { items, pagination } = await orderService.getOrders({ page, limit: 15 });
+      setOrders(items);
+      setTotalPages(pagination.totalPages);
+    } catch (err) {
+      console.error('Failed to fetch orders:', err);
     } finally { setIsLoading(false); }
   };
 
   useEffect(() => { fetchOrders(currentPage); }, [currentPage]);
 
   const handleStatusChange = async (id: string, status: string) => {
-    const res = await fetch(`${API_BASE_URL}/orders/${id}/status`, { method: 'PUT', headers, body: JSON.stringify({ status }) });
-    if (res.ok) fetchOrders(currentPage);
+    try {
+      await orderService.updateStatus(id, status);
+      fetchOrders(currentPage);
+    } catch (err) {
+      console.error('Failed to update order status:', err);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -53,8 +46,12 @@ export default function OrderManagement() {
       message: 'Are you sure you want to delete this order? This action cannot be undone.',
       confirmText: 'Delete Order'
     })) return;
-    await fetch(`${API_BASE_URL}/orders/${id}`, { method: 'DELETE', headers });
-    fetchOrders(currentPage);
+    try {
+      await orderService.deleteOrder(id);
+      fetchOrders(currentPage);
+    } catch (err) {
+      console.error('Failed to delete order:', err);
+    }
   };
 
   const getStatusColor = (status: string) => {

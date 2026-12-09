@@ -35,6 +35,7 @@ import SEO from '../../components/common/SEO';
 import AgroLoader from '../../components/common/AgroLoader';
 import AgriTrainingApplyModal from '../../components/public/AgriTrainingApplyModal';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { useLocalizedPath } from '../../utils/language';
 import { getShareUrl } from '../../utils/shareUrl';
@@ -58,7 +59,8 @@ export default function AgriTrainingOpportunityDetail() {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const { l } = useLocalizedPath();
-  const { isAuthenticated, token, openLoginModal, openRegisterModal } = useAuth();
+  const { isAuthenticated, token } = useAuth();
+  const { openLoginModal, openRegisterModal } = useAuthModal();
   const isSinhala = i18n.language.startsWith('si');
 
   const [item, setItem] = useState<AgriOpportunityItem | null>(null);

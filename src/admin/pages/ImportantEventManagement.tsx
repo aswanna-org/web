@@ -19,20 +19,12 @@ import {
 import { useConfirm } from '../components/ConfirmDialog';
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
+import {
+  importantEventService,
+  type ImportantEvent,
+} from '../../services/importantEvent.service';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-export interface ImportantEvent {
-  id: string;
-  imageUrl: string;
-  hyperlink?: string | null;
-  startDate: string;
-  expiryDate?: string | null;
-  activeState: boolean;
-  order: number;
-  createdAt: string;
-  updatedAt: string;
-}
+export type { ImportantEvent };
 
 interface FormState {
   imageUrl: string;
@@ -111,26 +103,16 @@ export default function ImportantEventManagement() {
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-  const authHeaders = {
-    Authorization: token ? `Bearer ${token}` : ''
-  };
-
   // Fetch all events
   const fetchEvents = async () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/important-events`, {
-        headers: authHeaders
-      });
-      const json = await res.json();
-      // Ensure rule compliance: check both data and items
-      const list = json?.data || json?.items || (Array.isArray(json) ? json : []);
-      setEvents(list);
-    } catch (err: any) {
+      const { items } = await importantEventService.getAll();
+      setEvents(items);
+    } catch (err: unknown) {
       console.error('Failed to load important events:', err);
-      setErrorMessage(err.message || 'Failed to load events');
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to load events');
     } finally {
       setIsLoading(false);
     }
@@ -264,27 +246,13 @@ export default function ImportantEventManagement() {
       formData.append('order', String(form.order || 0));
       formData.append('activeState', String(form.activeState));
 
-      const url = editingId
-        ? `${API_BASE_URL}/important-events/${editingId}`
-        : `${API_BASE_URL}/important-events`;
-      const method = editingId ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: authHeaders,
-        body: formData
-      });
-
-      const resData = await res.json();
-      if (!res.ok) {
-        throw new Error(resData?.error || 'Failed to save important event');
-      }
+      await importantEventService.save(formData, editingId);
 
       setIsFormModalOpen(false);
       await fetchEvents();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error saving important event:', err);
-      alert(err.message || 'Error occurred while saving');
+      alert(err instanceof Error ? err.message : 'Error occurred while saving');
     } finally {
       setIsSaving(false);
     }
@@ -301,22 +269,12 @@ export default function ImportantEventManagement() {
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/important-events/${item.id}/status`, {
-        method: 'PATCH',
-        headers: {
-          ...authHeaders,
-          'Content-Type': 'application/json'
-        }
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to toggle status');
-      }
+      await importantEventService.toggleStatus(item.id);
       setEvents(prev =>
         prev.map(ev => (ev.id === item.id ? { ...ev, activeState: !ev.activeState } : ev))
       );
-    } catch (err: any) {
-      alert(err.message || 'Failed to update status');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Failed to update status');
     }
   };
 
@@ -332,17 +290,10 @@ export default function ImportantEventManagement() {
     if (!isConfirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/important-events/${item.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data?.error || 'Failed to delete event');
-      }
+      await importantEventService.delete(item.id);
       setEvents(prev => prev.filter(ev => ev.id !== item.id));
-    } catch (err: any) {
-      alert(err.message || 'Failed to delete event');
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Failed to delete event');
     }
   };
 

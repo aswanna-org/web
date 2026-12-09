@@ -12,6 +12,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { getDistricts, type District } from 'sl-gnd-dsd-districts';
 
 interface MarketplaceCategory {
@@ -41,7 +42,8 @@ export default function MarketplacePublicPostModal({
 }: Props) {
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
-  const { user, token, isAuthenticated, openLoginModal } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   const [categoryId, setCategoryId] = useState('');
   const [titleSi, setTitleSi] = useState('');

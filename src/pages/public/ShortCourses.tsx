@@ -138,6 +138,7 @@ export default function ShortCourses() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [nowMs] = useState(() => Date.now());
   const [totalCount, setTotalCount] = useState(0);
 
   // Sri Lanka districts list
@@ -545,7 +546,7 @@ export default function ShortCourses() {
                 let topRightBadge = null;
                 if (course.closingDate) {
                   const closingDateObj = new Date(course.closingDate);
-                  const isPast = closingDateObj.getTime() < Date.now();
+                  const isPast = closingDateObj.getTime() < nowMs;
                   if (!isPast) {
                     topRightBadge = (
                       <div className="h-6 sm:h-7 inline-flex items-center gap-1 sm:gap-1.5 bg-amber-500/90 backdrop-blur-md text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 rounded-full shadow-xs border border-amber-300/40 max-w-full">

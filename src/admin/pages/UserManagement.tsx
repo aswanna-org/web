@@ -25,26 +25,13 @@ import {
 import Pagination from '../../components/admin/Pagination';
 import { useAuth } from '../../context/AuthContext';
 import AgroLoader from '../../components/common/AgroLoader';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface ManagedUser {
-  id: string;
-  name: string;
-  email?: string | null;
-  phone?: string | null;
-  role: 'ADMIN' | 'MODERATOR' | 'USER' | string;
-  avatar?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface UserStats {
-  totalUsers: number;
-  adminCount: number;
-  moderatorCount: number;
-  userCount: number;
-}
+import { ApiError } from '../../services/apiClient';
+import {
+  userService,
+  type ManagedUser,
+  type UpdateUserPayload,
+  type UserStats,
+} from '../../services/user.service';
 
 export default function UserManagement() {
   const { user: currentUser } = useAuth();
@@ -105,46 +92,30 @@ export default function UserManagement() {
     }, 4000);
   };
 
-  const getHeaders = () => {
-    const token = localStorage.getItem('admin_token');
-    return {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token || ''}`,
-    };
-  };
-
   // Fetch users with search and pagination
   const fetchUsers = useCallback(async (page = 1, search = searchQuery, role = roleFilter) => {
     setIsLoading(true);
     try {
-      const queryParams = new URLSearchParams({
-        page: page.toString(),
-        limit: pageSize.toString(),
-        search: search.trim(),
-        role: role,
+      const { items, pagination, stats: nextStats } = await userService.getAdminUsers({
+        page,
+        limit: pageSize,
+        search,
+        role,
       });
 
-      const response = await fetch(`${API_BASE_URL}/users/admin/all?${queryParams.toString()}`, {
-        headers: getHeaders(),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setUsers(data.data || []);
-        if (data.stats) {
-          setStats(data.stats);
-        }
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalItems(data.meta.total || 0);
-        }
-      } else {
-        const err = await response.json().catch(() => ({}));
-        showToast('error', err.error || 'Failed to fetch users');
+      setUsers(items);
+      if (nextStats) {
+        setStats(nextStats);
       }
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
     } catch (error) {
-      console.error('Fetch users error:', error);
-      showToast('error', 'Error connecting to server.');
+      if (error instanceof ApiError) {
+        showToast('error', error.message || 'Failed to fetch users');
+      } else {
+        console.error('Fetch users error:', error);
+        showToast('error', 'Error connecting to server.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -200,30 +171,24 @@ export default function UserManagement() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/users/admin/create`, {
-        method: 'POST',
-        headers: getHeaders(),
-        body: JSON.stringify({
-          name: addForm.name.trim(),
-          email: addForm.email.trim() || undefined,
-          phone: addForm.phone.trim() || undefined,
-          password: addForm.password,
-          role: addForm.role,
-        }),
+      await userService.createUser({
+        name: addForm.name.trim(),
+        email: addForm.email.trim() || undefined,
+        phone: addForm.phone.trim() || undefined,
+        password: addForm.password,
+        role: addForm.role,
       });
 
-      const resData = await response.json();
-
-      if (response.ok) {
-        showToast('success', 'User created successfully!');
-        setIsAddModalOpen(false);
-        fetchUsers(currentPage);
-      } else {
-        showToast('error', resData.error || 'Failed to create user.');
-      }
+      showToast('success', 'User created successfully!');
+      setIsAddModalOpen(false);
+      fetchUsers(currentPage);
     } catch (error) {
-      console.error('Error creating user:', error);
-      showToast('error', 'Network error during user creation.');
+      if (error instanceof ApiError) {
+        showToast('error', error.message || 'Failed to create user.');
+      } else {
+        console.error('Error creating user:', error);
+        showToast('error', 'Network error during user creation.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -260,7 +225,7 @@ export default function UserManagement() {
 
     setIsSubmitting(true);
     try {
-      const payload: any = {
+      const payload: UpdateUserPayload = {
         name: editForm.name.trim(),
         email: editForm.email.trim() || null,
         phone: editForm.phone.trim() || null,
@@ -271,24 +236,18 @@ export default function UserManagement() {
         payload.password = editForm.password.trim();
       }
 
-      const response = await fetch(`${API_BASE_URL}/users/admin/${selectedUser.id}`, {
-        method: 'PUT',
-        headers: getHeaders(),
-        body: JSON.stringify(payload),
-      });
+      await userService.updateUser(selectedUser.id, payload);
 
-      const resData = await response.json();
-
-      if (response.ok) {
-        showToast('success', 'User role & details updated successfully!');
-        setIsEditModalOpen(false);
-        fetchUsers(currentPage);
-      } else {
-        showToast('error', resData.error || 'Failed to update user.');
-      }
+      showToast('success', 'User role & details updated successfully!');
+      setIsEditModalOpen(false);
+      fetchUsers(currentPage);
     } catch (error) {
-      console.error('Error updating user:', error);
-      showToast('error', 'Network error during user update.');
+      if (error instanceof ApiError) {
+        showToast('error', error.message || 'Failed to update user.');
+      } else {
+        console.error('Error updating user:', error);
+        showToast('error', 'Network error during user update.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -310,23 +269,18 @@ export default function UserManagement() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/users/admin/${selectedUser.id}`, {
-        method: 'DELETE',
-        headers: getHeaders(),
-      });
+      await userService.deleteUser(selectedUser.id);
 
-      const resData = await response.json();
-
-      if (response.ok) {
-        showToast('success', 'User deleted successfully.');
-        setIsDeleteModalOpen(false);
-        fetchUsers(currentPage);
-      } else {
-        showToast('error', resData.error || 'Failed to delete user.');
-      }
+      showToast('success', 'User deleted successfully.');
+      setIsDeleteModalOpen(false);
+      fetchUsers(currentPage);
     } catch (error) {
-      console.error('Error deleting user:', error);
-      showToast('error', 'Network error during deletion.');
+      if (error instanceof ApiError) {
+        showToast('error', error.message || 'Failed to delete user.');
+      } else {
+        console.error('Error deleting user:', error);
+        showToast('error', 'Network error during deletion.');
+      }
     } finally {
       setIsSubmitting(false);
     }

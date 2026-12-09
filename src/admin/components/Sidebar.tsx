@@ -1,96 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  BarChart3,
-  Layers,
-  Leaf,
-  Landmark,
-  Building2,
-  MapPin,
-  Package,
-  ShoppingCart,
-  GraduationCap,
-  Newspaper,
-  BookOpen,
-  Image as ImageIcon,
-  Briefcase,
-  Users,
-  Mail,
-  X,
-  BookMarked,
-  Store,
-  Calendar,
-  Share2,
-  Trees,
-  Sparkles,
-  Coins,
-  Megaphone
-} from 'lucide-react';
-
-interface NavGroup {
-  title: string;
-  items: {
-    name: string;
-    path: string;
-    icon: any;
-    badge?: string;
-  }[];
-}
-
-const navGroups: NavGroup[] = [
-  {
-    title: 'MAIN',
-    items: [
-      { name: 'Dashboard Management', path: '/admin', icon: LayoutDashboard },
-      { name: 'Analytics Management', path: '/admin/analytics', icon: BarChart3 }
-    ]
-  },
-  {
-    title: 'AGRO & SERVICES',
-    items: [
-      { name: 'Category Management', path: '/admin/categories', icon: Layers },
-      { name: 'Item Management', path: '/admin/items', icon: Leaf },
-      { name: 'Institution Management', path: '/admin/institutions', icon: Landmark },
-      { name: 'Govijana Sewa Management', path: '/admin/asc', icon: Building2 },
-      { name: 'Nursery Management', path: '/admin/nurseries', icon: Trees },
-      { name: 'Mushroom Management', path: '/admin/mushrooms', icon: Sparkles },
-      { name: 'Loan Schemes Management', path: '/admin/loans', icon: Coins },
-      { name: 'Agro Land Management', path: '/admin/agrolands', icon: MapPin }
-    ]
-  },
-  {
-    title: 'MARKET & COURSES',
-    items: [
-      { name: 'Product Management', path: '/admin/products', icon: Package },
-      { name: 'Order Management', path: '/admin/orders', icon: ShoppingCart },
-      { name: 'Marketplace Management', path: '/admin/marketplace', icon: Store },
-      { name: 'Course Management', path: '/admin/courses', icon: GraduationCap },
-      { name: 'Short Course Management', path: '/admin/short-courses', icon: BookOpen },
-      { name: 'Agri Training Opportunities', path: '/admin/agri-training-opportunities', icon: Briefcase }
-    ]
-  },
-  {
-    title: 'CONTENT & MEDIA',
-    items: [
-      { name: 'News Management', path: '/admin/news', icon: Newspaper },
-      { name: 'Agri Notices Management', path: '/admin/agri-notices', icon: Megaphone },
-      { name: 'Blog Management', path: '/admin/blogs', icon: BookOpen },
-      { name: 'Publication & Handbook Management', path: '/admin/publications-handbooks', icon: BookMarked },
-      { name: 'Important Events', path: '/admin/important-events', icon: Calendar },
-      { name: 'Social Links Management', path: '/admin/social-links', icon: Share2 },
-      { name: 'Career Management', path: '/admin/careers', icon: Briefcase },
-      { name: 'Gallery Management', path: '/admin/gallery', icon: ImageIcon }
-    ]
-  },
-  {
-    title: 'MANAGEMENT',
-    items: [
-      { name: 'User Management', path: '/admin/users', icon: Users },
-      { name: 'Contact Management', path: '/admin/contacts', icon: Mail }
-    ]
-  }
-];
+import { Leaf, X } from 'lucide-react';
+import { ADMIN_NAV_GROUPS } from '../config/adminNavigation';
 
 const Sidebar = ({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen: (val: boolean) => void }) => {
   const [isHovered, setIsHovered] = useState(false);
@@ -185,7 +96,7 @@ const Sidebar = ({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen: (val: bool
             !isHovered ? 'lg:px-0' : 'lg:px-3'
           }`}
         >
-          {navGroups.map((group) => (
+          {ADMIN_NAV_GROUPS.map((group) => (
             <div key={group.title} className="space-y-1 w-full">
               {/* Group Title: On mobile always show title; On desktop show title when hovered, divider when collapsed */}
               <div className={`px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap overflow-hidden ${!isHovered ? 'block lg:hidden' : 'block'}`}>
@@ -218,7 +129,7 @@ const Sidebar = ({ isOpen, setIsOpen }: { isOpen: boolean; setIsOpen: (val: bool
                       onClick={() => setIsOpen(false)}
                     >
                       <Icon size={19} className="shrink-0 transition-transform group-hover:scale-110" />
-                      
+
                       {/* Nav item text: Always visible on mobile, conditionally on desktop based on hover */}
                       <span className={`text-xs font-semibold whitespace-nowrap overflow-hidden transition-all duration-200 ${!isHovered ? 'inline lg:hidden' : 'inline'}`}>
                         {item.name}

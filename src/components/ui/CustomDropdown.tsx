@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type FC } from 'react';
+import { useState, useRef, useEffect, type FC, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 export interface DropdownOption {
@@ -27,10 +27,14 @@ const CustomDropdown: FC<CustomDropdownProps> = ({
   disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Close dropdown on outside click
+  // Attach global outside-click & Escape listeners only while open
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
@@ -44,24 +48,77 @@ const CustomDropdown: FC<CustomDropdownProps> = ({
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside, { passive: true });
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [isOpen]);
 
-  const selectedOption = options.find((opt) => opt.value === value);
+  // Keep highlighted option scrolled into view
+  useEffect(() => {
+    if (!isOpen || highlightedIndex < 0) return;
+    optionRefs.current[highlightedIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, highlightedIndex]);
+
+  const selectedIndex = options.findIndex((opt) => opt.value === value);
+  const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : undefined;
   const selectedLabel = selectedOption ? selectedOption.label : placeholder;
+
+  const openMenu = () => {
+    if (disabled) return;
+    setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : options.length > 0 ? 0 : -1);
+    setIsOpen(true);
+  };
+
+  const toggleMenu = () => {
+    if (disabled) return;
+    if (isOpen) {
+      setIsOpen(false);
+    } else {
+      openMenu();
+    }
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (!isOpen) {
+        openMenu();
+      } else if (options.length > 0) {
+        setHighlightedIndex((prev) => (prev + 1) % options.length);
+      }
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!isOpen) {
+        openMenu();
+      } else if (options.length > 0) {
+        setHighlightedIndex((prev) => (prev <= 0 ? options.length - 1 : prev - 1));
+      }
+    } else if (event.key === 'Home' && isOpen && options.length > 0) {
+      event.preventDefault();
+      setHighlightedIndex(0);
+    } else if (event.key === 'End' && isOpen && options.length > 0) {
+      event.preventDefault();
+      setHighlightedIndex(options.length - 1);
+    } else if (event.key === 'Enter' && isOpen && highlightedIndex >= 0 && options[highlightedIndex]) {
+      event.preventDefault();
+      onChange(options[highlightedIndex].value);
+      setIsOpen(false);
+    }
+  };
 
   return (
     <div className={`relative w-full group ${isOpen ? 'z-50' : 'z-10'}`} ref={dropdownRef}>
       {/* Trigger Button */}
       <button
         type="button"
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={toggleMenu}
+        onKeyDown={handleKeyDown}
         disabled={disabled}
         className={`w-full flex items-center justify-between pl-3 sm:pl-5 pr-7 sm:pr-10 py-2 sm:py-3 rounded-xl sm:rounded-full border text-left transition-all duration-200 cursor-pointer text-[11px] sm:text-sm font-semibold shadow-xs ${
           isOpen
@@ -90,12 +147,17 @@ const CustomDropdown: FC<CustomDropdownProps> = ({
               No options available
             </div>
           ) : (
-            options.map((opt) => {
+            options.map((opt, idx) => {
               const isSelected = opt.value === value;
+              const isHighlighted = idx === highlightedIndex;
               return (
                 <button
                   key={opt.value}
+                  ref={(el) => {
+                    optionRefs.current[idx] = el;
+                  }}
                   type="button"
+                  onMouseEnter={() => setHighlightedIndex(idx)}
                   onClick={() => {
                     onChange(opt.value);
                     setIsOpen(false);
@@ -103,6 +165,8 @@ const CustomDropdown: FC<CustomDropdownProps> = ({
                   className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-left transition-all duration-150 cursor-pointer ${
                     isSelected
                       ? 'bg-emerald-600 text-white font-bold shadow-xs'
+                      : isHighlighted
+                      ? 'bg-emerald-50 text-emerald-950 font-medium'
                       : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-950 font-medium'
                   }`}
                   role="option"

@@ -42,8 +42,7 @@ import { AgriLandFormModal } from '../components/agriLand/AgriLandFormModal';
 import { AgriLandViewModal } from '../components/agriLand/AgriLandViewModal';
 import { AgriLandImagesModal } from '../components/agriLand/AgriLandImagesModal';
 import { AgriLandMasterManager } from '../components/agriLand/AgriLandMasterManager';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { agriLandService } from '../../services/agriLand.service';
 
 export default function AgriLandManagement() {
   const { confirm } = useConfirm();
@@ -95,61 +94,25 @@ export default function AgriLandManagement() {
   const [isImagesModalOpen, setIsImagesModalOpen] = useState(false);
   const [landForImages, setLandForImages] = useState<AgriLand | null>(null);
 
-  const token = localStorage.getItem('admin_token');
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
   // Fetch all master lookups
   const fetchAllLookups = async () => {
     try {
-      const [
-        dtRes,
-        locRes,
-        deedRes,
-        catRes,
-        terrRes,
-        efRes,
-        wtRes,
-        bfRes,
-        fbRes,
-        itRes,
-        maRes,
-        crRes,
-        arRes,
-        elRes,
-        wsRes
-      ] = await Promise.all([
-        fetch(`${API_BASE_URL}/agri-land-deal-types`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-locations`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-deed-types`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-categories`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-terrains`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-elephant-fences`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-wildlife-threats`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-boundary-fencings`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-farm-buildings`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-irrigation-techs`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-machinery-accesses`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-crops`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-access-roads`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-electricities`, { headers }),
-        fetch(`${API_BASE_URL}/agri-land-water-sources`, { headers })
-      ]);
-
-      if (dtRes.ok) setDealTypes((await dtRes.json()).data || []);
-      if (locRes.ok) setLocations((await locRes.json()).data || []);
-      if (deedRes.ok) setDeedTypes((await deedRes.json()).data || []);
-      if (catRes.ok) setCategories((await catRes.json()).data || []);
-      if (terrRes.ok) setTerrains((await terrRes.json()).data || []);
-      if (efRes.ok) setElephantFences((await efRes.json()).data || []);
-      if (wtRes.ok) setWildlifeThreats((await wtRes.json()).data || []);
-      if (bfRes.ok) setBoundaryFencings((await bfRes.json()).data || []);
-      if (fbRes.ok) setFarmBuildings((await fbRes.json()).data || []);
-      if (itRes.ok) setIrrigationTechs((await itRes.json()).data || []);
-      if (maRes.ok) setMachineryAccesses((await maRes.json()).data || []);
-      if (crRes.ok) setCrops((await crRes.json()).data || []);
-      if (arRes.ok) setAccessRoads((await arRes.json()).data || []);
-      if (elRes.ok) setElectricities((await elRes.json()).data || []);
-      if (wsRes.ok) setWaterSources((await wsRes.json()).data || []);
+      const lookups = await agriLandService.getLookups();
+      setDealTypes(lookups.dealTypes);
+      setLocations(lookups.locations);
+      setDeedTypes(lookups.deedTypes);
+      setCategories(lookups.categories);
+      setTerrains(lookups.terrains);
+      setElephantFences(lookups.elephantFences);
+      setWildlifeThreats(lookups.wildlifeThreats);
+      setBoundaryFencings(lookups.boundaryFencings);
+      setFarmBuildings(lookups.farmBuildings);
+      setIrrigationTechs(lookups.irrigationTechs);
+      setMachineryAccesses(lookups.machineryAccesses);
+      setCrops(lookups.crops);
+      setAccessRoads(lookups.accessRoads);
+      setElectricities(lookups.electricities);
+      setWaterSources(lookups.waterSources);
     } catch (err) {
       console.error('Error fetching master lookups:', err);
     }
@@ -158,11 +121,8 @@ export default function AgriLandManagement() {
   // Fetch pending lands count for KPI card
   const fetchPendingCount = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-lands?approvalStatus=PENDING&activeOnly=false&limit=1`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setPendingCount(data.meta?.total || 0);
-      }
+      const total = await agriLandService.getPendingCount();
+      setPendingCount(total);
     } catch (err) {
       console.error('Error fetching pending lands count:', err);
     }
@@ -172,35 +132,20 @@ export default function AgriLandManagement() {
   const fetchLands = async (page = 1) => {
     setIsLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: '12'
+      const { items, pagination } = await agriLandService.getAdminLands({
+        page,
+        limit: 12,
+        search,
+        dealTypeId: filterDealType,
+        locationId: filterLocation,
+        landCategoryId: filterCategory,
+        isCultivated: filterCultivated,
+        activeOnly: filterActive === 'true',
+        approvalStatus: filterApprovalStatus,
       });
-
-      if (search.trim()) params.append('search', search.trim());
-      if (filterDealType) params.append('dealTypeId', filterDealType);
-      if (filterLocation) params.append('locationId', filterLocation);
-      if (filterCategory) params.append('landCategoryId', filterCategory);
-      if (filterCultivated) params.append('isCultivated', filterCultivated);
-      if (filterActive !== '') {
-        params.append('activeOnly', filterActive === 'true' ? 'true' : 'false');
-      } else {
-        // Admin views all (active and inactive) by default
-        params.append('activeOnly', 'false');
-      }
-      if (filterApprovalStatus) {
-        params.append('approvalStatus', filterApprovalStatus);
-      }
-
-      const res = await fetch(`${API_BASE_URL}/agri-lands?${params.toString()}`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setLands(data.data || []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalLands(data.meta.total || 0);
-        }
-      }
+      setLands(items);
+      setTotalPages(pagination.totalPages);
+      setTotalLands(pagination.total);
     } catch (err) {
       console.error('Error fetching agri lands:', err);
     } finally {
@@ -250,13 +195,8 @@ export default function AgriLandManagement() {
 
   const handleToggleStatus = async (land: AgriLand) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-lands/${land.id}/toggle-status`, {
-        method: 'PATCH',
-        headers
-      });
-      if (res.ok) {
-        fetchLands(currentPage);
-      }
+      await agriLandService.toggleLandStatus(land.id);
+      fetchLands(currentPage);
     } catch (err) {
       console.error('Failed to toggle land status:', err);
     }
@@ -279,20 +219,11 @@ export default function AgriLandManagement() {
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-lands/${land.id}/approval-status`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({
-          approvalStatus: newStatus,
-          rejectionReason: reason || null
-        })
-      });
-      if (res.ok) {
-        fetchLands(currentPage);
-        fetchPendingCount();
-        if (viewingLand?.id === land.id) {
-          setViewingLand((prev) => (prev ? { ...prev, approvalStatus: newStatus, rejectionReason: reason || null } : null));
-        }
+      await agriLandService.updateApprovalStatus(land.id, newStatus, reason);
+      fetchLands(currentPage);
+      fetchPendingCount();
+      if (viewingLand?.id === land.id) {
+        setViewingLand((prev) => (prev ? { ...prev, approvalStatus: newStatus, rejectionReason: reason || null } : null));
       }
     } catch (err) {
       console.error('Failed to update land approval status:', err);
@@ -310,13 +241,8 @@ export default function AgriLandManagement() {
     if (!isConfirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-lands/${land.id}`, {
-        method: 'DELETE',
-        headers
-      });
-      if (res.ok) {
-        fetchLands(currentPage);
-      }
+      await agriLandService.deleteLand(land.id);
+      fetchLands(currentPage);
     } catch (err) {
       console.error('Failed to delete land listing:', err);
     }
@@ -828,8 +754,6 @@ export default function AgriLandManagement() {
       {activeTab === 'master' && (
         <div className="animate-fadeIn">
           <AgriLandMasterManager
-            apiBaseUrl={API_BASE_URL}
-            token={token}
             onRefreshParent={fetchAllLookups}
           />
         </div>
@@ -860,8 +784,6 @@ export default function AgriLandManagement() {
         accessRoads={accessRoads}
         electricities={electricities}
         waterSources={waterSources}
-        apiBaseUrl={API_BASE_URL}
-        token={token}
       />
 
       {/* Separate Modal: View Details */}
@@ -878,8 +800,6 @@ export default function AgriLandManagement() {
         onClose={() => setIsImagesModalOpen(false)}
         land={landForImages}
         onSuccess={() => fetchLands(currentPage)}
-        apiBaseUrl={API_BASE_URL}
-        token={token}
       />
     </div>
   );

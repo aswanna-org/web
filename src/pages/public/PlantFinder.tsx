@@ -13,6 +13,8 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
+import { buildWhatsAppUrl } from '../../utils/phone';
 import PublicNurseryPostModal from '../../components/public/PublicNurseryPostModal';
 import type { NurseryItem, FormDropdownOptions } from '../../admin/components/nursery/types';
 import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
@@ -20,7 +22,8 @@ import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
 export default function PlantFinder() {
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { isAuthenticated, openLoginModal } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   // Nurseries State
   const [nurseries, setNurseries] = useState<NurseryItem[]>([]);
@@ -245,22 +248,11 @@ export default function PlantFinder() {
     setCurrentPage(1);
   };
 
-  // Contact helpers
-  const cleanPhone = (phone?: string | null) => {
-    if (!phone) return '';
-    return phone.replace(/[^0-9+]/g, '');
-  };
-
-  const getWhatsAppLink = (number?: string | null, name?: string) => {
-    const raw = cleanPhone(number);
-    if (!raw) return '#';
-    let formatted = raw.replace('+', '');
-    if (formatted.startsWith('0')) {
-      formatted = '94' + formatted.slice(1);
-    }
-    const message = encodeURIComponent(`ආයුබෝවන්, මම අස්වැන්න (Aswanna) මගින් ${name || 'ඔබගේ පැළ තවාන'} දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`);
-    return `https://wa.me/${formatted}?text=${message}`;
-  };
+  const getWhatsAppLink = (number?: string | null, name?: string) =>
+    buildWhatsAppUrl(
+      number,
+      `ආයුබෝවන්, මම අස්වැන්න (Aswanna) මගින් ${name || 'ඔබගේ පැළ තවාන'} දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`
+    );
 
   // SEO details
   const pageTitle = isSinhala

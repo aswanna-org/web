@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { isAdminRole } from '../../utils/roles';
 
 const USER_ROUTES: Record<string, { title: string; subtitle: string; icon: any }> = {
   '/dashboard': { title: 'User Dashboard', subtitle: 'Overview & Statistics', icon: UserIcon },
@@ -97,7 +98,7 @@ export const UserTopbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => 
           <span className="sm:hidden">Website</span>
         </Link>
 
-        {user?.role === 'ADMIN' && (
+        {isAdminRole(user?.role) && (
           <Link
             to="/admin"
             title="Open Admin Control Panel"
@@ -210,7 +211,7 @@ export const UserTopbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => 
                   <span>Training Applications</span>
                 </Link>
 
-                {user?.role === 'ADMIN' && (
+                {isAdminRole(user?.role) && (
                   <Link
                     to="/admin"
                     onClick={() => setIsProfileOpen(false)}

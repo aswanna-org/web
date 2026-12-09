@@ -38,64 +38,12 @@ import {
   Tooltip as RechartsTooltip
 } from 'recharts';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import {
+  dashboardService,
+  type DashboardData,
+} from '../../services/dashboard.service';
 
 const PIE_COLORS = ['#006837', '#0284c7', '#f59e0b', '#8b5cf6', '#ec4899', '#10b981', '#06b6d4'];
-
-interface DashboardData {
-  counts: {
-    news: number;
-    blogs: number;
-    items: number;
-    products: number;
-    agroLands: number;
-    ascCenters: number;
-    orders: number;
-    plants: number;
-    courses: number;
-    shortCourses: number;
-    nurseries: number;
-    marketplace: number;
-    users: number;
-    contacts: number;
-    institutions: number;
-    jobOpenings: number;
-  };
-  orders: {
-    total: number;
-    totalRevenue: number;
-    pending: number;
-    completed: number;
-    cancelled: number;
-    recent: Array<{
-      id: string;
-      name: string;
-      email?: string;
-      mobile?: string;
-      totalAmount: number;
-      status: string;
-      createdAt: string;
-      items?: Array<{ id: string; productName: string; quantity: number; price: number }>;
-    }>;
-  };
-  recentInquiries: Array<{
-    id: string;
-    name: string;
-    email: string;
-    phone?: string | null;
-    service?: string | null;
-    message: string;
-    status: string;
-    createdAt: string;
-  }>;
-  recentNews: Array<{
-    id: string;
-    title: string;
-    sinhalaTitle?: string | null;
-    category?: string | null;
-    createdAt: string;
-  }>;
-}
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -111,13 +59,6 @@ export default function Dashboard() {
   // Chart view toggle
   const [chartView, setChartView] = useState<'all' | 'categories'>('all');
 
-  const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-  const headers = useMemo<Record<string, string>>(() => {
-    const h: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) h['Authorization'] = `Bearer ${token}`;
-    return h;
-  }, [token]);
-
   // Fetch all core application data
   const fetchDashboardData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setIsRefreshing(true);
@@ -125,16 +66,8 @@ export default function Dashboard() {
     setError(null);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/dashboard/counts`, { headers });
-      if (!res.ok) {
-        throw new Error(`Failed to load app data (Status ${res.status})`);
-      }
-      const json = await res.json();
-      if (json.success && json.data) {
-        setData(json.data);
-      } else {
-        throw new Error(json.error || 'Invalid response from server');
-      }
+      const dashboardData = await dashboardService.getCounts();
+      setData(dashboardData);
     } catch (err: any) {
       console.error('Failed to load dashboard data:', err);
       setError(err?.message || 'Error loading application metrics');
@@ -142,7 +75,7 @@ export default function Dashboard() {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [headers]);
+  }, []);
 
   useEffect(() => {
     fetchDashboardData();
@@ -153,20 +86,7 @@ export default function Dashboard() {
     setIsBackingUp(true);
     setBackupMessage(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/dashboard/backup`, { headers });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `Backup failed with status ${res.status}`);
-      }
-
-      const disposition = res.headers.get('content-disposition');
-      let filename = `aswanna-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-      if (disposition && disposition.includes('filename=')) {
-        const matches = /filename="?([^";]+)"?/i.exec(disposition);
-        if (matches && matches[1]) filename = matches[1];
-      }
-
-      const blob = await res.blob();
+      const { blob, filename } = await dashboardService.downloadBackup();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -193,14 +113,7 @@ export default function Dashboard() {
     setIsSyncingS3(true);
     setBackupMessage(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/dashboard/s3-backup`, {
-        method: 'POST',
-        headers
-      });
-      const resData = await res.json();
-      if (!res.ok && res.status !== 207) {
-        throw new Error(resData.error || resData.message || `S3 sync failed with status ${res.status}`);
-      }
+      const resData = await dashboardService.syncS3Backup();
 
       setBackupMessage({
         type: 'success',

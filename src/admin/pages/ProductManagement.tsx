@@ -5,13 +5,7 @@ import RichTextEditor from '../components/RichTextEditor';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
 import { sanitizeHtml } from '../../utils/sanitize';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface Product {
-  id: string; name: string; sinhalaName?: string; slug: string; description?: string; sinhalaDescription?: string;
-  price?: number; quantity?: number; image?: string; category?: string; categorySinhala?: string;
-}
+import { productService, type Product } from '../../services/product.service';
 
 const PREDEFINED_CATEGORIES = ['Pohora', 'Upakarana', 'Bija', 'Prakashana'];
 const defaultForm = { name: '', sinhalaName: '', slug: '', description: '', sinhalaDescription: '', price: '', quantity: '', image: '', category: '', categorySinhala: '' };
@@ -29,18 +23,14 @@ export default function ProductManagement() {
   const [totalPages, setTotalPages] = useState(1);
   const [imageFile, setImageFile] = useState<File | null>(null);
 
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = { Authorization: `Bearer ${token}` };
-
   const fetchProducts = async (page = 1) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/products?page=${page}&limit=15&search=${search}`, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data.data || data.products || []);
-        if (data.meta) setTotalPages(data.meta.totalPages);
-      }
+      const { items, pagination } = await productService.getProducts({ page, limit: 15, search });
+      setProducts(items);
+      setTotalPages(pagination.totalPages);
+    } catch (err) {
+      console.error(err);
     } finally { setIsLoading(false); }
   };
 
@@ -77,10 +67,13 @@ export default function ProductManagement() {
       }
     });
     if (imageFile) fd.append('image', imageFile);
-    const method = editingId ? 'PUT' : 'POST';
-    const url = editingId ? `${API_BASE_URL}/products/${editingId}` : `${API_BASE_URL}/products`;
-    const res = await fetch(url, { method, headers: authHeaders, body: fd });
-    if (res.ok) { setIsModalOpen(false); fetchProducts(currentPage); }
+    try {
+      await productService.saveProduct(fd, editingId);
+      setIsModalOpen(false);
+      fetchProducts(currentPage);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -90,8 +83,12 @@ export default function ProductManagement() {
       message: 'Are you sure you want to delete this product? This action cannot be undone.',
       confirmText: 'Delete Product'
     })) return;
-    await fetch(`${API_BASE_URL}/products/${id}`, { method: 'DELETE', headers: authHeaders });
-    fetchProducts(currentPage);
+    try {
+      await productService.deleteProduct(id);
+      fetchProducts(currentPage);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (

@@ -7,23 +7,20 @@ import {
   getDSDsForDistrict,
   getGNDsForDSD
 } from '../../../data/sriLankaLocations';
+import { agriLandService } from '../../../services/agriLand.service';
 
 interface AgriLandLocationModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
   locationToEdit?: AgriLandLocation | null;
-  apiBaseUrl: string;
-  token: string | null;
 }
 
 export const AgriLandLocationModal: React.FC<AgriLandLocationModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
-  locationToEdit,
-  apiBaseUrl,
-  token
+  locationToEdit
 }) => {
   const [provinceEn, setProvinceEn] = useState('Western');
   const [provinceSi, setProvinceSi] = useState('බස්නාහිර පළාත');
@@ -178,18 +175,8 @@ export const AgriLandLocationModal: React.FC<AgriLandLocationModalProps> = ({
     setError(null);
 
     try {
-      const url = locationToEdit
-        ? `${apiBaseUrl}/agri-land-locations/${locationToEdit.id}`
-        : `${apiBaseUrl}/agri-land-locations`;
-      const method = locationToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
+      await agriLandService.saveLocation(
+        {
           provinceEn: provinceEn.trim(),
           provinceSi: provinceSi.trim(),
           districtEn: districtEn.trim(),
@@ -199,13 +186,9 @@ export const AgriLandLocationModal: React.FC<AgriLandLocationModalProps> = ({
           gramaNiladhariDivisionEn: gnEn.trim() || null,
           gramaNiladhariDivisionSi: gnSi.trim() || null,
           activeState
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to save location');
-      }
+        },
+        locationToEdit?.id
+      );
 
       onSuccess();
       onClose();

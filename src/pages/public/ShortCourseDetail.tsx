@@ -189,18 +189,19 @@ export default function ShortCourseDetail() {
     });
   };
 
+  const [nowMs] = useState(() => Date.now());
+
   const isClosingSoon = useMemo(() => {
     if (!course?.closingDate) return false;
     const target = new Date(course.closingDate).getTime();
-    const now = Date.now();
-    const diffDays = (target - now) / (1000 * 60 * 60 * 24);
+    const diffDays = (target - nowMs) / (1000 * 60 * 60 * 24);
     return diffDays >= 0 && diffDays <= 7;
-  }, [course?.closingDate]);
+  }, [course?.closingDate, nowMs]);
 
   const isExpired = useMemo(() => {
     if (!course?.closingDate) return false;
-    return new Date(course.closingDate).getTime() < Date.now();
-  }, [course?.closingDate]);
+    return new Date(course.closingDate).getTime() < nowMs;
+  }, [course?.closingDate, nowMs]);
 
   if (loading) {
     return (

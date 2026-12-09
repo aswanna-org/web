@@ -8,85 +8,16 @@ import Pagination from '../../components/admin/Pagination';
 import { compressImageFile } from '../../utils/imageCompressor';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
+import {
+  ascService,
+  type ASC,
+  type AscDepartmentItem,
+  type AscOfficerItem,
+  type AscPositionItem,
+  type GNDivision,
+} from '../../services/asc.service';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-export interface AscPositionItem {
-  id: string;
-  title: string;
-  titleSi?: string | null;
-  code?: string | null;
-  order?: number;
-  createdAt?: string;
-  _count?: {
-    officers?: number;
-    ascOfficers?: number;
-  };
-}
-
-export interface AscDepartmentItem {
-  id: string;
-  name: string;
-  nameSi?: string | null;
-  code?: string | null;
-  order?: number;
-  createdAt?: string;
-  _count?: {
-    officers?: number;
-    ascOfficers?: number;
-  };
-}
-
-export interface AscOfficerItem {
-  id?: string;
-  name: string;
-  nameSi?: string;
-  position: string;
-  positionSi?: string;
-  departmentId?: string;
-  departmentName?: string;
-  departmentNameSi?: string;
-  phone?: string;
-  email?: string;
-  avatar?: string;
-  gender?: 'MALE' | 'FEMALE' | string;
-  isPrimary?: boolean;
-  order?: number;
-  positionId?: string;
-}
-
-export interface GNDivision {
-  id?: string;
-  serialNo: string;       // අනු අංකය
-  divisionCode: string;   // වසම් අංකය
-  divisionName: string;   // ග්‍රාම නිලධාරී වසම
-  arpaOfficerName: string; // ARPA Officer Name
-  contactNumber: string;  // දුරකථන අංකය
-}
-
-export interface ASC {
-  id: string;
-  ascId: string;
-  name: string;
-  nameSi?: string;
-  province: string;
-  district: string;
-  officePhone?: string;
-  mobilePhone?: string;
-  email?: string;
-  address?: string;
-  addressSi?: string;
-  googleMapsUrl?: string;
-  officerInCharge?: string;
-  officerInChargeSi?: string;
-  officerDesignation?: string;
-  officerDesignationSi?: string;
-  officers?: AscOfficerItem[];
-  additionalOfficers?: AscOfficerItem[] | string;
-  specialNote?: string;
-  specialNoteSi?: string;
-  gnDivisions?: GNDivision[];
-}
+export type { ASC, AscDepartmentItem, AscOfficerItem, AscPositionItem, GNDivision };
 
 const SRI_LANKA_PROVINCES: Record<string, string[]> = {
   'Western': ['Colombo', 'Gampaha', 'Kalutara'],
@@ -181,16 +112,10 @@ export default function AscManagement() {
   // Avatar upload loading state
   const [uploadingAvatarIndex, setUploadingAvatarIndex] = useState<number | null>(null);
 
-  const token = localStorage.getItem('admin_token');
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
   const fetchPositions = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/asc-positions`);
-      if (res.ok) {
-        const data = await res.json();
-        setPositions(Array.isArray(data) ? data : []);
-      }
+      const data = await ascService.getPositions();
+      setPositions(data);
     } catch (err) {
       console.error('Failed to fetch ASC positions:', err);
     }
@@ -198,11 +123,8 @@ export default function AscManagement() {
 
   const fetchDepartments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/asc-departments`);
-      if (res.ok) {
-        const data = await res.json();
-        setDepartments(Array.isArray(data) ? data : []);
-      }
+      const data = await ascService.getDepartments();
+      setDepartments(data);
     } catch (err) {
       console.error('Failed to fetch ASC departments:', err);
     }
@@ -211,19 +133,16 @@ export default function AscManagement() {
   const fetchAscs = async (page = 1) => {
     setIsLoading(true);
     try {
-      let queryParams = `page=${page}&limit=15&search=${encodeURIComponent(search)}`;
-      if (filterProvince) queryParams += `&province=${encodeURIComponent(filterProvince)}`;
-      if (filterDistrict) queryParams += `&district=${encodeURIComponent(filterDistrict)}`;
-
-      const res = await fetch(`${API_BASE_URL}/asc?${queryParams}`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setAscs(data.data || []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages);
-          setTotalCount(data.meta.total);
-        }
-      }
+      const { items, pagination } = await ascService.getAscs({
+        page,
+        limit: 15,
+        search,
+        province: filterProvince,
+        district: filterDistrict,
+      });
+      setAscs(items);
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Failed to fetch ASCs:', err);
     } finally {
@@ -249,26 +168,15 @@ export default function AscManagement() {
     setIsSavingPosition(true);
     setPositionError(null);
     try {
-      const method = editingPositionId ? 'PUT' : 'POST';
-      const url = editingPositionId
-        ? `${API_BASE_URL}/asc-positions/${editingPositionId}`
-        : `${API_BASE_URL}/asc-positions`;
-
-      const res = await fetch(url, {
-        method,
-        headers,
-        body: JSON.stringify({
+      await ascService.savePosition(
+        {
           title: positionForm.title.trim(),
           titleSi: positionForm.titleSi.trim() || null,
           code: positionForm.code.trim() || null,
-          order: Number(positionForm.order) || 0
-        })
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'Failed to save position.');
-      }
+          order: Number(positionForm.order) || 0,
+        },
+        editingPositionId
+      );
 
       await fetchPositions();
       setPositionForm({ title: '', titleSi: '', code: '', order: positions.length + 1 });
@@ -288,22 +196,15 @@ export default function AscManagement() {
       confirmText: 'Delete Position'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/asc-positions/${id}`, {
-        method: 'DELETE',
-        headers
-      });
-      if (res.ok) {
-        await fetchPositions();
-        if (editingPositionId === id) {
-          setEditingPositionId(null);
-          setPositionForm({ title: '', titleSi: '', code: '', order: 0 });
-        }
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        alert(errData.error || 'Failed to delete position.');
+      await ascService.deletePosition(id);
+      await fetchPositions();
+      if (editingPositionId === id) {
+        setEditingPositionId(null);
+        setPositionForm({ title: '', titleSi: '', code: '', order: 0 });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error deleting position:', err);
+      alert(err?.message || 'Failed to delete position.');
     }
   };
 
@@ -334,26 +235,15 @@ export default function AscManagement() {
     setIsSavingDepartment(true);
     setDepartmentError(null);
     try {
-      const method = editingDepartmentId ? 'PUT' : 'POST';
-      const url = editingDepartmentId
-        ? `${API_BASE_URL}/asc-departments/${editingDepartmentId}`
-        : `${API_BASE_URL}/asc-departments`;
-
-      const res = await fetch(url, {
-        method,
-        headers,
-        body: JSON.stringify({
+      await ascService.saveDepartment(
+        {
           name: departmentForm.name.trim(),
           nameSi: departmentForm.nameSi.trim() || null,
           code: departmentForm.code.trim() || null,
-          order: Number(departmentForm.order) || 0
-        })
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'Failed to save department.');
-      }
+          order: Number(departmentForm.order) || 0,
+        },
+        editingDepartmentId
+      );
 
       await fetchDepartments();
       setDepartmentForm({ name: '', nameSi: '', code: '', order: departments.length + 1 });
@@ -373,22 +263,15 @@ export default function AscManagement() {
       confirmText: 'Delete Department'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/asc-departments/${id}`, {
-        method: 'DELETE',
-        headers
-      });
-      if (res.ok) {
-        await fetchDepartments();
-        if (editingDepartmentId === id) {
-          setEditingDepartmentId(null);
-          setDepartmentForm({ name: '', nameSi: '', code: '', order: 0 });
-        }
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        alert(errData.error || 'Failed to delete department.');
+      await ascService.deleteDepartment(id);
+      await fetchDepartments();
+      if (editingDepartmentId === id) {
+        setEditingDepartmentId(null);
+        setDepartmentForm({ name: '', nameSi: '', code: '', order: 0 });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error deleting department:', err);
+      alert(err?.message || 'Failed to delete department.');
     }
   };
 
@@ -421,21 +304,11 @@ export default function AscManagement() {
       const targetOfficer = form.officers[index];
       if (targetOfficer?.id) fd.append('officerId', targetOfficer.id);
 
-      const res = await fetch(`${API_BASE_URL}/upload/officer-avatar`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        handleUpdateOfficer(index, 'avatar', data.url);
-      } else {
-        alert('Failed to upload officer avatar.');
-      }
+      const data = await ascService.uploadOfficerAvatar(fd);
+      handleUpdateOfficer(index, 'avatar', data.url);
     } catch (err) {
       console.error('Error uploading avatar:', err);
-      alert('An error occurred during image upload.');
+      alert('Failed to upload officer avatar.');
     } finally {
       setUploadingAvatarIndex(null);
     }
@@ -683,12 +556,9 @@ export default function AscManagement() {
     e.preventDefault();
     setIsSaving(true);
     try {
-      const method = editingId ? 'PUT' : 'POST';
-      const url = editingId ? `${API_BASE_URL}/asc/${editingId}` : `${API_BASE_URL}/asc`;
-      
       // Find primary officer to sync legacy fields for backward compatibility
       const primaryOfficer = form.officers.find(o => o.isPrimary) || form.officers[0];
-      
+
       const payload = {
         ...form,
         officerInCharge: primaryOfficer?.name || form.officerInCharge || '',
@@ -702,22 +572,12 @@ export default function AscManagement() {
         gnDivisions: (form.gnDivisions || []).filter(g => g.divisionName.trim() !== '')
       };
 
-      const res = await fetch(url, {
-        method,
-        headers,
-        body: JSON.stringify(payload)
-      });
-
-      if (res.ok) {
-        setIsModalOpen(false);
-        fetchAscs(currentPage);
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to save Govijana Sewa Center.');
-      }
-    } catch (err) {
+      await ascService.saveAsc(payload, editingId);
+      setIsModalOpen(false);
+      fetchAscs(currentPage);
+    } catch (err: any) {
       console.error('Error saving ASC:', err);
-      alert('An error occurred while saving.');
+      alert(err?.message || 'Failed to save Govijana Sewa Center.');
     } finally {
       setIsSaving(false);
     }
@@ -731,14 +591,11 @@ export default function AscManagement() {
       confirmText: 'Delete Center'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/asc/${id}`, { method: 'DELETE', headers });
-      if (res.ok) {
-        fetchAscs(currentPage);
-      } else {
-        alert('Failed to delete center.');
-      }
-    } catch (err) {
+      await ascService.deleteAsc(id);
+      fetchAscs(currentPage);
+    } catch (err: any) {
       console.error('Error deleting ASC:', err);
+      alert(err?.message || 'Failed to delete center.');
     }
   };
 

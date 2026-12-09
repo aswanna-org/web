@@ -2,20 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { Plus, Edit, Trash2, X, FolderOpen, Upload, Sprout, Eye } from 'lucide-react';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface Category {
-  id: string; 
-  name: string; 
-  sinhalaName?: string | null; 
-  slug: string;
-  parentId?: string | null; 
-  order?: number; 
-  image?: string | null;
-  headerImage?: string | null;
-  children?: Category[];
-}
+import { ApiError } from '../../services/apiClient';
+import { categoryService, type Category } from '../../services/category.service';
 
 const defaultForm = { name: '', sinhalaName: '', slug: '', parentId: '', order: '0' };
 
@@ -44,17 +32,13 @@ export default function CategoryManagement() {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = { Authorization: `Bearer ${token}` };
-
   const fetchCategories = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/categories/tree`, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setCategories(data || []);
-      }
+      const data = await categoryService.getCategoryTree();
+      setCategories(data);
+    } catch (err) {
+      console.error(err);
     } finally { 
       setIsLoading(false); 
     }
@@ -153,20 +137,17 @@ export default function CategoryManagement() {
         fd.append('removeHeaderImage', 'true');
       }
       
-      const method = editingId ? 'PUT' : 'POST';
-      const url = editingId ? `${API_BASE_URL}/categories/${editingId}` : `${API_BASE_URL}/categories`;
-      const res = await fetch(url, { method, headers: authHeaders, body: fd });
-      
-      if (res.ok) { 
-        setIsModalOpen(false); 
-        await fetchCategories(); 
-      } else { 
-        const err = await res.json(); 
-        alert(err.error || 'Failed to save category'); 
-      }
+      await categoryService.saveCategory(fd, editingId);
+      setIsModalOpen(false);
+      await fetchCategories();
     } catch (err) {
       console.error(err);
-      alert('Failed to save category.');
+      if (err instanceof ApiError) {
+        const payload = err.payload as { error?: string } | null;
+        alert(payload?.error || 'Failed to save category');
+      } else {
+        alert('Failed to save category.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -180,16 +161,16 @@ export default function CategoryManagement() {
       confirmText: 'Delete Category'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/categories/${id}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) {
-        fetchCategories();
-      } else { 
-        const err = await res.json(); 
-        alert(err.error || 'Failed to delete'); 
-      }
+      await categoryService.deleteCategory(id);
+      fetchCategories();
     } catch (err) {
       console.error(err);
-      alert('Failed to delete category.');
+      if (err instanceof ApiError) {
+        const payload = err.payload as { error?: string } | null;
+        alert(payload?.error || 'Failed to delete');
+      } else {
+        alert('Failed to delete category.');
+      }
     }
   };
 

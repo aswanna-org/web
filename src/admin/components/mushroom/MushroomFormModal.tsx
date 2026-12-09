@@ -25,8 +25,7 @@ import {
   getDSDsForDistrict,
   getGNDsForDSD
 } from '../../../data/sriLankaLocations';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { mushroomService } from '../../../services/mushroom.service';
 
 interface MushroomFormModalProps {
   isOpen: boolean;
@@ -457,20 +456,7 @@ export default function MushroomFormModal({
 
   // Generic Image Uploader via /api/mushroom-suppliers/upload-images
   const uploadImageFile = async (file: File): Promise<string> => {
-    const uploadData = new FormData();
-    uploadData.append('images', file);
-    uploadData.append('image', file);
-
-    const res = await fetch(`${API_BASE}/mushroom-suppliers/upload-images`, {
-      method: 'POST',
-      body: uploadData
-    });
-
-    if (!res.ok) {
-      throw new Error('Image upload failed');
-    }
-    const json = await res.json();
-    return json.url || (Array.isArray(json.urls) ? json.urls[0] : json.data?.url);
+    return mushroomService.uploadImage(file);
   };
 
   // Upload Featured Item image
@@ -736,8 +722,6 @@ export default function MushroomFormModal({
 
     setIsSubmitting(true);
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-
       // Auto-commit pending inventory item if user filled the input without clicking "+ එක්කරන්න"
       let allInventoryItems = [...formData.inventoryItems];
       if (invItemName.trim() || invSpec.trim()) {
@@ -853,24 +837,7 @@ export default function MushroomFormModal({
         activeState: isAdmin ? Boolean(formData.activeState) : false
       };
 
-      const url = editingItem
-        ? `${API_BASE}/mushroom-suppliers/${editingItem.id}`
-        : `${API_BASE}/mushroom-suppliers`;
-      const method = editingItem ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to save mushroom supplier');
-      }
+      await mushroomService.saveSupplier(payload, editingItem?.id);
 
       // Clear 7-day draft upon successful submit
       try {

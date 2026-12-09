@@ -42,6 +42,7 @@ import {
   getDSDsForDistrict,
   getGNDsForDSD
 } from '../../../data/sriLankaLocations';
+import { agriLandService } from '../../../services/agriLand.service';
 
 interface FormImageSlot {
   id?: string;
@@ -70,8 +71,8 @@ interface AgriLandFormModalProps {
   accessRoads: AgriLandAccessRoad[];
   electricities: AgriLandElectricity[];
   waterSources: AgriLandWaterSource[];
-  apiBaseUrl: string;
-  token: string | null;
+  apiBaseUrl?: string;
+  token?: string | null;
   onRefreshLookups?: () => void;
 }
 
@@ -114,8 +115,6 @@ export const AgriLandFormModal: React.FC<AgriLandFormModalProps> = ({
   accessRoads,
   electricities,
   waterSources,
-  apiBaseUrl,
-  token,
   onRefreshLookups
 }) => {
   const [activeTab, setActiveTab] = useState<FormTab>('basic');
@@ -345,16 +344,7 @@ export const AgriLandFormModal: React.FC<AgriLandFormModalProps> = ({
         const formData = new FormData();
         formData.append('image', file);
 
-        const res = await fetch(`${apiBaseUrl}/agri-land-images/upload`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || `Failed to upload ${file.name}`);
-        }
+        const data = await agriLandService.uploadImage(formData);
 
         const uploadedUrl = data.url || data.imageUrl || data.data?.imageUrl;
         if (uploadedUrl) {
@@ -433,31 +423,21 @@ export const AgriLandFormModal: React.FC<AgriLandFormModalProps> = ({
     const gnd = availableGnds.find((g) => g.nameEn === slGnd);
 
     try {
-      const res = await fetch(`${apiBaseUrl}/agri-land-locations`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({
-          provinceEn: slProvince,
-          provinceSi: prov?.si || `${slProvince} පළාත`,
-          districtEn: slDistrict,
-          districtSi: dist?.si || slDistrict,
-          divisionalSecretariatEn: dsd?.nameEn || slDsd || null,
-          divisionalSecretariatSi: dsd?.nameSi || dsd?.nameEn || slDsd || null,
-          gramaNiladhariDivisionEn: gnd?.nameEn || slGnd || null,
-          gramaNiladhariDivisionSi: gnd?.nameSi || gnd?.nameEn || slGnd || null,
-          activeState: true
-        })
+      const created = await agriLandService.saveLocation({
+        provinceEn: slProvince,
+        provinceSi: prov?.si || `${slProvince} පළාත`,
+        districtEn: slDistrict,
+        districtSi: dist?.si || slDistrict,
+        divisionalSecretariatEn: dsd?.nameEn || slDsd || null,
+        divisionalSecretariatSi: dsd?.nameSi || dsd?.nameEn || slDsd || null,
+        gramaNiladhariDivisionEn: gnd?.nameEn || slGnd || null,
+        gramaNiladhariDivisionSi: gnd?.nameSi || gnd?.nameEn || slGnd || null,
+        activeState: true
       });
 
-      if (res.ok) {
-        const resData = await res.json();
-        if (resData.data?.id) {
-          if (onRefreshLookups) onRefreshLookups();
-          return resData.data.id;
-        }
+      if (created?.id) {
+        if (onRefreshLookups) onRefreshLookups();
+        return created.id;
       }
     } catch {
       // Non-blocking fallback
@@ -534,24 +514,7 @@ export const AgriLandFormModal: React.FC<AgriLandFormModalProps> = ({
         images: finalImages
       };
 
-      const url = landToEdit
-        ? `${apiBaseUrl}/agri-lands/${landToEdit.id}`
-        : `${apiBaseUrl}/agri-lands`;
-      const method = landToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to save agri land listing');
-      }
+      await agriLandService.saveLand(payload, landToEdit?.id);
 
       onSuccess();
       onClose();

@@ -11,7 +11,7 @@ import Pagination from '../../components/admin/Pagination';
 import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import { QUALIFICATION_LEVELS } from '../../data/educationData';
-import { formatQualificationLevel, formatDurationUnit, formatCourseTitle } from './EducationDetail';
+import { formatQualificationLevel, formatDurationUnit, formatCourseTitle } from '../../utils/educationFormat';
 import SEO from '../../components/common/SEO';
 
 interface DBLevel {

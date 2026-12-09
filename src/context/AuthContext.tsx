@@ -1,14 +1,16 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  type ReactNode,
+} from 'react';
+import { authStorage, SESSION_TIMEOUT_MS, type StoredUser } from '../services/authStorage';
+import { useAuthModal } from './AuthModalContext';
 
-interface User {
-  id: string;
-  name: string;
-  firstName?: string | null;
-  lastName?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  role: string;
-}
+export type User = StoredUser;
 
 interface AuthContextType {
   user: User | null;
@@ -17,147 +19,126 @@ interface AuthContextType {
   logout: () => void;
   isAuthenticated: boolean;
   isLoading: boolean;
-  isLoginModalOpen: boolean;
-  openLoginModal: () => void;
-  closeLoginModal: () => void;
-  isRegisterModalOpen: boolean;
-  openRegisterModal: () => void;
-  closeRegisterModal: () => void;
 }
+
+const ACTIVITY_WRITE_THROTTLE_MS = 15_000; // Write at most once every 15s
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const { openLoginModal, closeAuthModals } = useAuthModal();
+  const [initialSession] = useState(() => authStorage.loadSession());
+  const [user, setUser] = useState<User | null>(initialSession.user);
+  const [token, setToken] = useState<string | null>(initialSession.token);
+  const [isLoading] = useState(false);
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
 
-  const openLoginModal = () => {
-    setIsRegisterModalOpen(false);
-    setIsLoginModalOpen(true);
-  };
-  const closeLoginModal = () => setIsLoginModalOpen(false);
+  const login = useCallback(
+    (userData: User, newToken: string) => {
+      setUser(userData);
+      setToken(newToken);
+      setSessionExpiredNotice(null);
+      closeAuthModals();
+      authStorage.saveSession(userData, newToken);
+    },
+    [closeAuthModals]
+  );
 
-  const openRegisterModal = () => {
-    setIsLoginModalOpen(false);
-    setIsRegisterModalOpen(true);
-  };
-  const closeRegisterModal = () => setIsRegisterModalOpen(false);
-
-  useEffect(() => {
-    // Check local storage for existing session
-    const storedToken = localStorage.getItem('admin_token');
-    const storedUser = localStorage.getItem('admin_user');
-    const lastActive = localStorage.getItem('admin_last_active');
-
-    if (storedToken && storedUser) {
-      try {
-        // Check if session expired due to inactivity (1 hour = 3600000 ms)
-        const now = Date.now();
-        const parsedLastActive = lastActive ? parseInt(lastActive, 10) : NaN;
-        if (!isNaN(parsedLastActive) && now - parsedLastActive > 3600000) {
-          // Session expired
-          localStorage.removeItem('admin_token');
-          localStorage.removeItem('admin_user');
-          localStorage.removeItem('admin_last_active');
-        } else {
-          const parsedUser = JSON.parse(storedUser);
-          if (parsedUser && typeof parsedUser === 'object' && parsedUser.id) {
-            setToken(storedToken);
-            setUser(parsedUser);
-            localStorage.setItem('admin_last_active', now.toString());
-          } else {
-            throw new Error('Invalid stored user payload');
-          }
-        }
-      } catch {
-        // Clear corrupted state
-        localStorage.removeItem('admin_token');
-        localStorage.removeItem('admin_user');
-        localStorage.removeItem('admin_last_active');
-      }
-    }
-    setIsLoading(false);
+  const logout = useCallback(() => {
+    setUser(null);
+    setToken(null);
+    authStorage.clearSession();
   }, []);
 
-  // Inactivity monitor
+  // Auto-dismiss non-blocking session expiry notice
+  useEffect(() => {
+    if (!sessionExpiredNotice) return;
+    const timer = window.setTimeout(() => setSessionExpiredNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [sessionExpiredNotice]);
+
+  // Throttled, passive inactivity monitor
   useEffect(() => {
     if (!token) return;
 
-    let inactivityTimer: number;
+    let lastWriteAt = 0;
 
-    const resetInactivityTimer = () => {
-      localStorage.setItem('admin_last_active', Date.now().toString());
+    const recordActivity = () => {
+      const now = Date.now();
+      if (now - lastWriteAt < ACTIVITY_WRITE_THROTTLE_MS) return;
+      lastWriteAt = now;
+      authStorage.touchActivity(now);
     };
 
     const checkInactivity = () => {
-      const lastActive = localStorage.getItem('admin_last_active');
-      if (lastActive && Date.now() - parseInt(lastActive) > 3600000) {
+      const lastActive = authStorage.getLastActive();
+      if (lastActive !== null && Date.now() - lastActive > SESSION_TIMEOUT_MS) {
         logout();
-        alert('Your session has expired due to 1 hour of inactivity. Please log in again.');
+        setSessionExpiredNotice(
+          'Your session has expired due to 1 hour of inactivity. Please log in again.'
+        );
         openLoginModal();
       }
     };
 
-    // Events that count as "activity"
-    const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    const activityEvents: ReadonlyArray<keyof WindowEventMap> = [
+      'mousedown',
+      'keydown',
+      'scroll',
+      'touchstart',
+    ];
 
-    activityEvents.forEach(event => {
-      window.addEventListener(event, resetInactivityTimer);
+    activityEvents.forEach((event) => {
+      window.addEventListener(event, recordActivity, { passive: true });
     });
 
-    // Check inactivity every minute
-    inactivityTimer = setInterval(checkInactivity, 60000);
+    const inactivityTimer = window.setInterval(checkInactivity, 60_000);
 
     return () => {
-      activityEvents.forEach(event => {
-        window.removeEventListener(event, resetInactivityTimer);
+      activityEvents.forEach((event) => {
+        window.removeEventListener(event, recordActivity);
       });
-      clearInterval(inactivityTimer);
+      window.clearInterval(inactivityTimer);
     };
-  }, [token]);
+  }, [token, logout, openLoginModal]);
 
-  const login = (userData: User, newToken: string) => {
-    setUser(userData);
-    setToken(newToken);
-    setIsLoginModalOpen(false);
-    setIsRegisterModalOpen(false);
-    localStorage.setItem('admin_token', newToken);
-    localStorage.setItem('admin_user', JSON.stringify(userData));
-    localStorage.setItem('admin_last_active', Date.now().toString());
-  };
-
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_user');
-    localStorage.removeItem('admin_last_active');
-  };
-
-  return (
-    <AuthContext.Provider value={{ 
-      user, 
-      token, 
-      login, 
-      logout, 
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      token,
+      login,
+      logout,
       isAuthenticated: !!token,
       isLoading,
-      isLoginModalOpen,
-      openLoginModal,
-      closeLoginModal,
-      isRegisterModalOpen,
-      openRegisterModal,
-      closeRegisterModal
-    }}>
+    }),
+    [user, token, login, logout, isLoading]
+  );
+
+  return (
+    <AuthContext.Provider value={value}>
       {children}
+      {sessionExpiredNotice && (
+        <div
+          role="alert"
+          className="fixed bottom-4 right-4 z-[9999] max-w-sm rounded-xl bg-amber-950 text-amber-50 border border-amber-700/60 px-4 py-3 text-xs font-medium shadow-xl flex items-start gap-3"
+        >
+          <span className="leading-relaxed">{sessionExpiredNotice}</span>
+          <button
+            type="button"
+            onClick={() => setSessionExpiredNotice(null)}
+            className="text-amber-200 hover:text-white font-bold shrink-0 cursor-pointer"
+            aria-label="Dismiss session notification"
+          >
+            ×
+          </button>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 }
 
-export function useAuth() {
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');

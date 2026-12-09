@@ -1,8 +1,8 @@
 /**
  * useGAPageTracking hook
  *
- * Automatically fires a GA4 page_view event on every URL path change.
- * Waits 150ms to allow page-level <SEO /> components to set document.title.
+ * Single source of truth for GA4 + in-house page_view tracking on route changes.
+ * Waits 1500ms to allow page-level <SEO /> components and async detail pages to set document.title.
  */
 
 import { useEffect } from 'react';
@@ -11,7 +11,7 @@ import { trackPageView, initGA } from '../../utils/analytics';
 
 let gaInitialised = false;
 
-export function useGAPageTracking(): void {
+function useGAPageTracking(): void {
   const location = useLocation();
 
   // Initialise GA once on mount

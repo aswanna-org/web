@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,7 +14,7 @@ import {
   DEFAULT_LANGUAGE,
   getLanguageFromPath,
   localizePath,
-  switchLanguageInPath
+  switchLanguageInPath,
 } from '../utils/language';
 
 interface LanguageContextType {
@@ -23,91 +30,95 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 const LANGUAGE_STORAGE_KEY = 'aswanna_selected_language';
 
+function getStoredLanguage(): SupportedLanguage {
+  try {
+    const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY)?.toLowerCase();
+    if (stored && SUPPORTED_LANGUAGES.includes(stored as SupportedLanguage)) {
+      return stored as SupportedLanguage;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return DEFAULT_LANGUAGE;
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const { i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Read language preference from storage or fallback to default
-  const getStoredLanguage = (): SupportedLanguage => {
-    try {
-      const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY)?.toLowerCase();
-      if (stored && SUPPORTED_LANGUAGES.includes(stored as SupportedLanguage)) {
-        return stored as SupportedLanguage;
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-    return DEFAULT_LANGUAGE;
-  };
-
   const pathLang = getLanguageFromPath(location.pathname);
-  const [currentLang, setCurrentLangState] = useState<SupportedLanguage>(
-    pathLang || getStoredLanguage()
+  const [fallbackLang, setFallbackLang] = useState<SupportedLanguage>(getStoredLanguage);
+
+  // URL prefix is authoritative when present; otherwise use stored/selected fallback
+  const currentLang: SupportedLanguage = pathLang || fallbackLang;
+
+  // Sync external systems (i18n, localStorage, document.lang) whenever effective language changes
+  useEffect(() => {
+    if (i18n.language !== currentLang) {
+      i18n.changeLanguage(currentLang);
+    }
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, currentLang);
+    } catch {
+      // Ignore storage write errors
+    }
+    document.documentElement.lang = currentLang;
+  }, [currentLang, i18n]);
+
+  const setLanguage = useCallback(
+    (targetLang: SupportedLanguage) => {
+      if (!SUPPORTED_LANGUAGES.includes(targetLang)) return;
+
+      setFallbackLang(targetLang);
+      i18n.changeLanguage(targetLang);
+      document.documentElement.lang = targetLang;
+      try {
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, targetLang);
+      } catch {
+        // Ignore storage write errors
+      }
+
+      const pathname = location.pathname;
+      if (
+        !pathname.startsWith('/admin') &&
+        !pathname.startsWith('/dashboard') &&
+        !pathname.startsWith('/api')
+      ) {
+        const newPath = switchLanguageInPath(pathname, targetLang);
+        navigate(`${newPath}${location.search}${location.hash}`, { replace: false });
+      }
+    },
+    [i18n, location.pathname, location.search, location.hash, navigate]
   );
 
-  // Sync state whenever the URL prefix changes
-  useEffect(() => {
-    if (pathLang && pathLang !== currentLang) {
-      setCurrentLangState(pathLang);
-      if (i18n.language !== pathLang) {
-        i18n.changeLanguage(pathLang);
-      }
-      try {
-        localStorage.setItem(LANGUAGE_STORAGE_KEY, pathLang);
-      } catch {}
-      document.documentElement.lang = pathLang;
-    }
-  }, [pathLang, currentLang, i18n]);
+  const toggleLanguage = useCallback(() => {
+    setLanguage(currentLang === 'si' ? 'en' : 'si');
+  }, [currentLang, setLanguage]);
 
-  // Set language and update URL dynamically
-  const setLanguage = (targetLang: SupportedLanguage) => {
-    if (!SUPPORTED_LANGUAGES.includes(targetLang)) return;
-    
-    setCurrentLangState(targetLang);
-    i18n.changeLanguage(targetLang);
-    document.documentElement.lang = targetLang;
-    try {
-      localStorage.setItem(LANGUAGE_STORAGE_KEY, targetLang);
-    } catch {}
+  const l = useCallback(
+    (path: string, overrideLang?: SupportedLanguage) =>
+      localizePath(path, overrideLang || currentLang),
+    [currentLang]
+  );
 
-    const pathname = location.pathname;
-    // Don't modify private routes
-    if (
-      !pathname.startsWith('/admin') &&
-      !pathname.startsWith('/dashboard') &&
-      !pathname.startsWith('/api')
-    ) {
-      const newPath = switchLanguageInPath(pathname, targetLang);
-      navigate(`${newPath}${location.search}${location.hash}`, { replace: false });
-    }
-  };
-
-  const toggleLanguage = () => {
-    const next = currentLang === 'si' ? 'en' : 'si';
-    setLanguage(next);
-  };
-
-  const l = (path: string, overrideLang?: SupportedLanguage) => {
-    return localizePath(path, overrideLang || currentLang);
-  };
-
-  const value = useMemo(
+  const value = useMemo<LanguageContextType>(
     () => ({
       currentLang,
       isSinhala: currentLang === 'si',
       isEnglish: currentLang === 'en',
       setLanguage,
       toggleLanguage,
-      l
+      l,
     }),
-    [currentLang, location.pathname]
+    [currentLang, setLanguage, toggleLanguage, l]
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
-export function useLanguage() {
+// eslint-disable-next-line react-refresh/only-export-components
+export function useLanguage(): LanguageContextType {
   const context = useContext(LanguageContext);
   if (!context) {
     throw new Error('useLanguage must be used within a LanguageProvider');

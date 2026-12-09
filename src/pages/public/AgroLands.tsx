@@ -12,6 +12,7 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import PublicAgriLandPostModal from '../../components/public/PublicAgriLandPostModal';
 import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
 import type {
@@ -84,7 +85,8 @@ const formatDisplayPrice = (val?: string | number | null, isSi = false) => {
 export default function AgroLands() {
   const { t, i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { isAuthenticated, token, openLoginModal } = useAuth();
+  const { isAuthenticated, token } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';

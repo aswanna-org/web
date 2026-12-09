@@ -15,6 +15,7 @@ import {
   Flame
 } from 'lucide-react';
 import type { AssociateOption } from './types';
+import { nurseryService } from '../../../services/nursery.service';
 
 export type MasterDataType =
   | 'grade'
@@ -154,7 +155,6 @@ export default function NurseryQuickAddModal({
   if (!isOpen || !type) return null;
 
   const config = MASTER_CONFIGS[type];
-  const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const filteredCrops = categoryId
     ? crops.filter((c) => !c.categoryId || c.categoryId === categoryId)
@@ -181,8 +181,7 @@ export default function NurseryQuickAddModal({
     setErrorMsg(null);
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         nameEn: nameEn.trim() || nameSi.trim(),
         nameSi: nameSi.trim() || nameEn.trim(),
         activeState
@@ -196,21 +195,7 @@ export default function NurseryQuickAddModal({
         payload.cropId = cropId || null;
       }
 
-      const res = await fetch(`${API_BASE}/${config.endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to save ${config.itemSingular}.`);
-      }
-
-      const created = json.data || json;
+      const created = await nurseryService.saveMasterData(config.endpoint, payload);
       onSuccess(created, type);
       onClose();
     } catch (err: any) {

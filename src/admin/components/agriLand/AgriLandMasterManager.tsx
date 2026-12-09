@@ -25,16 +25,13 @@ import { AgriLandMasterModal } from './AgriLandMasterModal';
 import { AgriLandLocationModal } from './AgriLandLocationModal';
 import { useConfirm } from '../ConfirmDialog';
 import AgroLoader from '../../../components/common/AgroLoader';
+import { agriLandService } from '../../../services/agriLand.service';
 
 interface AgriLandMasterManagerProps {
-  apiBaseUrl: string;
-  token: string | null;
   onRefreshParent: () => void;
 }
 
 export const AgriLandMasterManager: React.FC<AgriLandMasterManagerProps> = ({
-  apiBaseUrl,
-  token,
   onRefreshParent
 }) => {
   const { confirm } = useConfirm();
@@ -71,13 +68,8 @@ export const AgriLandMasterManager: React.FC<AgriLandMasterManagerProps> = ({
   const fetchItems = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${apiBaseUrl}${currentMeta.endpoint}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const resData = await res.json();
-      if (res.ok) {
-        setItems(resData.data || []);
-      }
+      const data = await agriLandService.getMasterItems<any>(currentMeta.endpoint);
+      setItems(data);
     } catch (err) {
       console.error(`Failed to fetch ${currentMeta.titleEn}:`, err);
     } finally {
@@ -110,14 +102,9 @@ export const AgriLandMasterManager: React.FC<AgriLandMasterManagerProps> = ({
 
   const handleToggleStatus = async (id: string) => {
     try {
-      const res = await fetch(`${apiBaseUrl}${currentMeta.endpoint}/${id}/toggle-status`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        fetchItems();
-        onRefreshParent();
-      }
+      await agriLandService.toggleMasterItemStatus(currentMeta.endpoint, id);
+      fetchItems();
+      onRefreshParent();
     } catch (err) {
       console.error('Failed to toggle status:', err);
     }
@@ -134,17 +121,9 @@ export const AgriLandMasterManager: React.FC<AgriLandMasterManagerProps> = ({
     if (!isConfirmed) return;
 
     try {
-      const res = await fetch(`${apiBaseUrl}${currentMeta.endpoint}/${item.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        alert(data.error || 'Failed to delete record');
-      } else {
-        fetchItems();
-        onRefreshParent();
-      }
+      await agriLandService.deleteMasterItem(currentMeta.endpoint, item.id);
+      fetchItems();
+      onRefreshParent();
     } catch (err: any) {
       alert(err.message || 'Error deleting record');
     }
@@ -430,8 +409,6 @@ export const AgriLandMasterManager: React.FC<AgriLandMasterManagerProps> = ({
         }}
         meta={currentMeta}
         itemToEdit={itemToEdit}
-        apiBaseUrl={apiBaseUrl}
-        token={token}
       />
 
       {/* Render Location Modal */}
@@ -443,8 +420,6 @@ export const AgriLandMasterManager: React.FC<AgriLandMasterManagerProps> = ({
           onRefreshParent();
         }}
         locationToEdit={itemToEdit}
-        apiBaseUrl={apiBaseUrl}
-        token={token}
       />
     </div>
   );

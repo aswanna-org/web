@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,12 +21,11 @@ import Pagination from '../../components/admin/Pagination';
 import SEO from '../../components/common/SEO';
 import GoogleAd from '../../components/common/GoogleAd';
 import { useLocalizedPath } from '../../utils/language';
+import { agriNoticeService } from '../../services/agriNotice.service';
 import type {
   AgriNoticeItem,
   AgriNoticeCategoryItem,
 } from '../../admin/components/agriNotice/types';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const stripHtml = (html?: string | null): string => {
   if (!html) return '';
@@ -50,12 +49,13 @@ export default function AgriNotices() {
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
 
   const [searchInput, setSearchInput] = useState(urlSearchQuery);
+  const [prevUrlSearchQuery, setPrevUrlSearchQuery] = useState(urlSearchQuery);
+  if (urlSearchQuery !== prevUrlSearchQuery) {
+    setPrevUrlSearchQuery(urlSearchQuery);
+    setSearchInput(urlSearchQuery);
+  }
   const [isMobileCategoryOpen, setIsMobileCategoryOpen] = useState(false);
   const mobileDropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setSearchInput(urlSearchQuery);
-  }, [urlSearchQuery]);
 
   // Close mobile category dropdown on outside click
   useEffect(() => {
@@ -70,56 +70,62 @@ export default function AgriNotices() {
 
   // Fetch Notice Categories with counts
   useEffect(() => {
-    fetch(`${API_BASE_URL}/agri-notices/categories`)
-      .then((res) => res.json())
-      .then((json) => {
-        const list = json.data || json.items || (Array.isArray(json) ? json : []);
-        setCategories(Array.isArray(list) ? list : []);
-      })
+    const controller = new AbortController();
+    agriNoticeService
+      .getCategories(controller.signal)
+      .then((list) => setCategories(list))
       .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error('Error fetching agri notice categories:', err);
       });
+    return () => controller.abort();
   }, []);
 
   // Fetch Active Agri Notices
   useEffect(() => {
-    setIsLoading(true);
-    const params = new URLSearchParams();
-    params.set('page', currentPage.toString());
-    params.set('limit', '10');
-    params.set('activeOnly', 'true');
+    const controller = new AbortController();
+    let cancelled = false;
 
-    if (selectedCategorySlug) {
-      params.set('categorySlug', selectedCategorySlug);
-    }
-    if (urlSearchQuery.trim()) {
-      params.set('search', urlSearchQuery.trim());
-    }
-
-    fetch(`${API_BASE_URL}/agri-notices?${params.toString()}`)
-      .then((res) => res.json())
-      .then((json) => {
-        const list = json.data || json.items || (Array.isArray(json) ? json : []);
-        setNotices(Array.isArray(list) ? list : []);
-        const meta = json.meta || json.pagination;
-        if (meta) {
-          setTotalNotices(meta.total ?? list.length ?? 0);
-          setTotalPages(meta.totalPages || 1);
-        } else {
-          setTotalNotices(Array.isArray(list) ? list.length : 0);
-          setTotalPages(1);
+    const loadNotices = async () => {
+      setIsLoading(true);
+      try {
+        const result = await agriNoticeService.getNotices({
+          page: currentPage,
+          limit: 10,
+          activeOnly: true,
+          categorySlug: selectedCategorySlug || undefined,
+          search: urlSearchQuery.trim() || undefined,
+          signal: controller.signal,
+        });
+        if (!cancelled) {
+          setNotices(result.items);
+          setTotalNotices(result.pagination.total);
+          setTotalPages(result.pagination.totalPages);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error('Error fetching agri notices:', err);
-        setNotices([]);
-        setTotalNotices(0);
-      })
-      .finally(() => setIsLoading(false));
+        if (!cancelled) {
+          setNotices([]);
+          setTotalNotices(0);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void loadNotices();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [currentPage, selectedCategorySlug, urlSearchQuery]);
 
-  const pick = (en?: string | null, si?: string | null, base?: string | null): string =>
-    isSinhala ? si || en || base || '' : en || base || si || '';
+  const pick = useCallback(
+    (en?: string | null, si?: string | null, base?: string | null): string =>
+      isSinhala ? si || en || base || '' : en || base || si || '',
+    [isSinhala]
+  );
 
   const getTitle = (item: AgriNoticeItem) =>
     pick(item.titleEn, item.titleSi, item.title) || (isSinhala ? 'කෘෂි දැන්වීම' : 'Agri Notice');
@@ -127,8 +133,10 @@ export default function AgriNotices() {
   const getExcerpt = (item: AgriNoticeItem) =>
     stripHtml(pick(item.fullNoticeDetailsEn, item.fullNoticeDetailsSi, item.fullNoticeDetails));
 
-  const getCategoryLabel = (cat?: AgriNoticeCategoryItem | null) =>
-    cat ? pick(cat.nameEn, cat.nameSi, cat.name) : '';
+  const getCategoryLabel = useCallback(
+    (cat?: AgriNoticeCategoryItem | null) => (cat ? pick(cat.nameEn, cat.nameSi, cat.name) : ''),
+    [pick]
+  );
 
   const getMinistry = (item: AgriNoticeItem) =>
     (item.department
@@ -200,7 +208,7 @@ export default function AgriNotices() {
       return getCategoryLabel(activeCategoryObj);
     }
     return selectedCategorySlug;
-  }, [selectedCategorySlug, activeCategoryObj, isSinhala]);
+  }, [selectedCategorySlug, activeCategoryObj, isSinhala, getCategoryLabel]);
 
   const totalAcrossCategories = useMemo(() => {
     const sum = categories.reduce((acc, c) => acc + (c._count?.notices || 0), 0);

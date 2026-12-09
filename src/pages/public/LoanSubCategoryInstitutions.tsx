@@ -15,6 +15,7 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import PageHero from '../../components/public/PageHero';
 import Card from '../../components/ui/Card';
+import CloudBackground from '../../components/ui/CloudBackground';
 
 interface LoanScheme {
   id: string;
@@ -78,51 +79,6 @@ interface LoanSubCategory {
     nameSi: string | null;
     nameEn: string | null;
   };
-}
-
-const CLOUD_PALETTE = [
-  { fill: '#e2f5dc' },
-  { fill: '#fff1d6' },
-  { fill: '#daf0fc' },
-  { fill: '#f0def8' },
-  { fill: '#fde2e6' },
-  { fill: '#fde8d4' },
-  { fill: '#eef8ce' },
-  { fill: '#d5f3ed' },
-  { fill: '#fce4ec' },
-  { fill: '#e8f5e9' },
-  { fill: '#ede7f6' },
-  { fill: '#e0f7fa' },
-  { fill: '#fff8e1' },
-  { fill: '#fbe9e7' },
-  { fill: '#f3e5f5' },
-  { fill: '#e8eaf6' },
-  { fill: '#e0f2f1' },
-  { fill: '#f9fbe7' },
-  { fill: '#fff3e0' },
-  { fill: '#f1f8e9' },
-];
-
-const CLOUD_PATHS = [
-  "M 25,90 C 5,90 2,65 18,48 C 30,30 55,34 70,22 C 86,5 122,5 142,18 C 162,28 175,38 186,50 C 200,64 198,90 182,108 C 166,126 142,130 124,136 C 96,146 64,142 45,126 C 28,112 25,98 25,90 Z",
-  "M 20,82 C 2,82 0,55 16,38 C 30,22 58,26 72,16 C 90,4 128,4 146,18 C 164,30 178,36 190,52 C 202,68 198,95 180,114 C 162,130 138,132 120,138 C 96,148 62,145 42,126 C 24,108 20,92 20,82 Z",
-  "M 28,95 C 6,95 2,68 18,50 C 32,32 58,38 72,25 C 90,8 126,6 146,18 C 166,28 180,44 192,54 C 206,70 202,98 184,116 C 166,132 142,134 122,140 C 94,150 64,144 46,128 C 30,114 26,102 28,95 Z",
-  "M 22,86 C 4,86 0,60 16,42 C 32,24 60,30 74,18 C 92,4 130,4 148,18 C 166,30 182,40 192,58 C 204,78 198,104 178,122 C 158,134 134,134 116,140 C 90,150 60,144 42,124 C 26,106 22,94 22,86 Z",
-];
-
-function CloudBackground({ index }: { index: number }) {
-  const color = CLOUD_PALETTE[index % CLOUD_PALETTE.length];
-  const path = CLOUD_PATHS[index % CLOUD_PATHS.length];
-
-  return (
-    <svg
-      viewBox="0 0 200 150"
-      className="absolute inset-0 w-full h-full -z-0 transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-      preserveAspectRatio="none"
-    >
-      <path d={path} fill={color.fill} />
-    </svg>
-  );
 }
 
 export default function LoanSubCategoryInstitutions() {

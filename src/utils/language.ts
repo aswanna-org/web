@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -26,7 +27,14 @@ export function getLanguageFromPath(pathname: string): SupportedLanguage | null 
  * e.g. localizePath('/si/marketplace', 'en') -> '/en/marketplace'
  */
 export function localizePath(path: string, lang: SupportedLanguage): string {
-  if (!path || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('mailto:') || path.startsWith('tel:') || path.startsWith('#')) {
+  if (
+    !path ||
+    path.startsWith('http://') ||
+    path.startsWith('https://') ||
+    path.startsWith('mailto:') ||
+    path.startsWith('tel:') ||
+    path.startsWith('#')
+  ) {
     return path;
   }
 
@@ -55,17 +63,20 @@ export function switchLanguageInPath(currentPathname: string, targetLang: Suppor
 }
 
 /**
- * Custom hook to get a localized path generator for the current language
+ * Custom hook to get a memoized localized path generator for the current language.
  */
 export function useLocalizedPath() {
   const { i18n } = useTranslation();
   const location = useLocation();
 
-  const currentLang = getLanguageFromPath(location.pathname) || (i18n.language === 'si' ? 'si' : 'en');
+  const currentLang: SupportedLanguage =
+    getLanguageFromPath(location.pathname) || (i18n.language === 'si' ? 'si' : 'en');
 
-  const l = (path: string, overrideLang?: SupportedLanguage) => {
-    return localizePath(path, overrideLang || currentLang);
-  };
+  const l = useCallback(
+    (path: string, overrideLang?: SupportedLanguage) =>
+      localizePath(path, overrideLang || currentLang),
+    [currentLang]
+  );
 
-  return { l, currentLang };
+  return useMemo(() => ({ l, currentLang }), [l, currentLang]);
 }

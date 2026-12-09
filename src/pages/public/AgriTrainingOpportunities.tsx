@@ -28,6 +28,7 @@ import Pagination from '../../components/admin/Pagination';
 import { CardWaveDivider, AswannaLeafBadge } from '../../components/ui/Card';
 import { useLocalizedPath } from '../../utils/language';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import AgriOpportunityFormModal from '../../admin/components/agriTrainingOpportunity/AgriOpportunityFormModal';
 import type {
   AgriOpportunityItem,
@@ -49,7 +50,8 @@ const DEFAULT_OPTIONS: AgriOpportunityFormOptions = {
 export default function AgriTrainingOpportunities() {
   const { i18n } = useTranslation();
   const { l } = useLocalizedPath();
-  const { user, isAuthenticated, openLoginModal } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const isSinhala = i18n.language.startsWith('si');
 
   const [items, setItems] = useState<AgriOpportunityItem[]>([]);

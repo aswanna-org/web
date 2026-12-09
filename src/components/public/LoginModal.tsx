@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
+import { isAdminRole } from '../../utils/roles';
 import { Eye, EyeOff, X, ArrowUpRight, UserPlus } from 'lucide-react';
 
 export default function LoginModal() {
-  const { isLoginModalOpen, closeLoginModal, openRegisterModal, login } = useAuth();
+  const { login } = useAuth();
+  const { isLoginModalOpen, closeLoginModal, openRegisterModal } = useAuthModal();
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
 
@@ -80,8 +83,8 @@ export default function LoginModal() {
       setPhone('');
       setPassword('');
 
-      // If the logged-in user is an ADMIN, always direct them to the admin dashboard
-      if (data.user?.role === 'ADMIN') {
+      // If the logged-in user is an admin, always direct them to the admin dashboard
+      if (isAdminRole(data.user?.role)) {
         navigate('/admin');
       } else {
         // All other users (non-admin) have NO access to the dashboard

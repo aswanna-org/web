@@ -1,16 +1,19 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
+import { isAdminRole } from '../../utils/roles';
 
 export default function Login() {
-  const { user, openLoginModal, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (isAuthenticated) {
-      if (user?.role === 'ADMIN') {
+      if (isAdminRole(user?.role)) {
         navigate('/admin', { replace: true });
       } else {
         navigate('/', { replace: true });

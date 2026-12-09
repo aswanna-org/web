@@ -24,13 +24,12 @@ import AgriNoticeFormModal from '../components/agriNotice/AgriNoticeFormModal';
 import AgriNoticeViewModal from '../components/agriNotice/AgriNoticeViewModal';
 import AgriNoticeMasterDataTable from '../components/agriNotice/AgriNoticeMasterDataTable';
 import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
   NOTICE_LOOKUP_CONFIGS,
   type AgriNoticeItem,
   type AgriNoticeFormOptions,
   type NoticeLookupTabKey,
 } from '../components/agriNotice/types';
+import { agriNoticeService } from '../../services/agriNotice.service';
 
 type ActiveTab = 'notices' | NoticeLookupTabKey;
 
@@ -75,18 +74,8 @@ export default function AgriNoticeManagement() {
 
   const fetchFormOptions = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-notices/form-options`, {
-        headers: getAdminAuthHeaders(),
-      });
-      if (!res.ok) return;
-      const json = await res.json();
-      const data = json.data || json;
-      setOptions({
-        categories: Array.isArray(data.categories) ? data.categories : [],
-        departments: Array.isArray(data.departments) ? data.departments : [],
-        institutions: Array.isArray(data.institutions) ? data.institutions : [],
-        documentTypes: Array.isArray(data.documentTypes) ? data.documentTypes : [],
-      });
+      const data = await agriNoticeService.getFormOptions();
+      setOptions(data);
     } catch (err) {
       console.error('Failed to load agri notice form options:', err);
     }
@@ -96,32 +85,22 @@ export default function AgriNoticeManagement() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(pageSize),
+      const { items, pagination } = await agriNoticeService.getAdminNotices({
+        page,
+        limit: pageSize,
+        search: search.trim() || undefined,
+        categoryId: filterCategory !== 'all' ? filterCategory : undefined,
+        departmentId: filterDepartment !== 'all' ? filterDepartment : undefined,
+        institutionId: filterInstitution !== 'all' ? filterInstitution : undefined,
+        activeOnly: filterStatus !== 'all' ? filterStatus : undefined,
+        includeExpired: filterExpiry !== 'activeWindow',
       });
 
-      if (search.trim()) params.append('search', search.trim());
-      if (filterCategory !== 'all') params.append('categoryId', filterCategory);
-      if (filterDepartment !== 'all') params.append('departmentId', filterDepartment);
-      if (filterInstitution !== 'all') params.append('institutionId', filterInstitution);
-      if (filterStatus !== 'all') params.append('activeOnly', filterStatus);
-      params.append('includeExpired', filterExpiry === 'activeWindow' ? 'false' : 'true');
-
-      const res = await fetch(`${API_BASE_URL}/agri-notices?${params.toString()}`, {
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to load agri notices.');
-      }
-
-      const list = json.data || json.items || [];
-      setNotices(Array.isArray(list) ? list : []);
-      setTotalPages(json.pagination?.totalPages || json.meta?.totalPages || 1);
-      setTotalItems(json.pagination?.total ?? json.meta?.total ?? list.length ?? 0);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to fetch agri notices.');
+      setNotices(items);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Failed to fetch agri notices.');
     } finally {
       setLoading(false);
     }
@@ -140,23 +119,11 @@ export default function AgriNoticeManagement() {
   const handleToggleStatus = async (item: AgriNoticeItem) => {
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-notices/${item.id}/toggle-status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify({ isActive: !item.isActive }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to update notice status.');
-      }
-
+      await agriNoticeService.toggleStatus(item.id, !item.isActive);
       showToast(`Notice ${!item.isActive ? 'activated' : 'deactivated'} successfully.`);
       fetchNotices();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to update notice status.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Failed to update notice status.');
     }
   };
 
@@ -171,20 +138,12 @@ export default function AgriNoticeManagement() {
 
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-notices/${item.id}`, {
-        method: 'DELETE',
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to delete notice.');
-      }
-
+      await agriNoticeService.deleteNotice(item.id);
       showToast('Agri notice deleted successfully.');
       fetchNotices();
       fetchFormOptions();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to delete notice.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Failed to delete notice.');
     }
   };
 

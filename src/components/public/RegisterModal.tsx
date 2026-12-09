@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { Eye, EyeOff, X, ArrowUpRight, LogIn } from 'lucide-react';
 
 export default function RegisterModal() {
-  const { isRegisterModalOpen, closeRegisterModal, openLoginModal, login } = useAuth();
+  const { login } = useAuth();
+  const { isRegisterModalOpen, closeRegisterModal, openLoginModal } = useAuthModal();
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
 

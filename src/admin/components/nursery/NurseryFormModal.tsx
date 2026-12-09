@@ -32,6 +32,7 @@ import {
   getDSDsForDistrict,
   getGNDsForDSD
 } from '../../../data/sriLankaLocations';
+import { nurseryService } from '../../../services/nursery.service';
 
 const STOCK_RANGES = [
   '50 - 100',
@@ -483,65 +484,8 @@ export default function NurseryFormModal({
     setErrorMsg(null);
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-      const uploadFormData = new FormData();
-      filesToUpload.forEach((file) => uploadFormData.append('images', file));
-
-      const authHeaders: Record<string, string> = {};
-      if (token) {
-        authHeaders['Authorization'] = `Bearer ${token}`;
-      }
-
-      const res = await fetch(`${API_BASE}/nurseries/upload-images`, {
-        method: 'POST',
-        headers: authHeaders,
-        body: uploadFormData
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        if (json.urls && Array.isArray(json.urls)) {
-          setUploadedImages((prev) => [...prev, ...json.urls].slice(0, 5));
-          return;
-        }
-      }
-
-      let backendError = '';
-      try {
-        const errJson = await res.json();
-        backendError = errJson.error || '';
-      } catch {
-        backendError = `HTTP ${res.status}`;
-      }
-
-      // Fallback: sequential single upload to /upload/image
-      const fallbackUrls: string[] = [];
-      for (const file of filesToUpload) {
-        const singleData = new FormData();
-        singleData.append('image', file);
-        const singleRes = await fetch(`${API_BASE}/upload/image`, {
-          method: 'POST',
-          headers: authHeaders,
-          body: singleData
-        });
-        if (singleRes.ok) {
-          const sJson = await singleRes.json();
-          if (sJson.url) fallbackUrls.push(sJson.url);
-        } else {
-          try {
-            const sErr = await singleRes.json();
-            if (sErr.error) backendError = sErr.error;
-          } catch {}
-        }
-      }
-
-      if (fallbackUrls.length > 0) {
-        setUploadedImages((prev) => [...prev, ...fallbackUrls].slice(0, 5));
-      } else {
-        throw new Error(backendError || 'Failed to upload image(s). Please verify file format and size (max 50MB).');
-      }
+      const urls = await nurseryService.uploadImages(filesToUpload);
+      setUploadedImages((prev) => [...prev, ...urls].slice(0, 5));
     } catch (err: any) {
       console.error('Upload error:', err);
       setErrorMsg(err.message || 'Failed to upload image(s).');
@@ -685,55 +629,9 @@ export default function NurseryFormModal({
     setErrorMsg(null);
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-      const uploadFormData = new FormData();
-      uploadFormData.append('image', file);
-      uploadFormData.append('images', file);
-
-      const authHeaders: Record<string, string> = {};
-      if (token && token !== 'null' && token !== 'undefined') {
-        authHeaders['Authorization'] = `Bearer ${token}`;
-      }
-
-      let uploadedUrl = '';
-
-      // Try /nurseries/upload-image first
-      try {
-        const res = await fetch(`${API_BASE}/nurseries/upload-image`, {
-          method: 'POST',
-          headers: authHeaders,
-          body: uploadFormData
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-          uploadedUrl = json.url || json.urls?.[0] || json.data?.url || (Array.isArray(json.data) ? json.data[0] : '');
-        }
-      } catch (err) {
-        console.warn('Nursery direct upload failed, trying general upload:', err);
-      }
-
-      // Fallback to /upload/image
-      if (!uploadedUrl) {
-        const fallbackRes = await fetch(`${API_BASE}/upload/image`, {
-          method: 'POST',
-          headers: authHeaders,
-          body: uploadFormData
-        });
-
-        if (fallbackRes.ok) {
-          const fJson = await fallbackRes.json();
-          uploadedUrl = fJson.url || fJson.urls?.[0] || fJson.data?.url || (Array.isArray(fJson.data) ? fJson.data[0] : '');
-        }
-      }
-
-      if (uploadedUrl) {
-        setNewFastPhoto(uploadedUrl);
-        setErrorMsg(null);
-      } else {
-        throw new Error('Failed to upload plant photo. Please check format and network connection.');
-      }
+      const uploadedUrl = await nurseryService.uploadFastPhoto(file);
+      setNewFastPhoto(uploadedUrl);
+      setErrorMsg(null);
     } catch (err: any) {
       console.error('Failed to upload fast photo:', err);
       setErrorMsg(err.message || 'Failed to upload plant photo.');
@@ -766,9 +664,6 @@ export default function NurseryFormModal({
 
     setIsSubmitting(true);
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
       const payload = {
         nameEn: formData.nameEn.trim() || formData.nameSi.trim(),
         nameSi: formData.nameSi.trim() || formData.nameEn.trim(),
@@ -820,25 +715,7 @@ export default function NurseryFormModal({
         }))
       };
 
-      const url = editingItem
-        ? `${API_BASE}/nurseries/${editingItem.id}`
-        : `${API_BASE}/nurseries`;
-
-      const method = editingItem ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to save nursery.');
-      }
+      await nurseryService.saveNursery(payload, editingItem?.id);
 
       try {
         localStorage.removeItem(ADMIN_DRAFT_KEY);

@@ -43,7 +43,7 @@ import {
   Maximize2,
   Minimize2,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { uploadService } from '../../services/upload.service';
 
 const NonBreakingHyphen = Extension.create({
   name: 'nonBreakingHyphen',
@@ -369,10 +369,8 @@ export default function RichTextEditor({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isFullscreen]);
 
-  const { token } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const colorInputRef = useRef<HTMLInputElement>(null);
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const editor = useEditor({
     extensions: [
@@ -459,22 +457,10 @@ export default function RichTextEditor({
     const file = e.target.files?.[0];
     if (!file || !editor) return;
 
-    const formData = new FormData();
-    formData.append('image', file);
-
     try {
-      const response = await fetch(`${API_BASE_URL}/upload/image`, {
-        method: 'POST',
-        headers: {
-          ...(token && { Authorization: `Bearer ${token}` }),
-        },
-        body: formData,
-      });
-
-      if (!response.ok) throw new Error('Upload failed');
-      const data = await response.json();
-      if (data.url) {
-        editor.chain().focus().setImage({ src: data.url }).run();
+      const url = await uploadService.uploadImage(file);
+      if (url) {
+        editor.chain().focus().setImage({ src: url }).run();
       }
     } catch (error) {
       console.error('Image upload failed', error);

@@ -29,13 +29,15 @@ import AgriOpportunityViewModal from '../components/agriTrainingOpportunity/Agri
 import AgriOpportunityMasterDataTable from '../components/agriTrainingOpportunity/AgriOpportunityMasterDataTable';
 import AgriOpportunityApplicationsTab from '../components/agriTrainingOpportunity/AgriOpportunityApplicationsTab';
 import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
   LOOKUP_CONFIGS,
   type AgriOpportunityItem,
   type AgriOpportunityFormOptions,
   type LookupTabKey,
 } from '../components/agriTrainingOpportunity/types';
+import {
+  agriOpportunityService,
+  getAgriOpportunityErrorMessage,
+} from '../../services/agriOpportunity.service';
 
 type ActiveTab = 'opportunities' | 'applications' | LookupTabKey;
 
@@ -95,17 +97,8 @@ export default function AgriOpportunityManagement() {
 
   const fetchFormOptions = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/form-options`);
-      if (!res.ok) return;
-      const json = await res.json();
-      const data = json.data || json;
-      setOptions({
-        sectors: Array.isArray(data.sectors) ? data.sectors : [],
-        fields: Array.isArray(data.fields) ? data.fields : [],
-        durations: Array.isArray(data.durations) ? data.durations : [],
-        accommodations: Array.isArray(data.accommodations) ? data.accommodations : [],
-        qualifications: Array.isArray(data.qualifications) ? data.qualifications : [],
-      });
+      const data = await agriOpportunityService.getFormOptions();
+      setOptions(data);
     } catch (err) {
       console.error('Failed to load agri training form options:', err);
     }
@@ -115,36 +108,26 @@ export default function AgriOpportunityManagement() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(pageSize),
+      const { items, pagination, stats } = await agriOpportunityService.getOpportunities({
+        page,
+        limit: pageSize,
+        search,
+        sectorId: filterSector,
+        fieldId: filterField,
+        district: filterDistrict,
+        isNaitaApproved: filterNaita,
+        isActive: filterStatus,
+        approvalStatus: filterApproval,
       });
-      if (search.trim()) params.append('search', search.trim());
-      if (filterSector !== 'all') params.append('sectorId', filterSector);
-      if (filterField !== 'all') params.append('fieldId', filterField);
-      if (filterDistrict !== 'all') params.append('district', filterDistrict);
-      if (filterNaita !== 'all') params.append('isNaitaApproved', filterNaita);
-      if (filterStatus !== 'all') params.append('isActive', filterStatus);
-      if (filterApproval !== 'all') params.append('approvalStatus', filterApproval);
-      else params.append('approvalStatus', 'ALL');
 
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities?${params.toString()}`, {
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to load training opportunities.');
+      setOpportunities(items);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
+      if (stats && typeof stats.pendingApproval === 'number') {
+        setPendingApprovalCount(stats.pendingApproval);
       }
-
-      const list = json.data || json.items || [];
-      setOpportunities(Array.isArray(list) ? list : []);
-      setTotalPages(json.pagination?.totalPages || 1);
-      setTotalItems(json.pagination?.total ?? list.length ?? 0);
-      if (json.stats && typeof json.stats.pendingApproval === 'number') {
-        setPendingApprovalCount(json.stats.pendingApproval);
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to fetch training opportunities.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to fetch training opportunities.'));
     } finally {
       setLoading(false);
     }
@@ -152,15 +135,11 @@ export default function AgriOpportunityManagement() {
 
   const fetchApplicationsSummary = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunity-applications?limit=1`, {
-        headers: getAdminAuthHeaders(),
-      });
-      if (!res.ok) return;
-      const json = await res.json();
-      if (json.stats) {
+      const { stats } = await agriOpportunityService.getApplications({ limit: 1 });
+      if (stats) {
         setApplicationsCount({
-          total: json.stats.total || 0,
-          pending: json.stats.pending || 0,
+          total: stats.total || 0,
+          pending: stats.pending || 0,
         });
       }
     } catch {
@@ -186,48 +165,26 @@ export default function AgriOpportunityManagement() {
   ) => {
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/${item.id}/approval`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify({
-          approvalStatus,
-          ...(rejectionReason !== undefined ? { rejectionReason } : {}),
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to update approval status.');
-      }
-      showToast(json.message || `Opportunity marked as ${approvalStatus.toLowerCase()}.`);
+      const res = await agriOpportunityService.updateApproval(
+        item.id,
+        approvalStatus,
+        rejectionReason
+      );
+      showToast(res?.message || `Opportunity marked as ${approvalStatus.toLowerCase()}.`);
       fetchOpportunities();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to update approval status.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to update approval status.'));
     }
   };
 
   const handleToggleStatus = async (item: AgriOpportunityItem) => {
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/${item.id}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify({ isActive: !item.isActive }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to update status.');
-      }
-
+      await agriOpportunityService.toggleStatus(item.id, !item.isActive);
       showToast(`Opportunity ${!item.isActive ? 'activated' : 'deactivated'} successfully.`);
       fetchOpportunities();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to update status.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to update status.'));
     }
   };
 
@@ -242,20 +199,12 @@ export default function AgriOpportunityManagement() {
 
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/${item.id}`, {
-        method: 'DELETE',
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to delete opportunity.');
-      }
-
+      await agriOpportunityService.deleteOpportunity(item.id);
       showToast('Training opportunity deleted successfully.');
       fetchOpportunities();
       fetchFormOptions();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to delete opportunity.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to delete opportunity.'));
     }
   };
 
