@@ -67,29 +67,31 @@ export default function HeroCarousel() {
   };
 
   return (
-    <section className="relative w-full h-[55vh] min-h-[400px] sm:h-screen sm:min-h-[700px] overflow-hidden bg-[var(--color-secondary)] text-white pt-16 sm:pt-[88px]">
+    <section className="relative w-full h-[55vh] min-h-[400px] sm:h-screen sm:min-h-[700px] overflow-hidden text-white pt-16 sm:pt-[88px]">
       {/* Background Slides */}
-      {slides.map((slide, index) => (
-        <div
-          key={slide.id}
-          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'
-            }`}
-        >
-          {/* Overlay to darken image */}
-          <div className="absolute inset-0 bg-black/40 z-10"></div>
-          {/* We add a green tint overlay similar to design */}
-          <div className="absolute inset-0 bg-[#245b37]/30 mix-blend-multiply z-10"></div>
+      <div className="torn-paper-edge pointer-events-none absolute inset-0 bg-[var(--color-secondary)]">
+        {slides.map((slide, index) => (
+          <div
+            key={slide.id}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'
+              }`}
+          >
+            {/* Overlay to darken image */}
+            <div className="absolute inset-0 bg-black/40 z-10"></div>
+            {/* We add a green tint overlay similar to design */}
+            <div className="absolute inset-0 bg-[#245b37]/30 mix-blend-multiply z-10"></div>
 
-          <img
-            src={slide.image}
-            alt={t(slide.titleKey)}
-            loading={index === 0 ? "eager" : "lazy"}
-            fetchPriority={index === 0 ? "high" : "low"}
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        </div>
-      ))}
+            <img
+              src={slide.image}
+              alt={t(slide.titleKey)}
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchPriority={index === 0 ? "high" : "low"}
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          </div>
+        ))}
+      </div>
 
       {/* Content */}
       <div className="relative z-20 container mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-center sm:justify-start">

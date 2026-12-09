@@ -93,12 +93,12 @@ export default function Footer() {
     ];
 
     return (
-        <footer 
-            className="w-full relative overflow-hidden bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url('/images/footer_image.jpeg')` }}
-        >
-            {/* Subtle gradient overlay to enhance depth & glass contrast */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-black/30 pointer-events-none"></div>
+        <footer className="w-full relative overflow-hidden">
+            <div aria-hidden="true" className="torn-paper-edge pointer-events-none absolute inset-0 -scale-y-100">
+                <div className="absolute inset-0 -scale-y-100 bg-[url('/images/footer_image.jpeg')] bg-cover bg-center bg-no-repeat">
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-black/30" />
+                </div>
+            </div>
 
             <div className="container mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 md:py-14 relative z-10 max-w-[1400px]">
                 

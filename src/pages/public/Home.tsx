@@ -1,4 +1,3 @@
-import PageToolbar from '../../components/public/PageToolbar';
 import { useLocalizedPath } from '../../utils/language';
 import HeroCarousel from '../../components/public/HeroCarousel';
 import ProductsSection from '../../components/public/ProductsSection';
@@ -36,7 +35,6 @@ export default function Home() {
       />
       <main className="flex-grow">
         <HeroCarousel />
-        <PageToolbar />
         <FeaturesSection />
         <GovijanaSewaPromo />
         <NewsSection />

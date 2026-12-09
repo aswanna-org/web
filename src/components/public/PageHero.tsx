@@ -1,4 +1,4 @@
-﻿import { useState, type CSSProperties } from 'react';
+﻿import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLocalizedPath } from '../../utils/language';
 import PageToolbar, { type PageSearch } from './PageToolbar';
@@ -14,6 +14,7 @@ export interface PageHeroProps {
   onBack?: () => void;
   search?: PageSearch;
   shareUrl?: string;
+  showShare?: boolean;
 }
 
 const MOBILE_HERO_IMAGE =
@@ -21,41 +22,6 @@ const MOBILE_HERO_IMAGE =
 
 const DESKTOP_HERO_IMAGE =
   '/images/aswanna-hero-desktop.webp';
-
-const TORN_PAPER_MASK =
-  '/images/torn-paper-mask.svg';
-
-const TEAR_HEIGHT = 'clamp(18px, 2.5vw, 40px)';
-
-const tornPaperMaskStyle: CSSProperties = {
-  maskImage: `
-    linear-gradient(#000, #000),
-    url('${TORN_PAPER_MASK}')
-  `,
-
-  maskSize: `
-    100% calc(100% - ${TEAR_HEIGHT} + 1px),
-    100% ${TEAR_HEIGHT}
-  `,
-
-  maskPosition: 'top center, bottom center',
-  maskRepeat: 'no-repeat',
-  maskComposite: 'add',
-  maskMode: 'alpha',
-
-  WebkitMaskImage: `
-    linear-gradient(#000, #000),
-    url('${TORN_PAPER_MASK}')
-  `,
-
-  WebkitMaskSize: `
-    100% calc(100% - ${TEAR_HEIGHT} + 1px),
-    100% ${TEAR_HEIGHT}
-  `,
-
-  WebkitMaskPosition: 'top center, bottom center',
-  WebkitMaskRepeat: 'no-repeat',
-};
 
 export default function PageHero({
   title,
@@ -68,6 +34,7 @@ export default function PageHero({
   onBack,
   search,
   shareUrl,
+  showShare,
 }: PageHeroProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -117,8 +84,8 @@ export default function PageHero({
             overflow-hidden
             pointer-events-none
             bg-emerald-950
+            torn-paper-edge
           "
-          style={tornPaperMaskStyle}
           aria-hidden="true"
         >
           {customImageUrl ? (
@@ -221,7 +188,7 @@ export default function PageHero({
           "
           style={{
             paddingBottom: `calc(
-              ${TEAR_HEIGHT} + clamp(16px, 2vw, 32px)
+              var(--torn-paper-height) + clamp(16px, 2vw, 32px)
             )`,
           }}
         >
@@ -307,7 +274,7 @@ export default function PageHero({
           </h1>
         </div>
       </section>
-      <PageToolbar key={pathname} search={search} shareUrl={shareUrl} />
+      <PageToolbar key={pathname} search={search} shareUrl={shareUrl} showShare={showShare} />
     </>
   );
 }

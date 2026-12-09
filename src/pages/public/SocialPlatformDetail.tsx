@@ -179,6 +179,7 @@ export default function SocialPlatformDetail() {
 
       {/* Page Hero Header - Standardized across Aswanna Detail Pages */}
       <PageHero
+        showShare
         search={{
           value: searchQuery,
           onChange: (e) => setSearchQuery(e.target.value),

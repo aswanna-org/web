@@ -62,86 +62,53 @@ export function PageShare({ shareUrl, copyUrl }: { shareUrl?: string; copyUrl?: 
   );
 }
 
-export default function PageToolbar({ search, shareUrl }: { search?: PageSearch; shareUrl?: string }) {
+export default function PageToolbar({
+  search,
+  shareUrl,
+  showShare = Boolean(shareUrl),
+}: {
+  search?: PageSearch;
+  shareUrl?: string;
+  showShare?: boolean;
+}) {
   const { currentLang } = useLocalizedPath();
-  const isSinhala = currentLang === 'si';
-  const toolbar = useRef<HTMLDivElement>(null);
-  const lastMatch = useRef<Range | null>(null);
-  const [query, setQuery] = useState('');
-  const [noMatch, setNoMatch] = useState(false);
-  const searchLabel = search?.placeholder || (isSinhala ? 'මෙම පිටුවේ සොයන්න' : 'Find on this page');
+  if (!search && !showShare) return null;
 
-  function findOnPage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (search) {
-      search.onSubmit?.(event);
-      return;
-    }
-    const content = toolbar.current?.parentElement;
-    const term = query.trim();
-    if (!content || !term) return;
-
-    const expression = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
-    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
-    let firstMatch: Range | undefined;
-    let nextMatch: Range | undefined;
-    let passedLastMatch = !lastMatch.current || !content.contains(lastMatch.current.startContainer);
-
-    for (let node = walker.nextNode(); node && !nextMatch; node = walker.nextNode()) {
-      const element = node.parentElement;
-      if (!element?.getClientRects().length || toolbar.current?.contains(element) || element.closest('script, style, [hidden], [inert], [aria-hidden="true"]')) continue;
-
-      for (const match of (node.textContent ?? '').matchAll(expression)) {
-        const range = document.createRange();
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        firstMatch ??= range;
-        if (passedLastMatch) {
-          nextMatch = range;
-          break;
-        }
-        passedLastMatch = lastMatch.current?.startContainer === node && lastMatch.current.startOffset === match.index;
-      }
-    }
-
-    const match = nextMatch ?? firstMatch;
-    setNoMatch(!match);
-    if (!match) return;
-    lastMatch.current = match;
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(match);
-    match.startContainer.parentElement?.scrollIntoView({ block: 'center' });
-  }
+  const searchLabel = search?.placeholder || (currentLang === 'si' ? 'සොයන්න' : 'Search');
 
   return (
-    <div ref={toolbar} className="relative z-30 container mx-auto flex items-start justify-between gap-3 px-4 py-3 sm:px-6 lg:px-12">
-      <form role="search" onSubmit={findOnPage} className="min-w-0 w-full max-w-md">
-        <div className="relative">
-          <button
-            type="submit"
-            aria-label={searchLabel}
-            disabled={Boolean(search && !search.onSubmit)}
-            className="absolute inset-y-0 left-0 flex w-10 items-center justify-center text-emerald-800 enabled:cursor-pointer"
-          >
-            <Search size={16} aria-hidden="true" />
-          </button>
+    <div className={`relative z-30 container mx-auto flex items-start gap-3 px-4 py-3 sm:px-6 lg:px-12 ${search ? 'justify-between' : 'justify-end'}`}>
+      {search && (
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            search.onSubmit?.(event);
+          }}
+          className="relative min-w-0 w-full max-w-md"
+        >
+          {search.onSubmit ? (
+            <button
+              type="submit"
+              aria-label={searchLabel}
+              className="absolute inset-y-0 left-0 flex w-10 cursor-pointer items-center justify-center text-emerald-800"
+            >
+              <Search size={16} aria-hidden="true" />
+            </button>
+          ) : (
+            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-emerald-800" />
+          )}
           <input
             type="search"
-            value={search?.value ?? query}
-            onChange={search?.onChange ?? ((event) => {
-              setQuery(event.target.value);
-              setNoMatch(false);
-              lastMatch.current = null;
-            })}
+            value={search.value}
+            onChange={search.onChange}
             aria-label={searchLabel}
             placeholder={searchLabel}
             className="min-h-10 w-full rounded-full border border-gray-200 bg-white py-2 pl-10 pr-3 text-xs text-gray-900 placeholder:text-gray-500 focus:outline-2 focus:outline-emerald-700 sm:text-sm"
           />
-        </div>
-        {noMatch && <p role="status" className="mt-1 px-2 text-xs text-gray-600">{isSinhala ? 'ගැළපෙන ප්‍රතිඵල නැත.' : 'No matches on this page.'}</p>}
-      </form>
-      <PageShare shareUrl={shareUrl} />
+        </form>
+      )}
+      {showShare && <PageShare shareUrl={shareUrl} />}
     </div>
   );
 }

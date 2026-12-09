@@ -13,12 +13,28 @@
 
 /* ── Dynamic Font Size Control (Accessibility: Small, Normal, Large) ── */
 :root {
+  --torn-paper-height: clamp(18px, 2.5vw, 40px);
   --article-body-size: 1rem;
   --article-h1-size: 2.25rem;
   --article-h2-size: 1.65rem;
   --article-h3-size: 1.35rem;
   --article-h4-size: 1.15rem;
   --article-meta-size: 0.875rem;
+}
+
+.torn-paper-edge {
+  --torn-paper-image: linear-gradient(#000, #000), url('/images/torn-paper-mask.svg');
+  --torn-paper-size: 100% calc(100% - var(--torn-paper-height) + 1px), 100% var(--torn-paper-height);
+  -webkit-mask-image: var(--torn-paper-image);
+  -webkit-mask-size: var(--torn-paper-size);
+  -webkit-mask-position: top center, bottom center;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: var(--torn-paper-image);
+  mask-size: var(--torn-paper-size);
+  mask-position: top center, bottom center;
+  mask-repeat: no-repeat;
+  mask-composite: add;
+  mask-mode: alpha;
 }
 
 html {

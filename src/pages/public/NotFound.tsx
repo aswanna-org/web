@@ -1,5 +1,4 @@
 import AgroLoader from '../../components/common/AgroLoader';
-import PageToolbar from '../../components/public/PageToolbar';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -84,8 +83,6 @@ export default function NotFound() {
               : 'The link you clicked may be broken, or the page may have been moved or removed. Try exploring our popular agriculture sections below.'}
           </p>
         </div>
-
-        <PageToolbar />
 
         {/* Action Button */}
         <div className="flex justify-center gap-3">
