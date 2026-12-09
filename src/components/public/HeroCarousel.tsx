@@ -67,7 +67,7 @@ export default function HeroCarousel() {
   };
 
   return (
-    <section className="relative w-full h-[55vh] min-h-[400px] sm:h-screen sm:min-h-[700px] overflow-hidden text-white pt-16 sm:pt-[88px]">
+    <section className="relative w-full h-[55vh] min-h-[400px] sm:h-screen sm:min-h-[700px] overflow-hidden text-white pt-24 sm:pt-[88px]">
       {/* Background Slides */}
       <div className="torn-paper-edge pointer-events-none absolute inset-0 bg-[var(--color-secondary)]">
         {slides.map((slide, index) => (
@@ -102,12 +102,6 @@ export default function HeroCarousel() {
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-2 sm:mb-6 leading-tight relative">
             {t(slides[currentSlide].titleKey)}
-            {/* Simple decoration */}
-            <span className="absolute -top-4 -right-8 lg:-right-12 text-[var(--color-primary)] opacity-80 select-none hidden sm:block">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8 lg:w-10 lg:h-10">
-                <path d="M12 2L15 8L21 9L16 14L18 20L12 17L6 20L8 14L3 9L9 8L12 2Z" />
-              </svg>
-            </span>
           </h1>
 
           <p className="text-xs sm:text-base md:text-lg lg:text-xl mb-4 sm:mb-10 opacity-90 max-w-2xl leading-relaxed line-clamp-3 sm:line-clamp-none mx-auto sm:mx-0">
