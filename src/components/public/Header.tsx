@@ -79,14 +79,14 @@ export default function Header() {
   return (
     <>
       <header className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${isScrolled
-        ? 'bg-black/40 backdrop-blur-md shadow-xl py-2'
-        : 'bg-transparent py-2.5 sm:py-4'
+        ? 'bg-black/40 backdrop-blur-md shadow-xl py-3 xl:py-2'
+        : 'bg-transparent py-4'
         }`}>
         <div className="container mx-auto px-4 lg:px-8 flex items-center justify-between">
 
           {/* Logo */}
           <Link to={l('/')} className="flex items-center gap-2">
-            <img src="/images/aswanna_logo.png" alt="Aswanna Logo" className="h-12 sm:h-16 xl:h-24 w-auto object-contain" />
+            <img src="/images/aswanna_logo.png" alt="Aswanna Logo" className="h-14 sm:h-16 xl:h-24 w-auto object-contain" />
           </Link>
 
           {/* Desktop Navigation */}
@@ -212,14 +212,14 @@ export default function Header() {
             <FontSizeSwitcher variant="transparent" />
             <LanguageSwitcher variant="globe" />
             <Link
-              to="/marketplace"
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 cursor-pointer select-none"
+              to={l('/marketplace')}
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 cursor-pointer select-none"
               title="Marketplace Cart"
             >
               <ShoppingCart className="w-5 h-5 text-white" />
             </Link>
             <button
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 cursor-pointer select-none"
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 cursor-pointer select-none"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               title={isMobileMenuOpen ? "Close menu" : "Open menu"}
               aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
@@ -236,10 +236,10 @@ export default function Header() {
       </header>
 
       {/* Mobile Menu Overlay */}
-      <div className={`xl:hidden fixed inset-0 z-40 bg-black/90 backdrop-blur-xl transition-transform duration-300 pt-[100px] ${isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+      <div className={`xl:hidden fixed inset-0 z-40 bg-black/90 backdrop-blur-xl transition-transform duration-300 pt-[108px] ${isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}>
         <div className="flex flex-col p-6 h-full overflow-y-auto pb-24">
           <nav className="flex flex-col gap-6 text-white text-xl">
-            <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.home')}</Link>
+            <Link to={l('/')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.home')}</Link>
             <Link to={l('/about')} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[var(--color-primary)] transition-colors">{t('header.about')}</Link>
 
             {/* Mobile Agro Technology */}

@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLocalizedPath } from '../../utils/language';
 import PageToolbar, { type PageSearch } from './PageToolbar';
@@ -182,7 +182,7 @@ export default function PageHero({
             px-4
             sm:px-6
             lg:px-12
-            pt-20
+            pt-24
             sm:pt-24
             lg:pt-28
           "
