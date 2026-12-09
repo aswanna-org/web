@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FileText, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -19,13 +19,9 @@ export default function ResearchPaperDetail() {
       />
 
       <PageHero
+        backTo="/research-papers"
         title={isSinhala ? 'පර්යේෂණ පත්‍රිකා' : 'RESEARCH PAPERS'}
-        description={isSinhala ? 'විද්‍යාත්මක සොයාගැනීම් සහ පර්යේෂණ වාර්තා.' : 'Scientific discoveries and published papers.'}
-        image="https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=1600&q=80"
         gradientColor="#1e3a8a"
-        icon={FileText}
-        badgeBg="bg-blue-600"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-10">

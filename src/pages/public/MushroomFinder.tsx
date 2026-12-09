@@ -193,16 +193,7 @@ export default function MushroomFinder() {
 
       <PageHero
         title={isSinhala ? 'බිම්මල් වගාකරුවන් සහ බීජ නිෂ්පාදකයින්' : 'Mushroom Growers & Spawn Centers'}
-        description={
-          isSinhala
-            ? 'ශ්‍රී ලංකාවේ ප්‍රමුඛ බිම්මල් වගාකරුවන්, ගුණාත්මක ඔයිස්ටර්/බටන් බීජ, වගා මලු සහ අමුද්‍රව්‍ය සපයන්නන් පහසුවෙන් සොයාගන්න.'
-            : 'Find verified mushroom suppliers, top-grade spawn bottles, bags, and cultivation equipment across Sri Lanka.'
-        }
-        image="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1600&q=80"
         gradientColor="#006837"
-        icon={Sparkles}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">

@@ -201,12 +201,7 @@ export default function GovernmentInstitutions() {
       {/* ── Page Hero ── */}
       <PageHero
         title={pageTitle}
-        description={pageSubtitle}
-        image="https://images.unsplash.com/photo-1577495508048-b635879837f1?w=1600&q=80"
         gradientColor="#0f4d30"
-        icon={Landmark}
-        badgeBg="bg-[#0f4d30]"
-        waveColor="text-white"
       />
 
       {/* ── Search & Filter Controls (Sleek, Modern, Right-Aligned) ── */}

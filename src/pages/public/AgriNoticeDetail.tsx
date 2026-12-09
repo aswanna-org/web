@@ -10,7 +10,6 @@ import {
   MessageCircle,
   ChevronRight,
   Calendar,
-  Megaphone,
   Landmark,
   Building2,
   MapPin,
@@ -264,13 +263,11 @@ export default function AgriNoticeDetail() {
 
       {/* Page Hero Banner (Exact same style as NewsDetail.tsx) */}
       <PageHero
+        backTo="/agri-notices"
         title={notice ? title : isSinhala ? 'කෘෂි දැන්වීම් විස්තරය' : 'Agri Notice Detail'}
         titleClassName="text-white text-xs sm:text-sm md:text-lg lg:text-xl font-bold normal-case leading-snug drop-shadow-md max-w-4xl"
-        image={notice?.noticeImageUrl || '/images/features/agri_notices.jpg'}
+        image={notice?.noticeImageUrl}
         gradientColor="#064e3b"
-        icon={Megaphone}
-        badgeBg="bg-emerald-700"
-        waveColor="text-white"
       />
 
       <div className="container mx-auto px-4 lg:px-12 pt-6 sm:pt-8">

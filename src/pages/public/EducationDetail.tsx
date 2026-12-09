@@ -236,14 +236,10 @@ export default function EducationDetail() {
       />
       {/* ── Page Hero ── */}
       <PageHero
+        backTo="/education"
         title={resolvedTitle}
-        description={course.shortDescription || ''}
-        image={heroImage}
+        image={course.bannerImageUrl}
         gradientColor="#4c1d95"
-        iconUrl={course.iconUrl || course.category?.image}
-        icon={GraduationCap}
-        badgeBg="bg-[#7c3aed]"
-        waveColor="text-[#f8fafc]"
       />
 
       {/* ── MAIN CONTENT: FULL-WIDTH STRUCTURED SPECIFICATION FORM & BOTTOM ACTION BAR ── */}

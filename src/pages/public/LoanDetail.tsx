@@ -137,8 +137,6 @@ export default function LoanDetail() {
     ? (loan.targetBeneficiary?.nameSi || loan.targetBeneficiary?.nameEn)
     : (loan.targetBeneficiary?.nameEn || loan.targetBeneficiary?.nameSi);
 
-  const bannerImg = loan.coverBannerUrl || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&q=80&w=1600';
-
   // Check language availability for guidelines
   const hasSiContent = Boolean(loan.descriptionSi || loan.description || loan.eligibilityCriteriaSi || loan.requiredDocumentsSi || loan.howToApplySi || loan.eligibilityCriteria);
   const hasEnContent = Boolean(loan.descriptionEn || loan.eligibilityCriteriaEn || loan.requiredDocumentsEn || loan.howToApplyEn);
@@ -153,14 +151,10 @@ export default function LoanDetail() {
 
       {/* ── Standard PageHero Section matching Reference Design ── */}
       <PageHero
+        backTo="/loans"
         title={programName}
-        subtitle={instTitle + (ministryTitle ? ` • ${ministryTitle}` : '')}
-        image={bannerImg}
+        image={loan.coverBannerUrl}
         gradientColor="#054a29"
-        icon={loan.logoBadgeUrl ? undefined : Building2}
-        iconUrl={loan.logoBadgeUrl || undefined}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fbfdfa]"
       />
 
       {/* ── Main Content Section ── */}

@@ -164,16 +164,7 @@ export default function PublicationsManuals() {
 
       <PageHero
         title={isSinhala ? 'කෘෂි ප්‍රකාශන සහ අත්පොත්' : 'PUBLICATIONS & MANUALS'}
-        description={
-          isSinhala
-            ? 'ගොවි අත්පොත්, තාක්ෂණික මාර්ගෝපදේශ සංග්‍රහ සහ නිල කෘෂිකාර්මික ප්‍රකාශන නොමිලේ කියවන්න සහ බාගත කරන්න.'
-            : 'Download official farmer handbooks, crop protection guides, technical standards, and field reference manuals.'
-        }
-        image="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=1600&q=80"
         gradientColor="#854d0e"
-        icon={BookOpen}
-        badgeBg="bg-amber-600"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-8">

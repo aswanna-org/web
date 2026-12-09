@@ -400,12 +400,7 @@ export default function Education() {
       {/* ── Page Hero ── */}
       <PageHero
         title={t('educationPage.title', isSinhala ? 'කෘෂි අධ්‍යාපනය' : 'AGRO EDUCATION')}
-        description={t('educationPage.desc', isSinhala ? 'නවීන කෘෂිකාර්මික කුසලතා සහ වෘත්තීය දැනුමෙන් ඔබව සන්නද්ධ කිරීම සඳහා වන පාඨමාලා ගවේෂණය කරන්න.' : 'Explore professional courses designed to equip you with modern agricultural skills.')}
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
         gradientColor="#4c1d95"
-        icon={GraduationCap}
-        badgeBg="bg-[#7c3aed]"
-        waveColor="text-gray-50"
       />
 
       {/* ── Main Content Container ── */}

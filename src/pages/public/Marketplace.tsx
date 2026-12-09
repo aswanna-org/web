@@ -299,19 +299,7 @@ export default function Marketplace() {
             ? 'කෘෂි වෙළඳපොල'
             : 'Agricultural Marketplace'
         }
-        subtitle={
-          activeCategory
-            ? isSi
-              ? `${activeCategory.nameSi} යටතේ ඇති සියලුම දැන්වීම් සහ නිෂ්පාදන`
-              : `All available listings and farming produce in ${activeCategory.nameEn}`
-            : isSi
-            ? 'බීජ, පොහොර, පැලෑටි, අස්වැන්න සහ කෘෂිකාර්මික උපකරණ මිලදී ගන්න සහ විකුණන්න'
-            : 'Buy & sell seeds, produce, plants, tools, and farming equipment across Sri Lanka'
-        }
-        icon={Store}
-        image={activeCategory?.imageUrl || "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&q=80"}
-        badgeBg="bg-[#2E7D32]"
-        waveColor="text-white"
+        image={activeCategory?.imageUrl}
       />
 
       {/* ── VIEW 1: CATEGORIES OVERVIEW (When no category is selected) ── */}

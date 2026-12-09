@@ -268,14 +268,11 @@ export default function JobDetail() {
 
       {/* Hero Header */}
       <PageHero
+        backTo="/careers"
         title={displayTitle}
         titleClassName="text-white text-base sm:text-xl md:text-2xl lg:text-3xl font-bold leading-snug drop-shadow-md mb-1 sm:mb-2 max-w-3xl line-clamp-2"
-        description=""
-        image={formatImageUrl(job.bannerImage) || "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"}
+        image={formatImageUrl(job.bannerImage)}
         gradientColor="#006837"
-        icon={Briefcase}
-        badgeBg="bg-[#006837]"
-        waveColor="text-[#fafbfc]"
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-8 sm:py-12">

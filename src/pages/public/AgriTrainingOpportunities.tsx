@@ -229,16 +229,7 @@ export default function AgriTrainingOpportunities() {
 
       <PageHero
         title={isSinhala ? 'කෘෂිකාර්මික පුහුණු අවස්ථා' : 'Agri Training Opportunities'}
-        description={
-          isSinhala
-            ? 'ශ්‍රී ලංකාව පුරා ප්‍රමුඛ කෘෂි ආයතන, පර්යේෂණ මධ්‍යස්ථාන සහ නවීන ගොවිපොළවල ප්‍රායෝගික පුහුණු අවස්ථා සහ අභ්‍යාසලාභී වැඩසටහන් සොයාගන්න.'
-            : 'Find verified agricultural internships, NAITA-approved training programs, and hands-on field placements across Sri Lanka.'
-        }
-        image="https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=1600&q=80"
         gradientColor="#006837"
-        icon={GraduationCap}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">

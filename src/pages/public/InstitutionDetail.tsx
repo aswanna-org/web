@@ -276,12 +276,7 @@ export default function InstitutionDetail() {
       {/* ── Page Hero Header (Displaying short name only as the title) ── */}
       <PageHero
         title={institution.shortName || title}
-        image="https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?w=1600&q=80"
         gradientColor={institution.type === 'pvt' ? '#034e7b' : institution.type === 'intl' ? '#0e4f5a' : '#0f4d30'}
-        iconUrl={institution.logoUrl}
-        icon={institution.type === 'pvt' ? Building2 : institution.type === 'intl' ? Globe2 : Landmark}
-        badgeBg={institution.type === 'pvt' ? 'bg-[#0284c7]' : institution.type === 'intl' ? 'bg-[#0891b2]' : 'bg-[#0f4d30]'}
-        waveColor="text-white"
       />
 
       {/* ── Breadcrumb Bar (Fully Mobile Responsive) ── */}

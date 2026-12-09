@@ -1,8 +1,8 @@
 import { categoryService } from '../../services/category.service';
 import { itemService } from '../../services/item.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
-import { ArrowLeft, Globe } from 'lucide-react';
+import { useParams, Navigate } from 'react-router-dom';
+import { Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAgroTheme } from '../../utils/agroTheme';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -155,33 +155,9 @@ export default function AgroProductDetail() {
       <PageHero
         title={isSinhala ? (product.sinhalaName || product.name) : product.name}
         titleClassName="text-white text-lg sm:text-2xl md:text-4xl lg:text-5xl font-black tracking-tight drop-shadow-md"
-        image={headerImage}
+        image={productImages[1] || productImages[0]}
         gradientColor={theme.primary}
-        iconUrl={productImages[0] || category?.image || undefined}
-        icon={
-          !productImages[0] && !category?.image ? (
-            <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full" style={{ backgroundColor: theme.secondary }} />
-          ) : undefined
-        }
-        badgeBg="bg-white"
-        topContent={
-          <>
-            <Link
-              to={l(`/agro/${mainCategory.slug}/${category.slug}`)}
-              className="inline-flex items-center w-fit gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm transition-colors group mb-1 sm:mb-2"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:-translate-x-1 transition-transform" />
-              {isSinhala ? (category.sinhalaName || category.name) : category.name}
-            </Link>
-
-            {product.status === 'UNAVAILABLE' && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-4 sm:py-1.5 rounded-full bg-amber-400 text-amber-950 font-bold text-[9px] sm:text-xs uppercase tracking-wider mb-1.5 sm:mb-3 w-fit shadow-md border border-amber-300 animate-fadeIn">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-900 animate-pulse" />
-                {t('agro.comingSoon', 'Coming Soon')}
-              </div>
-            )}
-          </>
-        }
+        backTo={`/agro/${mainCategory.slug}/${category.slug}`}
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-6 sm:py-14">

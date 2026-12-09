@@ -453,13 +453,10 @@ export default function AgroLandDetail() {
       />
 
       <PageHero
+        backTo="/agro-lands"
         title={title}
-        description={locationDisplay}
-        image="https://images.unsplash.com/photo-1629731215450-4591e1d0ed53?w=1600&q=80"
+        image={images.find((image) => image.isPrimary)?.imageUrl || images[0]?.imageUrl}
         gradientColor="#006837"
-        icon={MapPin}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 pt-10 sm:pt-14 pb-8 relative z-20">

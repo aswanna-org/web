@@ -7,7 +7,6 @@ import type { District } from 'sl-gnd-dsd-districts';
 import {
   Search,
   X,
-  Building,
   ArrowUpRight,
   RotateCcw
 } from 'lucide-react';
@@ -182,14 +181,9 @@ export default function GovijanaSewa() {
         keywords={pageKeywords}
       />
       {/* ── Page Hero ── */}
-      <PageHero 
-        title={isSinhala ? "ගොවිජන සේවා තොරතුරු පද්ධතිය" : "Agrarian Services Information System"} 
-        description={isSinhala ? "දිවයින පුරා පිහිටි සියලුම ගොවිජන සේවා මධ්‍යස්ථාන සහ නිලධාරීන්ගේ තොරතුරු එකම තැනකින්" : "Directory of Agrarian Service Centers (ASC), appointed officers, and agricultural support contacts across Sri Lanka"} 
-        image="https://images.unsplash.com/photo-1592982537447-6f232490287b?w=1600&q=80"
+      <PageHero
+        title={isSinhala ? "ගොවිජන සේවා තොරතුරු පද්ධතිය" : "Agrarian Services Information System"}
         gradientColor="#854d0e"
-        icon={Building}
-        badgeBg="bg-[#a16207]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-8 mt-8">

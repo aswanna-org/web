@@ -158,12 +158,6 @@ export default function SocialPlatformDetail() {
     }
   };
 
-  const iconSource = platform?.icon || platform?.imageUrl;
-  const isCustomIconUrl = Boolean(
-    iconSource &&
-    (iconSource.startsWith('http://') || iconSource.startsWith('https://') || iconSource.startsWith('/'))
-  );
-
   const totalGroupsCount = platform?.socialLinks?.length || 0;
 
   const subTypeOptions = useMemo<DropdownOption[]>(() => {
@@ -205,24 +199,8 @@ export default function SocialPlatformDetail() {
       {/* Page Hero Header - Standardized across Aswanna Detail Pages */}
       <PageHero
         title={`${brand.name} ${isSinhala ? 'සමූහ සහ ප්‍රජාවන්' : 'Communities & Groups'}`}
-        subtitle={isSinhala ? 'නිල සමාජ මාධ්‍ය ජාල' : 'OFFICIAL COMMUNITY DIRECTORY'}
-        description={
-          isSinhala
-            ? `අස්වැන්න කෘෂිකාර්මික උපදෙස්, ගොවි ප්‍රජා සාකච්ඡා සහ වෙළඳපල මිල තොරතුරු සඳහා අපගේ ${brand.name} සමූහ හා එක්වන්න.`
-            : `Join our official ${brand.name} discussion groups, farmer circles, and broadcast channels to receive direct agricultural advice and market updates.`
-        }
-        image={platform?.imageUrl || 'https://images.unsplash.com/photo-1592417817098-8f3d69109853?w=1600&q=80'}
         gradientColor={brand.color || '#047857'}
-        iconUrl={isCustomIconUrl ? iconSource : null}
-        icon={
-          !isCustomIconUrl ? (
-            <div className="flex items-center justify-center text-white scale-125 sm:scale-150">
-              {brand.iconSvg}
-            </div>
-          ) : undefined
-        }
-        badgeBg={brand.color || 'bg-emerald-700'}
-        waveColor="text-gray-50"
+        image={platform?.imageUrl}
       />
 
       {/* Main Container */}

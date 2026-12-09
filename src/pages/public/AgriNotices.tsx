@@ -238,16 +238,7 @@ export default function AgriNotices() {
       {/* Hero Banner (Same PageHero style as News.tsx) */}
       <PageHero
         title={isSinhala ? 'කෘෂි දැන්වීම් හා ටෙන්ඩර්' : 'AGRI NOTICES & TENDERS'}
-        description={
-          isSinhala
-            ? 'කෘෂිකර්ම අමාත්‍යාංශය සහ රාජ්‍ය ආයතන මගින් නිකුත් කරන නිල දැන්වීම්, ටෙන්ඩර් සහ අදාළ ලේඛන එකම තැනකින්.'
-            : 'Official agricultural notices, procurement tenders, gazettes, and downloadable tender documents from Sri Lankan agricultural institutions.'
-        }
-        image="/images/features/agri_notices.jpg"
         gradientColor="#064e3b"
-        icon={Megaphone}
-        badgeBg="bg-emerald-700"
-        waveColor="text-white"
       />
 
       {/* Main Container */}

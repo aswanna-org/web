@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { HelpCircle, ChevronDown, ChevronUp, ArrowLeft, Search, MessageSquareQuote } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, MessageSquareQuote } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 
@@ -73,24 +73,8 @@ export default function FAQ() {
       {/* ── Page Hero ── */}
       <PageHero
         title={isSinhala ? 'නිතර අසන පැන' : 'Frequently Asked Questions'}
-        subtitle={isSinhala ? 'ගැටලු හා පිළිතුරු | HELP & FAQ' : 'HELP CENTER & FAQ'}
-        description={isSinhala
-          ? 'අස්වැන්න වේදිකාවේ සේවාවන්, පාඨමාලා, කෘෂි ණය සහ තාක්ෂණික තොරතුරු පිළිබඳ ඔබගේ ප්‍රශ්නවලට සවිස්තරාත්මක පිළිතුරු'
-          : 'Find quick, authentic answers to common questions about agricultural services, courses, credit schemes, and farmer tools.'}
-        image="/images/hero/aswanna.lk-hero-image-02.jpg"
         gradientColor="#054a29"
-        icon={HelpCircle}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fafbfc]"
-      >
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'මුල් පිටුව වෙත' : 'Back to Home'}</span>
-        </Link>
-      </PageHero>
+      />
 
       {/* ── Page Content ── */}
       <div className="w-full py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex-1">

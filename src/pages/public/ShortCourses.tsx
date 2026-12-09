@@ -266,16 +266,7 @@ export default function ShortCourses() {
       {/* Page Hero */}
       <PageHero
         title={isSinhala ? 'කෙටිකාලීන හා ප්‍රායෝගික පුහුණු' : 'SHORT COURSES & WORKSHOPS'}
-        description={
-          isSinhala
-            ? 'කෘෂිකාර්මික ක්ෂේත්‍රයේ ප්‍රායෝගික කුසලතා, නවීන වගා ක්‍රමවේද සහ ව්‍යවසායකත්ව දැනුම ලබාදෙන කෙටිකාලීන වැඩසටහන්.'
-            : 'Hands-on practical training workshops and short vocational courses designed for modern farmers, youth, and agri-entrepreneurs.'
-        }
-        image="https://images.unsplash.com/photo-1592417817098-8f3d69109853?w=1600&q=80"
         gradientColor="#047857"
-        icon={Clock}
-        badgeBg="bg-emerald-600"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-2.5 sm:px-4 lg:px-12 py-6 sm:py-10">

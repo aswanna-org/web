@@ -305,12 +305,7 @@ export default function Gallery() {
       {/* ── Page Hero ── */}
       <PageHero
         title={t('galleryPage.title', 'GALLERY')}
-        description={t('contact.desc')}
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
         gradientColor="#9f1239"
-        icon={ImageIcon}
-        badgeBg="bg-[#e11d48]"
-        waveColor="text-white"
       />
 
       {/* ── Main Content ── */}

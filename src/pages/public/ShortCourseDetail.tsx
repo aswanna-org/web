@@ -416,12 +416,10 @@ export default function ShortCourseDetail() {
 
       {/* Hero Section */}
       <PageHero
+        backTo="/short-courses"
         title={courseTitle}
-        image={course.imageUrl || 'https://images.unsplash.com/photo-1592417817098-8f3d69109853?w=1600&q=80'}
         gradientColor="#047857"
-        icon={Clock}
-        badgeBg="bg-emerald-600"
-        waveColor="text-gray-50"
+        image={course.imageUrl}
       />
 
       {/* Main Container */}

@@ -4,7 +4,6 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
-  GraduationCap,
   MapPin,
   Clock,
   Layers,
@@ -44,9 +43,6 @@ import type {
   AgriOpportunityItem,
   AgriOpportunityApplicationStatus,
 } from '../../admin/components/agriTrainingOpportunity/types';
-
-const DEFAULT_COVER =
-  'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=1600&q=80';
 
 const formatWhatsAppHref = (rawPhone: string, text: string) => {
   const digits = rawPhone.replace(/\D/g, '');
@@ -267,14 +263,10 @@ export default function AgriTrainingOpportunityDetail() {
       />
 
       <PageHero
+        backTo="/agri-training-opportunities"
         title={title}
-        subtitle={instituteName}
-        image={item.coverPhotoUrl || DEFAULT_COVER}
+        image={item.coverPhotoUrl}
         gradientColor="#006837"
-        icon={item.logoUrl ? undefined : GraduationCap}
-        iconUrl={item.logoUrl || undefined}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-6 sm:mt-8">

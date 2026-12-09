@@ -5,7 +5,6 @@ import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Search,
-  Building2,
   Coins,
   Gift,
   ShieldCheck,
@@ -90,11 +89,6 @@ export default function LoanInstitutionDetail() {
   }
 
   const instTitle = isSinhala ? (institution.nameSi || institution.name) : (institution.nameEn || institution.name);
-  const ministryTitle = isSinhala
-    ? (institution.ministryOrParentOrgSi || institution.ministryOrParentOrg)
-    : (institution.ministryOrParentOrgEn || institution.ministryOrParentOrg);
-
-  const bannerImg = institution.coverBannerUrl || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&q=80&w=1600';
 
   return (
     <div className="min-h-screen bg-[#fbfdfa] flex flex-col">
@@ -106,22 +100,10 @@ export default function LoanInstitutionDetail() {
       {/* ── Standard PageHero Section ── */}
       <PageHero
         title={instTitle}
-        subtitle={ministryTitle || undefined}
-        image={bannerImg}
+        image={institution.coverBannerUrl}
         gradientColor="#054a29"
-        icon={institution.logoBadgeUrl ? undefined : Building2}
-        iconUrl={institution.logoBadgeUrl || undefined}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fbfdfa]"
-      >
-        <Link
-          to="/loans"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'සියලු ආයතන වෙත' : 'All Institutions'}</span>
-        </Link>
-      </PageHero>
+        backTo="/loans"
+      />
 
       {/* ── Search Bar Section ── */}
       <section className="animate-fade-smooth w-full py-4 sm:py-6 bg-[#fbfdfa] border-b border-gray-100">

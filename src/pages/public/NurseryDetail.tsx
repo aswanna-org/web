@@ -220,20 +220,10 @@ export default function NurseryDetail() {
 
       {/* Page Hero Header */}
       <PageHero
+        backTo="/plant-finder"
         title={primaryName}
-        subtitle={
-          nursery.grade
-            ? (isSinhala
-                ? `${nursery.grade.nameSi || nursery.grade.nameEn} • ${districtDisplay || 'ශ්‍රී ලංකාව'}`
-                : `${nursery.grade.nameEn} • ${districtDisplay || 'Sri Lanka'}`)
-            : (districtDisplay || (isSinhala ? 'ලියාපදිංචි පැළ තවාන' : 'Registered Plant Nursery'))
-        }
-        description={locationDisplay}
-        image={heroImage}
         gradientColor="#006837"
-        icon={Sprout}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
+        image={nursery.images?.[0]?.imageUrl}
       />
 
       {/* Main Container */}
@@ -265,10 +255,10 @@ export default function NurseryDetail() {
               <Link to="/plant-finder" className="hover:text-emerald-700 transition-colors">
                 {isSinhala ? 'පැළ සොයන්නා' : 'Plant Finder'}
               </Link>
-              {districtDisplay && (
+              {locationDisplay && (
                 <>
                   <ChevronRight size={13} className="text-gray-400" />
-                  <span className="text-gray-500">{districtDisplay}</span>
+                  <span className="text-gray-500">{locationDisplay}</span>
                 </>
               )}
               <ChevronRight size={13} className="text-gray-400" />

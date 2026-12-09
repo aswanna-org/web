@@ -6,7 +6,6 @@ import {
   MapPin,
   Phone,
   User as UserIcon,
-  Tag,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
@@ -227,16 +226,9 @@ export default function MarketplaceDetail() {
 
       {/* Page Hero Header */}
       <PageHero
+        backTo="/marketplace"
         title={displayTitle}
-        subtitle={
-          categoryName
-            ? `${categoryName} • ${displayDistrict}`
-            : displayDistrict
-        }
-        icon={Tag}
-        image={images[0]?.imageUrl || "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&q=80"}
-        badgeBg="bg-[#2E7D32]"
-        waveColor="text-gray-50"
+        image={images[0]?.imageUrl}
       />
 
       {/* Main Container */}

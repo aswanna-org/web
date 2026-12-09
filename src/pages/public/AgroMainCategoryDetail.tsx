@@ -1,7 +1,7 @@
 import { categoryService, type Category } from '../../services/category.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { Search, ArrowLeft, ChevronRight, X } from 'lucide-react';
+import { Search, ChevronRight, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAgroTheme } from '../../utils/agroTheme';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -103,23 +103,9 @@ export default function AgroMainCategoryDetail() {
       <PageHero
         title={isSinhala ? (mainCategory.sinhalaName || mainCategory.name) : mainCategory.name}
         titleClassName="text-white text-lg sm:text-2xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight drop-shadow-xl"
-        image={heroImage}
+        image={mainCategory.headerImage || mainCategory.image}
         gradientColor={theme.primary}
-        iconUrl={mainCategory.image || undefined}
-        icon={
-          !mainCategory.image ? (
-            <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full" style={{ backgroundColor: theme.secondary }} />
-          ) : undefined
-        }
-        badgeBg="bg-white"
-        topContent={
-          <Link
-            to={l('/agro')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mb-1 sm:mb-2 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('agro.allMainCategories', 'All Main Categories')}
-          </Link>
-        }
+        backTo="/agro"
       />
 
       {/* ── Search Bar (Sleek, Modern, Right-Aligned) ── */}

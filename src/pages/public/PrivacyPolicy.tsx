@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, Lock, Cookie, FileText, ArrowLeft, Mail, Phone, MapPin } from 'lucide-react';
+import { ShieldCheck, Lock, Cookie, FileText, Mail, Phone, MapPin } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 
@@ -26,24 +25,8 @@ export default function PrivacyPolicy() {
       {/* ── Page Hero ── */}
       <PageHero
         title={isSinhala ? 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය' : 'Privacy Policy'}
-        subtitle={isSinhala ? 'නීතිමය හා පෞද්ගලිකත්ව මාර්ගෝපදේශ | LEGAL & COMPLIANCE' : 'LEGAL & COMPLIANCE'}
-        description={isSinhala
-          ? 'අස්වැන්න (Aswanna.lk) වෙබ් අඩවිය භාවිතා කිරීමේදී ඔබගේ පෞද්ගලික තොරතුරු සුරක්ෂිතව සහ වගකීමෙන් යුතුව භාවිත කිරීම පිළිබඳ නීතිමය ප්‍රකාශනය'
-          : 'This Privacy Policy explains how Aswanna.lk collects, uses, protects, and discloses your information when you visit or interact with our digital agriculture platform.'}
-        image="/images/hero/aswanna.lk-hero-image-02.jpg"
         gradientColor="#054a29"
-        icon={ShieldCheck}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fafbfc]"
-      >
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'මුල් පිටුව වෙත' : 'Back to Home'}</span>
-        </Link>
-      </PageHero>
+      />
 
       {/* ── Page Content ── */}
       <div className="w-full py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex-1">

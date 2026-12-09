@@ -325,12 +325,7 @@ export default function AgriInfoHub() {
       {/* ── Hero Banner ── */}
       <PageHero
         title={t('agriInfoHub.heroTitle', isSinhala ? 'කෘෂි තොරතුරු කේන්ද්‍රය' : 'AGRI INFORMATION HUB')}
-        description={t('agriInfoHub.heroDesc', isSinhala ? 'ශ්‍රී ලංකාවේ ගොවි ප්‍රජාව සහ කෘෂි ව්‍යවසායකයින් සඳහා රාජ්‍ය ආයතන, පුද්ගලික ආයතන, ප්‍රාදේශීය කෘෂිකර්ම නිලධාරීන් සහ ජාත්‍යන්තර ආයතන වල තොරතුරු සපයන ඒකාබද්ධ කේන්ද්‍රස්ථානය.' : 'A unified platform connecting Sri Lankan farmers and agricultural entrepreneurs with Government institutions, Private agribusinesses, Regional Agriculture Officers, and International organizations.')}
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
         gradientColor="#312e81"
-        icon={Landmark}
-        badgeBg="bg-[#4338ca]"
-        waveColor="text-[#f7faf8]"
       />
 
       {/* ── Main Cards Container ── */}

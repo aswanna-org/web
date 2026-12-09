@@ -1,9 +1,6 @@
 import { loanService } from '../../services/loan.service';
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import {
-  ArrowLeft,
-  Building2,
   Coins,
   Gift,
   Layers,
@@ -77,23 +74,8 @@ export default function Loans() {
 
       <PageHero
         title={isSinhala ? 'කෘෂිකාර්මික ණය සහ සහනාධාර යෝජනා ක්‍රම' : 'Agricultural Loans & Support Schemes'}
-        subtitle={isSinhala
-          ? 'මූල්‍ය සහයෝගයන් සහ ද්‍රව්‍යමය ආධාර සපයන නිල ආයතන හා වැඩසටහන්'
-          : 'Explore official government and bank schemes for agricultural credit, grants, and material inputs'}
-        image="/images/page-banners/loan_page_banner.jpeg"
         gradientColor="#054a29"
-        icon={Building2}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fbfdfa]"
-      >
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'මුල් පිටුව වෙත' : 'Back to Home'}</span>
-        </Link>
-      </PageHero>
+      />
 
       {/* ── 2 NEWS-STYLE CARDS SECTION ── */}
       <section className="w-full py-8 sm:py-12 bg-[#fbfdfa] flex-1">

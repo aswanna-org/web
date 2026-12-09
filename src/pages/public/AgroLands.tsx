@@ -526,12 +526,7 @@ export default function AgroLands() {
 
       <PageHero
         title={t('agroLands.title', 'AGRO LANDS')}
-        description={t('agroLands.desc', 'Find agricultural lands for sale and lease.')}
-        image="https://images.unsplash.com/photo-1629731215450-4591e1d0ed53?w=1600&q=80"
         gradientColor="#006837"
-        icon={MapPin}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">

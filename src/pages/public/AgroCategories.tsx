@@ -1,7 +1,7 @@
 import { categoryService, type Category } from '../../services/category.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, ChevronRight, Layers, X } from 'lucide-react';
+import { Search, ChevronRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLocalizedPath } from '../../utils/language';
 import PageHero from '../../components/public/PageHero';
@@ -69,12 +69,7 @@ export default function AgroCategories() {
       {/* ── Hero ── */}
       <PageHero
         title={t('agro.title', 'Agro Technology')}
-        description={t('agro.desc', 'Browse all farming categories — from paddy fields to flower farms — and explore the produce that powers Sri Lanka.')}
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
         gradientColor="#2E7D32"
-        icon={Layers}
-        badgeBg="bg-[#2E7D32]"
-        waveColor="text-white"
       />
 
       {/* ── Search Bar (Sleek, Modern, Right-Aligned) ── */}

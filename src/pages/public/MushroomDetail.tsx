@@ -194,7 +194,6 @@ export default function MushroomDetail() {
   const primaryName = (isSinhala
     ? supplier.businessNameSi || supplier.businessNameEn
     : supplier.businessNameEn || supplier.businessNameSi) || 'Mushroom Supplier';
-  const secondaryName = isSinhala ? supplier.businessNameEn : supplier.businessNameSi;
   const owner = isSinhala
     ? supplier.ownerNameSi || supplier.ownerNameEn
     : supplier.ownerNameEn || supplier.ownerNameSi;
@@ -239,13 +238,10 @@ export default function MushroomDetail() {
 
       {/* Hero Header */}
       <PageHero
+        backTo="/mushrooms"
         title={primaryName}
-        description={secondaryName && secondaryName !== primaryName ? secondaryName : (isSinhala ? 'ලියාපදිංචි බිම්මල් හා බීජ නිෂ්පාදන මධ්‍යස්ථානය' : 'Verified Mushroom & Spawn Cultivation Center')}
-        image={activePhoto}
         gradientColor="#006837"
-        icon={Sparkles}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
+        image={supplier.images?.[activeImageIndex]?.imageUrl || supplier.images?.[0]?.imageUrl}
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-6 sm:mt-8">

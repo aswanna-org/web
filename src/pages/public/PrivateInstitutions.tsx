@@ -179,12 +179,7 @@ export default function PrivateInstitutions() {
       {/* ── Page Hero ── */}
       <PageHero
         title={pageTitle}
-        description={pageSubtitle}
-        image="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1600&q=80"
         gradientColor="#034e7b"
-        icon={Building2}
-        badgeBg="bg-[#0284c7]"
-        waveColor="text-white"
       />
 
       {/* ── Search & Filter Controls (Sleek, Modern, Right-Aligned) ── */}

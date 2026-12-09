@@ -250,16 +250,7 @@ export default function PlantFinder() {
 
       <PageHero
         title={isSinhala ? 'බෝග සහ පැළ තවාන් සොයන්නා' : 'Plant & Nursery Finder'}
-        description={
-          isSinhala
-            ? 'ඔබේ දේශගුණයට ගැළපෙන බෝග සහ ශ්‍රී ලංකාවේ ලියාපදිංචි ප්‍රමුඛ පැළ තවාන් එකම තැනකින් සොයාගන්න.'
-            : 'Find the best crops and discover verified plant nurseries across Sri Lanka.'
-        }
-        image="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=1600&q=80"
         gradientColor="#006837"
-        icon={Sprout}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">

@@ -2,8 +2,7 @@ import { blogService } from '../../services/blog.service';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  BookOpen, ArrowRight, Image as ImageIcon
+import { ArrowRight, Image as ImageIcon
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -109,12 +108,7 @@ export default function Blog() {
       {/* Hero Banner */}
       <PageHero
         title={t('blogPage.title', 'BLOG')}
-        description={t('blogPage.desc', 'Read our latest articles, farming guides, and insights from industry experts.')}
-        image="https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&q=80"
         gradientColor="#064e3b"
-        icon={BookOpen}
-        badgeBg="bg-emerald-700"
-        waveColor="text-white"
       />
 
       {/* Main Container */}

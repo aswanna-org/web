@@ -4,7 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, Clock, Share2, Link as LinkIcon, Check,
-  MessageCircle, ChevronRight, Calendar, BookOpen
+  MessageCircle, ChevronRight, Calendar
 } from 'lucide-react';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -195,13 +195,11 @@ export default function BlogDetail() {
 
       {/* ── Page Hero Banner (Title Only, Compact Mobile Sizing) ── */}
       <PageHero
+        backTo="/blog"
         title={blog ? title : (isSinhala ? 'ලිපි විස්තරය' : 'Blog Article')}
         titleClassName="text-white text-xs sm:text-sm md:text-lg lg:text-xl font-bold normal-case leading-snug drop-shadow-md max-w-4xl"
-        image={blog?.image || 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=1600&q=80'}
+        image={blog?.image}
         gradientColor="#064e3b"
-        icon={BookOpen}
-        badgeBg="bg-emerald-700"
-        waveColor="text-white"
       />
 
       <div className="container mx-auto px-4 lg:px-12 pt-6 sm:pt-8">

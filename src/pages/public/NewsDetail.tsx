@@ -4,7 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, Clock, Share2, Link as LinkIcon, Check,
-  MessageCircle, ChevronRight, Calendar, Newspaper, ExternalLink
+  MessageCircle, ChevronRight, Calendar, ExternalLink
 } from 'lucide-react';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -210,13 +210,11 @@ export default function NewsDetail() {
 
       {/* ── Page Hero Banner ── */}
       <PageHero
+        backTo="/news"
         title={news ? title : (isSinhala ? 'පුවත් විස්තරය' : 'News Detail')}
         titleClassName="text-white text-xs sm:text-sm md:text-lg lg:text-xl font-bold normal-case leading-snug drop-shadow-md max-w-4xl"
-        image={news?.image || 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80'}
         gradientColor="#064e3b"
-        icon={Newspaper}
-        badgeBg="bg-emerald-700"
-        waveColor="text-white"
+        image={news?.image}
       />
 
       <div className="container mx-auto px-4 lg:px-12 pt-6 sm:pt-8">

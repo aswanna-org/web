@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Layers, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -20,12 +20,7 @@ export default function AgriExtensionMaterials() {
 
       <PageHero
         title={isSinhala ? 'කෘෂි ව්‍යාප්ති ඉගෙනුම් ද්‍රව්‍ය' : 'AGRI EXTENSION & LEARNING MATERIALS'}
-        description={isSinhala ? 'ගොවීන්, ව්‍යවසායකයින් සහ ශිෂ්‍යයින් සඳහා වීඩියෝ උපදෙස්, ඡායාරූපමය පෝස්ටර් සහ ශ්‍රව්‍ය ඉගෙනුම් මෙවලම්.' : 'Interactive video tutorials, extension posters, step-by-step infographics, and field learning kits.'}
-        image="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=1600&q=80"
         gradientColor="#0f766e"
-        icon={Layers}
-        badgeBg="bg-teal-600"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-10">

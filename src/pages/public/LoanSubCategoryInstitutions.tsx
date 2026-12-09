@@ -4,7 +4,6 @@ import type { PublicLoanInstitution as InstitutionSummary } from '../../services
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  ArrowLeft,
   ChevronRight,
   Building2,
   Coins,
@@ -122,23 +121,10 @@ export default function LoanSubCategoryInstitutions() {
 
       <PageHero
         title={subCatTitle}
-        subtitle={isSinhala
-          ? 'මෙම කාණ්ඩය යටතේ සක්‍රීයව ක්‍රියාත්මක වන නිල ආයතන සහ වැඩසටහන්'
-          : 'Participating financial institutions, government bodies, and available support schemes'}
-        image={subCategory?.imageUrl || "/images/page-banners/loan_page_banner.jpeg"}
+        image={subCategory?.imageUrl}
         gradientColor={isFinancial ? '#054a29' : '#8a4b08'}
-        icon={isLoanScheme ? Coins : Gift}
-        badgeBg={isFinancial ? 'bg-[#054a29]' : 'bg-[#8a4b08]'}
-        waveColor="text-[#fbfdfa]"
-      >
-        <Link
-          to={branchSlug ? `/loans/branch/${branchSlug}` : '/loans'}
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'සියලු උප වර්ගීකරණ වෙත' : 'Back to Sub-Categories'}</span>
-        </Link>
-      </PageHero>
+        backTo={branchSlug ? `/loans/branch/${branchSlug}` : '/loans'}
+      />
 
       {/* ── MAIN CONTENT SECTION ── */}
       <section className="w-full py-8 sm:py-12 bg-[#fbfdfa] flex-1">

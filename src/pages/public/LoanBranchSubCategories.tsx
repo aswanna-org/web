@@ -35,6 +35,7 @@ interface LoanSubCategory {
 }
 
 interface LoanMainBranch {
+  imageUrl?: string | null;
   id: string;
   slug: string;
   nameSi: string | null;
@@ -185,23 +186,10 @@ export default function LoanBranchSubCategories() {
 
       <PageHero
         title={branchTitle}
-        subtitle={isSinhala
-          ? 'ඔබට අවශ්‍ය නිශ්චිත කාණ්ඩය තෝරා අදාළ ආයතන සහ ණය/ආධාර යෝජනා ක්‍රම වෙත පිවිසෙන්න'
-          : 'Select a sub-category to browse participating institutions and available schemes'}
-        image="/images/page-banners/loan_page_banner.jpeg"
         gradientColor={isFinancial ? '#054a29' : '#8a4b08'}
-        icon={isFinancial ? Coins : Gift}
-        badgeBg={isFinancial ? 'bg-[#054a29]' : 'bg-[#8a4b08]'}
-        waveColor="text-[#fbfdfa]"
-      >
-        <Link
-          to="/loans"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'සියලු ප්‍රධාන අංශ වෙත' : 'Back to Main Branches'}</span>
-        </Link>
-      </PageHero>
+        image={branch?.imageUrl}
+        backTo="/loans"
+      />
 
       {/* ── SUB-CATEGORIES NEWS-STYLE CARDS GRID ── */}
       <section className="w-full py-8 sm:py-12 bg-[#fbfdfa] flex-1">

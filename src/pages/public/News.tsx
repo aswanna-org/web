@@ -322,12 +322,7 @@ export default function News() {
       {/* Hero Banner */}
       <PageHero
         title={t('newsPage.title', 'NEWS')}
-        description={t('newsPage.desc', 'Stay informed with the latest news, updates, and announcements from Aswanna.')}
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
         gradientColor="#064e3b"
-        icon={Newspaper}
-        badgeBg="bg-emerald-700"
-        waveColor="text-white"
       />
 
       {/* Main Container */}

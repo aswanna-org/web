@@ -3,7 +3,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Building,
   MapPin,
   Phone,
   Mail,
@@ -293,17 +292,9 @@ export default function GovijanaSewaDetail() {
       />
       {/* ── Page Hero ── */}
       <PageHero
+        backTo="/govijana-sewa"
         title={centerName}
-        description={
-          isSinhala
-            ? `${center.district} දිස්ත්‍රික්කයේ ${center.name} ගොවිජන සේවා මධ්‍යස්ථානයේ නිල තොරතුරු සහ සම්බන්ධතා ජාලය`
-            : `Official directory and contact information for ${center.name} Agrarian Service Center in ${center.district} district.`
-        }
-        image="https://images.unsplash.com/photo-1592982537447-6f232490287b?w=1600&q=80"
         gradientColor="#854d0e"
-        icon={Building}
-        badgeBg="bg-[#a16207]"
-        waveColor="text-white"
       />
 
       {/* ── Breadcrumb & Quick Actions Bar ── */}

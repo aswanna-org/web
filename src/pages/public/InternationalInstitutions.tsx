@@ -178,12 +178,7 @@ export default function InternationalInstitutions() {
       {/* ── Page Hero ── */}
       <PageHero
         title={pageTitle}
-        description={pageSubtitle}
-        image="https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1600&q=80"
         gradientColor="#0e4f5a"
-        icon={Globe2}
-        badgeBg="bg-[#0891b2]"
-        waveColor="text-white"
       />
 
       {/* ── Search & Filter Controls (Sleek, Modern, Right-Aligned) ── */}
