@@ -1,3 +1,4 @@
+import { courseService } from '../../services/course.service';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
@@ -5,181 +6,32 @@ import {
   Calendar, BookOpen, Layers, Globe, Check,
   Send, DollarSign,
   GraduationCap, X, ExternalLink, FileText,
-  Briefcase, Sparkles, Download, ArrowLeft
+  Briefcase, Sparkles, Download
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import SEO from '../../components/common/SEO';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { formatExternalUrl } from '../../utils/urlHelper';
-
-// Helper to extract language-isolated course title from bilingual composite titles
-// e.g. "ජලජීවී වගා තාක්ෂණ පාඨමාලාව - AQUACULTURE TECHNOLOGY COURSE (NVQ LEVEL 4)"
-export const formatCourseTitle = (title: string | undefined | null, isSinhala: boolean): string => {
-  if (!title) return '';
-  const trimmed = title.trim();
-
-  // 1. Check if title is split by a hyphen, en-dash, em-dash, slash, or pipe
-  const separatorMatch = trimmed.match(/^(.+?)\s*(?:[-–—/|])\s*(.+)$/);
-  if (separatorMatch) {
-    const part1 = separatorMatch[1].trim();
-    const part2 = separatorMatch[2].trim();
-    const part1HasSi = /[\u0D80-\u0DFF]/.test(part1);
-    const part2HasSi = /[\u0D80-\u0DFF]/.test(part2);
-    const part1HasEn = /[a-zA-Z]/.test(part1);
-    const part2HasEn = /[a-zA-Z]/.test(part2);
-
-    if (part1HasSi && !part2HasSi && part2HasEn) {
-      return isSinhala ? part1 : part2;
-    }
-    if (!part1HasSi && part1HasEn && part2HasSi) {
-      return isSinhala ? part2 : part1;
-    }
-  }
-
-  // 2. Check if title has parentheses containing the second language
-  const parenMatch = trimmed.match(/^(.+?)\s*\((.+?)\)$/);
-  if (parenMatch) {
-    const main = parenMatch[1].trim();
-    const bracketed = parenMatch[2].trim();
-    const mainHasSi = /[\u0D80-\u0DFF]/.test(main);
-    const bracketedHasSi = /[\u0D80-\u0DFF]/.test(bracketed);
-    const mainHasEn = /[a-zA-Z]/.test(main);
-    const bracketedHasEn = /[a-zA-Z]/.test(bracketed);
-
-    if (mainHasSi && !bracketedHasSi && bracketedHasEn) {
-      return isSinhala ? main : bracketed;
-    }
-    if (!mainHasSi && mainHasEn && bracketedHasSi) {
-      return isSinhala ? bracketed : main;
-    }
-  }
-
-  return trimmed;
-};
-
-// Helper to extract or translate bilingual strings like "මාර්තු (March)" based on active language
-export const formatBilingualText = (text: string | undefined | null, isSinhala: boolean): string => {
-  if (!text) return '';
-  const match = text.match(/^(.*?)\s*\((.*?)\)$/);
-  if (match) {
-    const first = match[1].trim();
-    const second = match[2].trim();
-    const firstIsSi = /[\u0D80-\u0DFF]/.test(first);
-    const secondIsSi = /[\u0D80-\u0DFF]/.test(second);
-    
-    if (firstIsSi && !secondIsSi) {
-      return isSinhala ? first : second;
-    } else if (!firstIsSi && secondIsSi) {
-      return isSinhala ? second : first;
-    } else {
-      return isSinhala ? first : second;
-    }
-  }
-  return text;
-};
-
-// Helper for delivery modes
-export const formatDeliveryMode = (mode: string | undefined | null, isSinhala: boolean): string => {
-  if (!mode) return '';
-  switch (mode) {
-    case 'Physical_Farm':
-      return isSinhala ? 'ක්ෂේත්‍ර පුහුණුව' : 'Physical Farm';
-    case 'Hybrid_Blended':
-      return isSinhala ? 'මිශ්‍ර ක්‍රමය (Hybrid)' : 'Hybrid (Blended)';
-    case 'Online_Lectures':
-      return isSinhala ? 'මාර්ගගත දේශන' : 'Online Lectures';
-    case 'Full_Time_Residential':
-      return isSinhala ? 'පූර්ණකාලීන නේවාසික' : 'Full Time Residential';
-    default:
-      return mode.replace(/_/g, ' ');
-  }
-};
-
-// Helper for duration units
-export const formatDurationUnit = (unit: string | undefined | null, isSinhala: boolean): string => {
-  if (!unit) return '';
-  const lower = unit.toLowerCase();
-  if (lower.startsWith('hour')) return isSinhala ? 'පැය' : 'Hours';
-  if (lower.startsWith('day')) return isSinhala ? 'දින' : 'Days';
-  if (lower.startsWith('week')) return isSinhala ? 'සති' : 'Weeks';
-  if (lower.startsWith('month')) return isSinhala ? 'මාස' : 'Months';
-  if (lower.startsWith('year')) return isSinhala ? 'වසර' : 'Years';
-  return unit;
-};
-
-// Helper for qualification levels
-export const formatQualificationLevel = (level: string | undefined | null, isSinhala: boolean): string => {
-  if (!level) return '';
-  const levelMap: Record<string, { si: string; en: string }> = {
-    // Standard English and Sinhala keys
-    'NVQ Level 3 (Certificate)': { si: 'NVQ 3 (සහතිකය)', en: 'NVQ Level 3 (Certificate)' },
-    'NVQ 3 (සහතිකය)': { si: 'NVQ 3 (සහතිකය)', en: 'NVQ Level 3 (Certificate)' },
-    'NVQ_Level_3': { si: 'NVQ 3 (සහතිකය)', en: 'NVQ Level 3 (Certificate)' },
-    'NVQ Level 3': { si: 'NVQ 3 (සහතිකය)', en: 'NVQ Level 3 (Certificate)' },
-
-    'NVQ Level 4 (Craft Certificate)': { si: 'NVQ 4 (ශිල්පීය සහතිකය)', en: 'NVQ Level 4 (Craft Certificate)' },
-    'NVQ 4 (ශිල්පීය සහතිකය)': { si: 'NVQ 4 (ශිල්පීය සහතිකය)', en: 'NVQ Level 4 (Craft Certificate)' },
-    'NVQ_Level_4': { si: 'NVQ 4 (ශිල්පීය සහතිකය)', en: 'NVQ Level 4 (Craft Certificate)' },
-    'NVQ Level 4': { si: 'NVQ 4 (ශිල්පීය සහතිකය)', en: 'NVQ Level 4 (Craft Certificate)' },
-
-    'NVQ Level 5 (Diploma)': { si: 'NVQ 5 (ඩිප්ලෝමා)', en: 'NVQ Level 5 (Diploma)' },
-    'NVQ 5 (ඩිප්ලෝමා)': { si: 'NVQ 5 (ඩිප්ලෝමා)', en: 'NVQ Level 5 (Diploma)' },
-    'NVQ_Level_5': { si: 'NVQ 5 (ඩිප්ලෝමා)', en: 'NVQ Level 5 (Diploma)' },
-    'NVQ Level 5': { si: 'NVQ 5 (ඩිප්ලෝමා)', en: 'NVQ Level 5 (Diploma)' },
-
-    'NVQ Level 6 (Higher Diploma)': { si: 'NVQ 6 (උසස් ඩිප්ලෝමා)', en: 'NVQ Level 6 (Higher Diploma)' },
-    'NVQ 6 (උසස් ඩිප්ලෝමා)': { si: 'NVQ 6 (උසස් ඩිප්ලෝමා)', en: 'NVQ Level 6 (Higher Diploma)' },
-    'NVQ_Level_6': { si: 'NVQ 6 (උසස් ඩිප්ලෝමා)', en: 'NVQ Level 6 (Higher Diploma)' },
-    'NVQ Level 6': { si: 'NVQ 6 (උසස් ඩිප්ලෝමා)', en: 'NVQ Level 6 (Higher Diploma)' },
-
-    'NVQ 7 / SLQF 6 (Bachelor\'s Degree)': { si: 'NVQ 7 / SLQF 6 (ප්‍රථම උපාධිය)', en: 'NVQ 7 / SLQF 6 (Bachelor\'s Degree)' },
-    'NVQ 7 / SLQF 6 (ප්‍රථම උපාධිය)': { si: 'NVQ 7 / SLQF 6 (ප්‍රථම උපාධිය)', en: 'NVQ 7 / SLQF 6 (Bachelor\'s Degree)' },
-    'NVQ_Level_7': { si: 'NVQ 7 / SLQF 6 (ප්‍රථම උපාධිය)', en: 'NVQ 7 / SLQF 6 (Bachelor\'s Degree)' },
-    'NVQ Level 7': { si: 'NVQ 7 / SLQF 6 (ප්‍රථම උපාධිය)', en: 'NVQ 7 / SLQF 6 (Bachelor\'s Degree)' },
-
-    'SLQF 7 (Postgraduate Certificate)': { si: 'SLQF 7 (පශ්චාත් උපාධි සහතිකය)', en: 'SLQF 7 (Postgraduate Certificate)' },
-    'SLQF 7 (පශ්චාත් උපාධි සහතිකය)': { si: 'SLQF 7 (පශ්චාත් උපාධි සහතිකය)', en: 'SLQF 7 (Postgraduate Certificate)' },
-
-    'SLQF 8 (Postgraduate Diploma)': { si: 'SLQF 8 (පශ්චාත් උපාධි ඩිප්ලෝමාව)', en: 'SLQF 8 (Postgraduate Diploma)' },
-    'SLQF 8 (පශ්චාත් උපාධි ඩිප්ලෝමාව)': { si: 'SLQF 8 (පශ්චාත් උපාධි ඩිප්ලෝමාව)', en: 'SLQF 8 (Postgraduate Diploma)' },
-
-    'SLQF 9 (Master\'s by Coursework)': { si: 'SLQF 9 (ශාස්ත්‍රපති / විද්‍යාපති පාඨමාලා උපාධිය)', en: 'SLQF 9 (Master\'s by Coursework)' },
-    'SLQF 9 (ශාස්ත්‍රපති / විද්‍යාපති පාඨමාලා උපාධිය)': { si: 'SLQF 9 (ශාස්ත්‍රපති / විද්‍යාපති පාඨමාලා උපාධිය)', en: 'SLQF 9 (Master\'s by Coursework)' },
-
-    'SLQF 10 (Master\'s with Research)': { si: 'SLQF 10 (පර්යේෂණ සහිත ශාස්ත්‍රපති / විද්‍යාපති උපාධිය)', en: 'SLQF 10 (Master\'s with Research)' },
-    'SLQF 10 (පර්යේෂණ සහිත ශාස්ත්‍රපති / විද්‍යාපති උපාධිය)': { si: 'SLQF 10 (පර්යේෂණ සහිත ශාස්ත්‍රපති / විද්‍යාපති උපාධිය)', en: 'SLQF 10 (Master\'s with Research)' },
-
-    'SLQF 11 (Master of Philosophy - M.Phil)': { si: 'SLQF 11 (දර්ශනපති උපාධිය - M.Phil)', en: 'SLQF 11 (Master of Philosophy - M.Phil)' },
-    'SLQF 11 (දර්ශනපති උපාධිය - M.Phil)': { si: 'SLQF 11 (දර්ශනපති උපාධිය - M.Phil)', en: 'SLQF 11 (Master of Philosophy - M.Phil)' },
-
-    'SLQF 12 (Doctor of Philosophy - Ph.D)': { si: 'SLQF 12 (ආචාර්ය උපාධිය - Ph.D)', en: 'SLQF 12 (Doctor of Philosophy - Ph.D)' },
-    'SLQF 12 (ආචාර්ය උපාධිය - Ph.D)': { si: 'SLQF 12 (ආචාර්ය උපාධිය - Ph.D)', en: 'SLQF 12 (Doctor of Philosophy - Ph.D)' },
-  };
-
-  if (levelMap[level]) {
-    return isSinhala ? levelMap[level].si : levelMap[level].en;
-  }
-  return formatBilingualText(level, isSinhala);
-};
-
-// Helper for medium
-export const formatMedium = (medium: string | undefined | null, isSinhala: boolean): string => {
-  if (!medium) return '';
-  if (medium === 'සිංහල') return isSinhala ? 'සිංහල' : 'Sinhala';
-  if (medium.toLowerCase() === 'english') return isSinhala ? 'ඉංග්‍රීසි' : 'English';
-  if (medium === 'தமிழ்' || medium.toLowerCase() === 'tamil') return isSinhala ? 'දෙමළ' : 'Tamil';
-  return formatBilingualText(medium, isSinhala);
-};
+import {
+  formatCourseTitle,
+  formatBilingualText,
+  formatDeliveryMode,
+  formatDurationUnit,
+  formatQualificationLevel,
+  formatMedium,
+} from '../../utils/educationFormat';
 
 export default function EducationDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { isAuthenticated, user, openLoginModal } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   // Redirect if slug is a known category or section slug (must be exact match, not substring)
   useEffect(() => {
@@ -229,16 +81,10 @@ export default function EducationDetail() {
   const [appSubmittedSuccess, setAppSubmittedSuccess] = useState(false);
   const [appError, setAppError] = useState('');
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
-    fetch(`${API_BASE_URL}/courses/${encodeURIComponent(slug.trim())}`)
-      .then(res => {
-        if (!res.ok) throw new Error('Course not found');
-        return res.json();
-      })
+    courseService.getBySlug(slug.trim())
       .then(data => {
         setCourse(data);
         setLoading(false);
@@ -247,7 +93,7 @@ export default function EducationDetail() {
         console.error(err);
         setLoading(false);
       });
-  }, [slug, API_BASE_URL]);
+  }, [slug]);
 
   const openApplicationForm = useCallback(() => {
     setApplyForm(prev => ({
@@ -284,24 +130,15 @@ export default function EducationDetail() {
     setAppError('');
 
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/apply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          courseId: course?.id,
-          applicantName: applyForm.applicantName,
-          applicantPhone: applyForm.applicantPhone,
-          applicantEmail: applyForm.applicantEmail,
-          applicantNic: applyForm.applicantNic,
-          applicantDistrict: applyForm.applicantDistrict,
-          remarks: applyForm.remarks
-        })
+      await courseService.apply({
+        courseId: course?.id,
+        applicantName: applyForm.applicantName,
+        applicantPhone: applyForm.applicantPhone,
+        applicantEmail: applyForm.applicantEmail,
+        applicantNic: applyForm.applicantNic,
+        applicantDistrict: applyForm.applicantDistrict,
+        remarks: applyForm.remarks
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit application.');
-      }
 
       setAppSubmittedSuccess(true);
       setTimeout(() => {
@@ -358,7 +195,7 @@ export default function EducationDetail() {
   if (!course) {
     return (
       <div className="w-full min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6 text-center pt-32">
-        <BookOpen className="w-16 h-16 text-gray-300 mb-4" />
+        <AgroLoader message="" className="scale-90 sm:scale-100" />
         <h2 className="text-2xl font-bold text-gray-800">{isSinhala ? 'පාඨමාලාව හමු නොවීය' : 'Course Not Found'}</h2>
         <p className="text-gray-500 mt-2 mb-6">
           {isSinhala ? 'ඔබ සොයන පාඨමාලා විස්තර පත්‍රිකාව දැනට නොපවතී.' : 'The course specification sheet you are looking for is currently unavailable.'}
@@ -399,38 +236,14 @@ export default function EducationDetail() {
       />
       {/* ── Page Hero ── */}
       <PageHero
+        backTo="/education"
         title={resolvedTitle}
-        description={course.shortDescription || ''}
-        image={heroImage}
+        image={course.bannerImageUrl}
         gradientColor="#4c1d95"
-        iconUrl={course.iconUrl || course.category?.image}
-        icon={GraduationCap}
-        badgeBg="bg-[#7c3aed]"
-        waveColor="text-[#f8fafc]"
       />
 
       {/* ── MAIN CONTENT: FULL-WIDTH STRUCTURED SPECIFICATION FORM & BOTTOM ACTION BAR ── */}
       <div className="container mx-auto px-4 lg:px-12 py-8 max-w-9xl space-y-6">
-
-        {/* ── Top Navigation & Back Bar ── */}
-        <div className="flex items-center justify-between gap-3 pb-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.history.state && window.history.state.idx > 0) {
-                navigate(-1);
-              } else {
-                navigate('/education');
-              }
-            }}
-            className="inline-flex items-center gap-2 pl-2.5 pr-4 py-1.5 rounded-full bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer"
-          >
-            <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 flex items-center justify-center">
-              <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" />
-            </div>
-            <span>{isSinhala ? 'සියලු පාඨමාලා වෙත' : 'Back to Courses'}</span>
-          </button>
-        </div>
 
         {/* ── 1. COURSE SPECIFICATION FORM ── */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">

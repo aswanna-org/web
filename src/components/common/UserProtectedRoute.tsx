@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import AgroLoader from './AgroLoader';
 
 export const UserProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated, isLoading, openLoginModal } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {

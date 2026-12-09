@@ -1,7 +1,7 @@
+import { loanService } from '../../services/loan.service';
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Coins,
   Gift,
   Building2,
@@ -34,6 +34,7 @@ interface LoanSubCategory {
 }
 
 interface LoanMainBranch {
+  imageUrl?: string | null;
   id: string;
   slug: string;
   nameSi: string | null;
@@ -139,31 +140,17 @@ export default function LoanBranchSubCategories() {
   const [subCategories, setSubCategories] = useState<LoanSubCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [branchRes, subRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/loans/main-branches`),
-          fetch(`${API_BASE_URL}/loans/sub-categories`),
+        const [branches, subCategories] = await Promise.all([
+          loanService.getMainBranches(),
+          loanService.getSubCategories(),
         ]);
-
-        if (branchRes.ok && subRes.ok) {
-          const branchJson = await branchRes.json();
-          const subJson = await subRes.json();
-
-          const branchList: LoanMainBranch[] = branchJson.data || branchJson.items || [];
-          const current = branchList.find(b => b.slug === branchSlug) || branchList[0];
-          setBranch(current || null);
-
-          if (current) {
-            const allSubs: LoanSubCategory[] = subJson.data || subJson.items || [];
-            const filtered = allSubs.filter(s => s.mainBranchId === current.id);
-            setSubCategories(filtered);
-          }
-        }
+        const current = branches.find((branch) => branch.slug === branchSlug) ?? branches[0];
+        setBranch(current ?? null);
+        setSubCategories(current ? subCategories.filter((sub) => sub.mainBranchId === current.id) : []);
       } catch (err) {
         console.error('Failed to fetch branch sub-categories:', err);
       } finally {
@@ -172,7 +159,7 @@ export default function LoanBranchSubCategories() {
     };
 
     fetchData();
-  }, [API_BASE_URL, branchSlug]);
+  }, [branchSlug]);
 
   if (loading) {
     return (
@@ -198,23 +185,10 @@ export default function LoanBranchSubCategories() {
 
       <PageHero
         title={branchTitle}
-        subtitle={isSinhala
-          ? 'ඔබට අවශ්‍ය නිශ්චිත කාණ්ඩය තෝරා අදාළ ආයතන සහ ණය/ආධාර යෝජනා ක්‍රම වෙත පිවිසෙන්න'
-          : 'Select a sub-category to browse participating institutions and available schemes'}
-        image="/images/page-banners/loan_page_banner.jpeg"
         gradientColor={isFinancial ? '#054a29' : '#8a4b08'}
-        icon={isFinancial ? Coins : Gift}
-        badgeBg={isFinancial ? 'bg-[#054a29]' : 'bg-[#8a4b08]'}
-        waveColor="text-[#fbfdfa]"
-      >
-        <Link
-          to="/loans"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'සියලු ප්‍රධාන අංශ වෙත' : 'Back to Main Branches'}</span>
-        </Link>
-      </PageHero>
+        image={branch?.imageUrl}
+        backTo="/loans"
+      />
 
       {/* ── SUB-CATEGORIES NEWS-STYLE CARDS GRID ── */}
       <section className="w-full py-8 sm:py-12 bg-[#fbfdfa] flex-1">
@@ -227,13 +201,6 @@ export default function LoanBranchSubCategories() {
               </h2>
             </div>
 
-            <Link
-              to="/loans"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-emerald-800 bg-white border border-gray-200 px-3.5 py-1.5 rounded-full transition-all cursor-pointer shadow-2xs hover:bg-gray-50"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{isSinhala ? 'ප්‍රධාන අංශ වෙත' : 'Back to Branches'}</span>
-            </Link>
           </div>
 
           {/* Sub-Categories Cards Grid */}

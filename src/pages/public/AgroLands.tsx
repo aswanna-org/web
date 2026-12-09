@@ -1,10 +1,16 @@
+import { agriLandService } from '../../services/agriLand.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PageHero from '../../components/public/PageHero';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, MapPin, Maximize, Tag, X, Plus, CheckCircle2,
-  Clock, RotateCcw
+  MapPin,
+  Maximize,
+  Tag,
+  Plus,
+  CheckCircle2,
+  Clock,
+  RotateCcw
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Pagination from '../../components/admin/Pagination';
@@ -12,6 +18,7 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import PublicAgriLandPostModal from '../../components/public/PublicAgriLandPostModal';
 import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
 import type {
@@ -84,10 +91,9 @@ const formatDisplayPrice = (val?: string | number | null, isSi = false) => {
 export default function AgroLands() {
   const { t, i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { isAuthenticated, token, openLoginModal } = useAuth();
+  const { isAuthenticated, token } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   // Filters State initialized from URL query params or defaults
   const initialSearch = searchParams.get('search') || '';
@@ -137,43 +143,22 @@ export default function AgroLands() {
   const fetchMasterLookups = async () => {
     if (lookupsLoaded) return;
     try {
-      const [
-        dtRes, locRes, deedRes, catRes, terrRes,
-        efRes, wtRes, bfRes, fbRes, itRes,
-        maRes, crRes, arRes, elRes, wsRes
-      ] = await Promise.all([
-        fetch(`${API_BASE_URL}/agri-land-deal-types`),
-        fetch(`${API_BASE_URL}/agri-land-locations`),
-        fetch(`${API_BASE_URL}/agri-land-deed-types`),
-        fetch(`${API_BASE_URL}/agri-land-categories`),
-        fetch(`${API_BASE_URL}/agri-land-terrains`),
-        fetch(`${API_BASE_URL}/agri-land-elephant-fences`),
-        fetch(`${API_BASE_URL}/agri-land-wildlife-threats`),
-        fetch(`${API_BASE_URL}/agri-land-boundary-fencings`),
-        fetch(`${API_BASE_URL}/agri-land-farm-buildings`),
-        fetch(`${API_BASE_URL}/agri-land-irrigation-techs`),
-        fetch(`${API_BASE_URL}/agri-land-machinery-accesses`),
-        fetch(`${API_BASE_URL}/agri-land-crops`),
-        fetch(`${API_BASE_URL}/agri-land-access-roads`),
-        fetch(`${API_BASE_URL}/agri-land-electricities`),
-        fetch(`${API_BASE_URL}/agri-land-water-sources`)
-      ]);
-
-      if (dtRes.ok) setDealTypes((await dtRes.json()).data || []);
-      if (locRes.ok) setLocations((await locRes.json()).data || []);
-      if (deedRes.ok) setDeedTypes((await deedRes.json()).data || []);
-      if (catRes.ok) setCategories((await catRes.json()).data || []);
-      if (terrRes.ok) setTerrains((await terrRes.json()).data || []);
-      if (efRes.ok) setElephantFences((await efRes.json()).data || []);
-      if (wtRes.ok) setWildlifeThreats((await wtRes.json()).data || []);
-      if (bfRes.ok) setBoundaryFencings((await bfRes.json()).data || []);
-      if (fbRes.ok) setFarmBuildings((await fbRes.json()).data || []);
-      if (itRes.ok) setIrrigationTechs((await itRes.json()).data || []);
-      if (maRes.ok) setMachineryAccesses((await maRes.json()).data || []);
-      if (crRes.ok) setCrops((await crRes.json()).data || []);
-      if (arRes.ok) setAccessRoads((await arRes.json()).data || []);
-      if (elRes.ok) setElectricities((await elRes.json()).data || []);
-      if (wsRes.ok) setWaterSources((await wsRes.json()).data || []);
+      const lookups = await agriLandService.getLookups(undefined, false, true);
+      setDealTypes(lookups.dealTypes);
+      setLocations(lookups.locations);
+      setDeedTypes(lookups.deedTypes);
+      setCategories(lookups.categories);
+      setTerrains(lookups.terrains);
+      setElephantFences(lookups.elephantFences);
+      setWildlifeThreats(lookups.wildlifeThreats);
+      setBoundaryFencings(lookups.boundaryFencings);
+      setFarmBuildings(lookups.farmBuildings);
+      setIrrigationTechs(lookups.irrigationTechs);
+      setMachineryAccesses(lookups.machineryAccesses);
+      setCrops(lookups.crops);
+      setAccessRoads(lookups.accessRoads);
+      setElectricities(lookups.electricities);
+      setWaterSources(lookups.waterSources);
       setLookupsLoaded(true);
     } catch (err) {
       console.error('Error fetching lookups:', err);
@@ -219,25 +204,18 @@ export default function AgroLands() {
   const fetchLands = async (page = 1) => {
     try {
       setIsLoading(true);
-      const params = new URLSearchParams();
-      params.append('page', page.toString());
-      params.append('limit', '12');
-      if (debouncedSearch) params.append('search', debouncedSearch);
-      if (selectedType && selectedType !== 'all') params.append('dealTypeId', selectedType);
-      if (selectedDistrict && selectedDistrict !== 'all') params.append('district', selectedDistrict);
-      if (selectedDsd && selectedDsd !== 'all') params.append('dsd', selectedDsd);
-      if (selectedCategory && selectedCategory !== 'all') params.append('landCategoryId', selectedCategory);
-
-      // Public call to /api/agri-lands strictly returns only active & APPROVED lands
-      const authHeaders: Record<string, string> = {};
-      if (token) {
-        authHeaders['Authorization'] = `Bearer ${token}`;
-      }
-
-      // Public call to /api/agri-lands (with optional auth so user sees their own listings)
+      const params = {
+        page,
+        limit: 12,
+        search: debouncedSearch,
+        dealTypeId: selectedType === 'all' ? undefined : selectedType,
+        district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+        dsd: selectedDsd === 'all' ? undefined : selectedDsd,
+        landCategoryId: selectedCategory === 'all' ? undefined : selectedCategory,
+      };
       const [agriRes, agroRes] = await Promise.allSettled([
-        fetch(`${API_BASE_URL}/agri-lands?${params.toString()}`, { headers: authHeaders }),
-        fetch(`${API_BASE_URL}/agrolands?${params.toString()}`)
+        agriLandService.getPublicLands(params),
+        agriLandService.getLegacyLands(params),
       ]);
 
       const combinedLands: AgroLand[] = [];
@@ -245,9 +223,9 @@ export default function AgroLands() {
       let agriCount = 0;
 
       // 1. Process new AgriLands
-      if (agriRes.status === 'fulfilled' && agriRes.value.ok) {
-        const agriData = await agriRes.value.json();
-        const rawAgriList = (agriData.data || []).filter((l: any) => l.approvalStatus === 'APPROVED' || !l.approvalStatus);
+      if (agriRes.status === 'fulfilled') {
+        const { items, pagination } = agriRes.value;
+        const rawAgriList = items.filter((l) => l.approvalStatus === 'APPROVED' || !l.approvalStatus);
         agriCount = rawAgriList.length;
         rawAgriList.forEach((l: any) => {
           const cover = l.images?.find((img: any) => img.isPrimary) || l.images?.[0];
@@ -317,20 +295,17 @@ export default function AgroLands() {
             createdById: l.createdById || null
           });
         });
-        if (agriData.meta) {
-          total = agriData.meta.total || rawAgriList.length;
-          setTotalPages(agriData.meta.totalPages || 1);
-        }
+        total = pagination.total;
+        setTotalPages(pagination.totalPages);
       }
 
       // 2. Process legacy AgroLands if any
       let agroAddedCount = 0;
-      if (agroRes.status === 'fulfilled' && agroRes.value.ok) {
-        const agroData = await agroRes.value.json();
-        if (agroData.filters?.types && Array.isArray(agroData.filters.types)) {
-          setLegacyTypes(agroData.filters.types);
+      if (agroRes.status === 'fulfilled') {
+        const { items: rawAgroList, types } = agroRes.value;
+        if (Array.isArray(types)) {
+          setLegacyTypes(types);
         }
-        const rawAgroList = agroData.data?.lands || agroData.data || agroData.lands || [];
         rawAgroList.forEach((l: any) => {
           if (!combinedLands.some((existing) => existing.id === l.id)) {
             // Apply client side matching for legacy lands
@@ -555,13 +530,15 @@ export default function AgroLands() {
       />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'ඉඩමේ නම, ප්‍රදේශය හෝ විස්තර සොයන්න...'
+                    : 'Search land name, location or details...',
+        }}
         title={t('agroLands.title', 'AGRO LANDS')}
-        description={t('agroLands.desc', 'Find agricultural lands for sale and lease.')}
-        image="https://images.unsplash.com/photo-1629731215450-4591e1d0ed53?w=1600&q=80"
         gradientColor="#006837"
-        icon={MapPin}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">
@@ -594,31 +571,6 @@ export default function AgroLands() {
           <div className="grid grid-cols-2 md:grid-cols-12 lg:grid-cols-12 gap-2 sm:gap-3">
             
             {/* 1. Search Bar */}
-            <div className="col-span-2 md:col-span-12 lg:col-span-4 relative group">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'ඉඩමේ නම, ප්‍රදේශය හෝ විස්තර සොයන්න...'
-                    : 'Search land name, location or details...'
-                }
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* 2. Deal Type Dropdown */}
             <div className="col-span-1 md:col-span-3 lg:col-span-2">
@@ -821,7 +773,6 @@ export default function AgroLands() {
           accessRoads={accessRoads}
           electricities={electricities}
           waterSources={waterSources}
-          apiBaseUrl={API_BASE_URL}
           token={token}
         />
       )}

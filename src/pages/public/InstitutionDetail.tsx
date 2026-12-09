@@ -1,3 +1,4 @@
+import { institutionService } from '../../services/institution.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +7,6 @@ import {
   Mail,
   MapPin,
   Globe,
-  Search,
-  X,
   Check,
   Clock,
   BookOpen,
@@ -23,9 +22,7 @@ import {
   Download,
   Landmark,
   Building2,
-  Globe2,
-  ChevronRight,
-  Home
+  Globe2
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -34,8 +31,6 @@ import { sanitizeHtml } from '../../utils/sanitize';
 import {
   type InstitutionDocument
 } from '../../data/agriInstitutionsData';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 interface RegionalCenter {
   nameSi?: string;
@@ -60,11 +55,7 @@ export default function InstitutionDetail() {
     if (!slug) return;
 
     setIsLoading(true);
-    fetch(`${API_BASE_URL}/institutions/slug/${slug}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Not found');
-        return res.json();
-      })
+    institutionService.getBySlug(slug)
       .then((data) => {
         setInstitution(data);
       })
@@ -203,8 +194,8 @@ export default function InstitutionDetail() {
   if (!institution) {
     return (
       <div className="w-full min-h-[70vh] flex items-center justify-center bg-[#f8faf8] p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center border border-gray-100 shadow-sm">
-          <Building className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+        <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
           <h2 className="text-lg font-bold text-gray-800">
             {isSinhala ? 'ආයතනය සොයාගත නොහැකි විය' : 'Institution Not Found'}
           </h2>
@@ -246,12 +237,6 @@ export default function InstitutionDetail() {
     ? '/agri-info-hub/international-institutions'
     : '/agri-info-hub/government-institutions';
 
-  const directoryLabel = institution?.type === 'pvt'
-    ? (isSinhala ? 'පුද්ගලික ආයතන' : 'Private Institutions')
-    : institution?.type === 'intl'
-    ? (isSinhala ? 'ජාත්‍යන්තර ආයතන' : 'International Institutions')
-    : (isSinhala ? 'රාජ්‍ය ආයතන' : 'Government Institutions');
-
   const pageTitle = `${title} (${institution.shortName || ''}) | Aswanna Agri Hub`;
   const pageDesc = description || fullDescription?.slice(0, 160) || `${title} contact details, hotline, and services on Aswanna.`;
 
@@ -280,68 +265,15 @@ export default function InstitutionDetail() {
       />
       {/* ── Page Hero Header (Displaying short name only as the title) ── */}
       <PageHero
+        search={regionalCentersList.length > 0 ? {
+          value: centerSearch,
+          onChange: (e) => setCenterSearch(e.target.value),
+          placeholder: isSinhala ? 'ප්‍රාදේශීය කාර්යාලයක් හෝ දිස්ත්‍රික්කයක් සොයන්න...' : 'Search station or district...',
+        } : undefined}
+        backTo={directoryUrl}
         title={institution.shortName || title}
-        image="https://images.unsplash.com/photo-1541888946425-d0fbb18086f6?w=1600&q=80"
         gradientColor={institution.type === 'pvt' ? '#034e7b' : institution.type === 'intl' ? '#0e4f5a' : '#0f4d30'}
-        iconUrl={institution.logoUrl}
-        icon={institution.type === 'pvt' ? Building2 : institution.type === 'intl' ? Globe2 : Landmark}
-        badgeBg={institution.type === 'pvt' ? 'bg-[#0284c7]' : institution.type === 'intl' ? 'bg-[#0891b2]' : 'bg-[#0f4d30]'}
-        waveColor="text-white"
       />
-
-      {/* ── Breadcrumb Bar (Fully Mobile Responsive) ── */}
-      <div className="bg-white border-b border-gray-100 shadow-xs relative z-10">
-        <div className="container mx-auto px-4 lg:px-12 py-2.5 sm:py-3 flex items-center justify-between gap-3 text-xs sm:text-sm text-gray-500 font-medium">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar whitespace-nowrap py-0.5 pr-14 sm:pr-0 min-w-0"
-          >
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1 text-gray-500 hover:text-[#006837] transition-colors shrink-0 group"
-              title={isSinhala ? 'මුල් පිටුව' : 'Home'}
-            >
-              <Home className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#006837] transition-colors shrink-0" />
-              <span>{isSinhala ? 'මුල් පිටුව' : 'Home'}</span>
-            </Link>
-
-            <ChevronRight className="w-3 h-3 text-gray-300 shrink-0" />
-
-            <Link
-              to="/agri-info-hub"
-              className="hover:text-[#006837] transition-colors shrink-0"
-            >
-              {isSinhala ? 'කෘෂි තොරතුරු කේන්ද්‍රය' : 'Agri Info Hub'}
-            </Link>
-
-            <ChevronRight className="w-3 h-3 text-gray-300 shrink-0" />
-
-            <Link
-              to={directoryUrl}
-              className="hover:text-[#006837] transition-colors shrink-0"
-            >
-              {directoryLabel}
-            </Link>
-
-            <ChevronRight className="w-3 h-3 text-gray-300 shrink-0" />
-
-            <span
-              className="text-[#0f4d30] font-bold truncate max-w-[150px] sm:max-w-[280px] md:max-w-[380px] lg:max-w-none shrink-0"
-              title={institution.shortName || title}
-            >
-              {institution.shortName || title}
-            </span>
-          </nav>
-
-          <Link
-            to={directoryUrl}
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold px-4 py-1.5 glass-btn-light shadow-2xs hover:shadow-xs transition-all shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{isSinhala ? 'ආයතන නාමාවලියට' : 'Back to Directory'}</span>
-          </Link>
-        </div>
-      </div>
 
       <div className="container mx-auto px-4 lg:px-12 pt-8 space-y-8">
         {/* ── TOP HEADER CARD (Matching Screenshot 1) ── */}
@@ -666,33 +598,15 @@ export default function InstitutionDetail() {
                 </p>
 
                 {/* Filter Input */}
-                <div className="relative mb-6 group">
-                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                    <Search className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    value={centerSearch}
-                    onChange={(e) => setCenterSearch(e.target.value)}
-                    placeholder={isSinhala ? 'ප්‍රාදේශීය කාර්යාලයක් හෝ දිස්ත්‍රික්කයක් සොයන්න...' : 'Search station or district...'}
-                    className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-gray-50/70 hover:bg-white focus:bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all duration-200 text-xs sm:text-sm text-gray-800 shadow-xs"
-                  />
-                  {centerSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setCenterSearch('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer hover:scale-105"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
 
                 {/* Centers 2-Column Grid */}
                 {filteredCenters.length === 0 ? (
-                  <p className="text-center py-8 text-xs text-gray-400">
-                    {isSinhala ? 'සෙවුමට ගැළපෙන මධ්‍යස්ථානයක් හමු නොවීය.' : 'No stations matching your search.'}
-                  </p>
+                  <div className="py-8 text-center text-xs text-gray-400">
+                    <AgroLoader message="" className="scale-90 sm:scale-100" />
+                    <p>
+                      {isSinhala ? 'සෙවුමට ගැළපෙන මධ්‍යස්ථානයක් හමු නොවීය.' : 'No stations matching your search.'}
+                    </p>
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {filteredCenters.map((center, idx) => {

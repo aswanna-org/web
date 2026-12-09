@@ -6,21 +6,8 @@ import {
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface GalleryItem {
-  id: string;
-  title: string;
-  sinhalaTitle?: string;
-  slug: string;
-  type: 'IMAGE' | 'VIDEO';
-  url: string;
-  images?: string[];
-  description?: string;
-  sinhalaDescription?: string;
-  createdAt: string;
-}
+import { ApiError } from '../../services/apiClient';
+import { galleryService, type GalleryItem } from '../../services/gallery.service';
 
 const defaultForm = {
   title: '',
@@ -52,9 +39,6 @@ export default function GalleryManagement() {
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = { Authorization: `Bearer ${token}` };
-
   const generateSlug = (text: string) => {
     return text
       .toLowerCase()
@@ -67,12 +51,11 @@ export default function GalleryManagement() {
   const fetchItems = async (page = 1) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/gallery?page=${page}&limit=15`, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setItems(data.data || []);
-        if (data.meta) setTotalPages(data.meta.totalPages);
-      }
+      const { items: list, pagination } = await galleryService.getItems({ page, limit: 15 });
+      setItems(list);
+      setTotalPages(pagination.totalPages);
+    } catch (err) {
+      console.error('Failed to fetch gallery items:', err);
     } finally {
       setIsLoading(false);
     }
@@ -185,19 +168,15 @@ export default function GalleryManagement() {
         });
       }
 
-      const method = editingId ? 'PUT' : 'POST';
-      const endpoint = editingId ? `${API_BASE_URL}/gallery/${editingId}` : `${API_BASE_URL}/gallery`;
-      const res = await fetch(endpoint, { method, headers: authHeaders, body: fd });
-
-      if (res.ok) {
-        setIsModalOpen(false);
-        fetchItems(currentPage);
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        setErrorMessage(errData.error || 'Failed to save gallery item.');
-      }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Error occurred while saving gallery item.');
+      await galleryService.saveItem(fd, editingId);
+      setIsModalOpen(false);
+      fetchItems(currentPage);
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Error occurred while saving gallery item.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -211,14 +190,14 @@ export default function GalleryManagement() {
       confirmText: 'Delete Item'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/gallery/${id}`, { method: 'DELETE', headers: authHeaders });
-      if (res.ok) {
-        fetchItems(currentPage);
-      } else {
+      await galleryService.deleteItem(id);
+      fetchItems(currentPage);
+    } catch (err) {
+      if (err instanceof ApiError) {
         alert('Failed to delete gallery item.');
+      } else {
+        alert('Error connecting to server.');
       }
-    } catch {
-      alert('Error connecting to server.');
     }
   };
 

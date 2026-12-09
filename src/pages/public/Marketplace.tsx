@@ -1,17 +1,14 @@
+import { marketplaceService, type Marketplace as MarketplaceItem } from '../../services/marketplace.service';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Search,
-  X,
   Store,
   MapPin,
   Phone,
   ArrowUpRight,
-  ArrowLeft,
   RotateCcw,
   Tag,
-  Layers,
   ChevronRight,
   CheckCircle2,
   Clock
@@ -22,8 +19,10 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { getDistricts, type District } from 'sl-gnd-dsd-districts';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { useLocalizedPath } from '../../utils/language';
 import MarketplacePublicPostModal from '../../components/public/MarketplacePublicPostModal';
+import CloudBackground from '../../components/ui/CloudBackground';
 
 const isMushroomCategory = (
   slug?: string | null,
@@ -41,13 +40,6 @@ const isMushroomCategory = (
     si.includes('බිම්මල්')
   );
 };
-
-interface MarketplaceImage {
-  id: string;
-  imageUrl: string;
-  isPrimary: boolean;
-  slug: string;
-}
 
 interface MarketplaceCategory {
   id: string;
@@ -91,95 +83,6 @@ const MANUAL_SPECIAL_CATEGORIES: MarketplaceCategory[] = [
   }
 ];
 
-interface MarketplaceItem {
-  id: string;
-  slug: string;
-  titleEn: string;
-  titleSi: string;
-  districtEn: string;
-  districtSi: string;
-  locationEn?: string | null;
-  locationSi?: string | null;
-  priceEn?: string | null;
-  priceSi?: string | null;
-  phoneNumber?: string | null;
-  ownerNameEn?: string | null;
-  ownerNameSi?: string | null;
-  descriptionEn?: string | null;
-  descriptionSi?: string | null;
-  activeState: boolean;
-  isPublished: boolean;
-  createdAt: string;
-  categoryId: string;
-  category?: MarketplaceCategory;
-  images?: MarketplaceImage[];
-}
-
-const CLOUD_PALETTE = [
-  { fill: '#e2f5dc' }, // 1. Soft Leaf Green
-  { fill: '#fff1d6' }, // 2. Warm Peach
-  { fill: '#daf0fc' }, // 3. Sky Blue
-  { fill: '#f0def8' }, // 4. Soft Lavender
-  { fill: '#fde2e6' }, // 5. Soft Rose Pink
-  { fill: '#fde8d4' }, // 6. Soft Apricot Orange
-  { fill: '#eef8ce' }, // 7. Fresh Lime
-  { fill: '#d5f3ed' }, // 8. Mint Aqua
-  { fill: '#fce4ec' }, // 9. Blush Rose
-  { fill: '#e8f5e9' }, // 10. Pale Meadow Green
-  { fill: '#ede7f6' }, // 11. Pale Lilac
-  { fill: '#e0f7fa' }, // 12. Soft Cyan Ice
-  { fill: '#fff8e1' }, // 13. Pale Amber Cream
-  { fill: '#fbe9e7' }, // 14. Soft Coral Mist
-  { fill: '#f3e5f5' }, // 15. Light Heather Purple
-  { fill: '#e8eaf6' }, // 16. Periwinkle Mist
-  { fill: '#e0f2f1' }, // 17. Seafoam Mint
-  { fill: '#f9fbe7' }, // 18. Pale Chartreuse
-  { fill: '#fff3e0' }, // 19. Honey Peach
-  { fill: '#f1f8e9' }, // 20. Spring Sprout Green
-  { fill: '#e1f5fe' }, // 21. Glacier Blue
-  { fill: '#ffe0b2' }, // 22. Golden Wheat
-  { fill: '#dcedc8' }, // 23. Pistachio Green
-  { fill: '#f8bbd0' }, // 24. Cherry Blossom Pink
-  { fill: '#e1bee7' }, // 25. Orchid Tint
-  { fill: '#c8e6c9' }, // 26. Clover Green
-  { fill: '#ffebee' }, // 27. Petal Pink
-  { fill: '#d1c4e9' }, // 28. Soft Violet
-  { fill: '#b2dfdb' }, // 29. Cool Sage Aqua
-  { fill: '#ffecb3' }, // 30. Sunlight Yellow
-  { fill: '#ffccbc' }, // 31. Papaya Tint
-  { fill: '#d7ccc8' }, // 32. Warm Sandstone
-  { fill: '#cfd8dc' }, // 33. Morning Mist
-  { fill: '#c5cae9' }, // 34. Twilight Blue
-  { fill: '#b3e5fc' }, // 35. Powder Blue
-  { fill: '#b2ebf2' }, // 36. Lagoon Tint
-  { fill: '#dcedc1' }, // 37. Olive Sprout
-  { fill: '#ffd3b6' }, // 38. Cantaloupe Tint
-  { fill: '#ffaaa5' }, // 39. Coral Tint
-  { fill: '#a8e6cf' }, // 40. Sweet Pea Green
-];
-
-const CLOUD_PATHS = [
-  "M 25,90 C 5,90 2,65 18,48 C 30,30 55,34 70,22 C 86,5 122,5 142,18 C 162,28 175,38 186,50 C 200,64 198,90 182,108 C 166,126 142,130 124,136 C 96,146 64,142 45,126 C 28,112 25,98 25,90 Z",
-  "M 20,82 C 2,82 0,55 16,38 C 30,22 58,26 72,16 C 90,4 128,4 146,18 C 164,30 178,36 190,52 C 202,68 198,95 180,114 C 162,130 138,132 120,138 C 96,148 62,145 42,126 C 24,108 20,92 20,82 Z",
-  "M 28,95 C 6,95 2,68 18,50 C 32,32 58,38 72,25 C 90,8 126,6 146,18 C 166,28 180,44 192,54 C 206,70 202,98 184,116 C 166,132 142,134 122,140 C 94,150 64,144 46,128 C 30,114 26,102 28,95 Z",
-  "M 22,86 C 4,86 0,60 16,42 C 32,24 60,30 74,18 C 92,4 130,4 148,18 C 166,30 182,40 192,58 C 204,78 198,104 178,122 C 158,134 134,134 116,140 C 90,150 60,144 42,124 C 26,106 22,94 22,86 Z",
-];
-
-function CloudBackground({ index }: { index: number }) {
-  const color = CLOUD_PALETTE[index % CLOUD_PALETTE.length];
-  const path = CLOUD_PATHS[index % CLOUD_PATHS.length];
-
-  return (
-    <svg
-      viewBox="0 0 200 150"
-      className="absolute inset-0 w-full h-full -z-0 transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-      preserveAspectRatio="none"
-    >
-      <path d={path} fill={color.fill} />
-    </svg>
-  );
-}
-
 // Reusable SVG for wavy card divider matching reference UI
 const CardWaveDivider = () => (
   <svg
@@ -202,8 +105,6 @@ const AswannaLeafBadge = () => (
   </div>
 );
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
 const DEFAULT_CATEGORY_IMAGES = [
   'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&q=80',
   'https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?w=800&q=80',
@@ -221,7 +122,8 @@ export default function Marketplace() {
   const isSi = i18n.language === 'si';
 
   // Auth & Posting
-  const { isAuthenticated, token, openLoginModal } = useAuth();
+  const { isAuthenticated, token } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
@@ -296,29 +198,17 @@ export default function Marketplace() {
   const fetchCategories = useCallback(async () => {
     setIsLoadingCategories(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/categories?activeOnly=true`);
-      if (res.ok) {
-        const json = await res.json();
-        const rawList: MarketplaceCategory[] = Array.isArray(json.data)
-          ? json.data
-          : Array.isArray(json.items)
-          ? json.items
-          : Array.isArray(json)
-          ? json
-          : [];
+      const rawList = await marketplaceService.getCategories(undefined, true);
 
-        const specialSlugs = new Set(['agricultural-workers', 'agricultural-lands', 'planting-material']);
-        const dbFiltered = rawList
-          .filter((c) => !specialSlugs.has(c.slug))
-          .map((c) =>
-            isMushroomCategory(c.slug, c.nameEn, c.nameSi)
-              ? { ...c, targetUrl: '/mushrooms' }
-              : c
-          );
-        setCategories([...dbFiltered, ...MANUAL_SPECIAL_CATEGORIES]);
-      } else {
-        setCategories(MANUAL_SPECIAL_CATEGORIES);
-      }
+      const specialSlugs = new Set(['agricultural-workers', 'agricultural-lands', 'planting-material']);
+      const dbFiltered = rawList
+        .filter((c) => !specialSlugs.has(c.slug))
+        .map((c) =>
+          isMushroomCategory(c.slug, c.nameEn, c.nameSi)
+            ? { ...c, targetUrl: '/mushrooms' }
+            : c
+        );
+      setCategories([...dbFiltered, ...MANUAL_SPECIAL_CATEGORIES]);
     } catch (err) {
       console.error('Failed to load marketplace categories:', err);
       setCategories(MANUAL_SPECIAL_CATEGORIES);
@@ -331,59 +221,34 @@ export default function Marketplace() {
   const fetchItems = useCallback(async () => {
     setIsLoadingItems(true);
     try {
-      const params = new URLSearchParams();
-      params.append('page', String(currentPage));
-      params.append('limit', String(itemsPerPage));
-      params.append('activeOnly', 'true');
-      params.append('isPublished', 'true');
+      const { items: fetchedItems, pagination } = await marketplaceService.getPublicListings({
+        page: currentPage,
+        limit: itemsPerPage,
+        categorySlug,
+        search: searchQuery.trim(),
+        districtEn: selectedDistrict === 'ALL' ? undefined : selectedDistrict,
+        sortBy: sortBy === 'newest' ? 'createdAt' : undefined,
+        sortOrder: sortBy === 'newest' ? 'desc' : undefined,
+      });
 
-      if (categorySlug) {
-        params.append('categorySlug', categorySlug);
-      }
-      if (searchQuery.trim()) {
-        params.append('search', searchQuery.trim());
-      }
-      if (selectedDistrict !== 'ALL') {
-        params.append('districtEn', selectedDistrict);
+      // In-memory sort by price if requested
+      if (sortBy === 'priceAsc') {
+        fetchedItems.sort((a, b) => {
+          const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          return pA - pB;
+        });
+      } else if (sortBy === 'priceDesc') {
+        fetchedItems.sort((a, b) => {
+          const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
+          return pB - pA;
+        });
       }
 
-      if (sortBy === 'newest') {
-        params.append('sortBy', 'createdAt');
-        params.append('sortOrder', 'desc');
-      }
-
-      const res = await fetch(`${API_BASE_URL}/marketplace?${params.toString()}`);
-      if (res.ok) {
-        const json = await res.json();
-        let fetchedItems: MarketplaceItem[] = Array.isArray(json.data)
-          ? json.data
-          : Array.isArray(json.items)
-          ? json.items
-          : Array.isArray(json)
-          ? json
-          : [];
-
-        // In-memory sort by price if requested
-        if (sortBy === 'priceAsc') {
-          fetchedItems = fetchedItems.sort((a, b) => {
-            const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            return pA - pB;
-          });
-        } else if (sortBy === 'priceDesc') {
-          fetchedItems = fetchedItems.sort((a, b) => {
-            const pA = parseFloat(a.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            const pB = parseFloat(b.priceEn?.replace(/[^0-9.]/g, '') || '0') || 0;
-            return pB - pA;
-          });
-        }
-
-        setItems(fetchedItems);
-        const total = json.meta?.total ?? json.pagination?.total ?? fetchedItems.length;
-        const totalP = json.meta?.totalPages ?? json.pagination?.totalPages ?? 1;
-        setTotalPages(totalP);
-        setTotalItems(total);
-      }
+      setItems(fetchedItems);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to load marketplace items:', err);
     } finally {
@@ -424,6 +289,18 @@ export default function Marketplace() {
 
       {/* Page Hero Header */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  },
+          placeholder: isSi ? 'මෙම ප්‍රවර්ගයේ සොයන්න...' : 'Search in this category...',
+        }}
+        onBack={categorySlug ? () => {
+          navigate(l('/marketplace'));
+          setCurrentPage(1);
+        } : undefined}
         title={
           activeCategoryTitle
             ? activeCategoryTitle
@@ -431,19 +308,7 @@ export default function Marketplace() {
             ? 'කෘෂි වෙළඳපොල'
             : 'Agricultural Marketplace'
         }
-        subtitle={
-          activeCategory
-            ? isSi
-              ? `${activeCategory.nameSi} යටතේ ඇති සියලුම දැන්වීම් සහ නිෂ්පාදන`
-              : `All available listings and farming produce in ${activeCategory.nameEn}`
-            : isSi
-            ? 'බීජ, පොහොර, පැලෑටි, අස්වැන්න සහ කෘෂිකාර්මික උපකරණ මිලදී ගන්න සහ විකුණන්න'
-            : 'Buy & sell seeds, produce, plants, tools, and farming equipment across Sri Lanka'
-        }
-        icon={Store}
-        image={activeCategory?.imageUrl || "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&q=80"}
-        badgeBg="bg-[#2E7D32]"
-        waveColor="text-white"
+        image={activeCategory?.imageUrl}
       />
 
       {/* ── VIEW 1: CATEGORIES OVERVIEW (When no category is selected) ── */}
@@ -473,8 +338,8 @@ export default function Marketplace() {
                   <AgroLoader message={isSi ? 'කාණ්ඩ පූරණය වෙමින් පවතී...' : 'Loading categories...'} />
                 </div>
               ) : filteredCategories.length === 0 ? (
-                <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-gray-200 p-6">
-                  <Layers className="w-12 h-12 mx-auto text-gray-300 mb-2" />
+                <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                  <AgroLoader message="" className="scale-90 sm:scale-100" />
                   <h3 className="font-bold text-gray-700 text-base">
                     {isSi ? 'කාණ්ඩ හමු නොවීය' : 'No categories found'}
                   </h3>
@@ -539,19 +404,8 @@ export default function Marketplace() {
       {categorySlug && (
         <section className="w-full py-8 sm:py-12 bg-[#fbfdfa]">
           <div className="container mx-auto px-4 lg:px-12">
-            {/* Simple Back button & Post Ad button */}
-            <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
-              <button
-                onClick={() => {
-                  navigate(l('/marketplace'));
-                  setCurrentPage(1);
-                }}
-                className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4 text-emerald-700" />
-                <span>{isSi ? 'සියලු ප්‍රවර්ග වෙත ආපසු' : 'Back to All Categories'}</span>
-              </button>
-
+            {/* Post Ad button */}
+            <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
               <button
                 type="button"
                 onClick={handleOpenPostModal}
@@ -567,27 +421,6 @@ export default function Marketplace() {
             {/* Direct filters row (NO card wrapper) */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               {/* Search input */}
-              <div className="relative flex-1 min-w-[220px]">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                <input
-                  type="text"
-                  placeholder={isSi ? 'මෙම ප්‍රවර්ගයේ සොයන්න...' : 'Search in this category...'}
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-full bg-white text-xs sm:text-sm focus:outline-emerald-600 shadow-xs"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
 
               {/* District Filter */}
               <select
@@ -647,8 +480,8 @@ export default function Marketplace() {
                 <AgroLoader message={isSi ? 'අයිතම පූරණය වෙමින් පවතී...' : 'Loading category items...'} />
               </div>
             ) : items.length === 0 ? (
-              <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200 p-8">
-                <Store className="w-12 h-12 mx-auto text-gray-300 mb-2" />
+              <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                <AgroLoader message="" className="scale-90 sm:scale-100" />
                 <h3 className="text-base font-bold text-gray-800">
                   {isSi ? 'මෙම ප්‍රවර්ගයේ දැන්වීම් හමු නොවීය' : 'No listings found in this category'}
                 </h3>

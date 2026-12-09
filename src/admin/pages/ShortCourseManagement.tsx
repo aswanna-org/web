@@ -28,8 +28,16 @@ import AgroLoader from '../../components/common/AgroLoader';
 import RichTextEditor from '../components/RichTextEditor';
 import { useConfirm } from '../components/ConfirmDialog';
 import { sanitizeHtml } from '../../utils/sanitize';
+import { generateSlug } from '../../utils/slug';
+import {
+  shortCourseService,
+  type ShortCourse,
+  type ShortCourseCenter,
+  type ShortCourseSubject,
+  type ShortCourseTrainer,
+} from '../../services/shortCourse.service';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export { generateSlug };
 
 export const SRI_LANKA_DISTRICTS = [
   'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo',
@@ -38,94 +46,6 @@ export const SRI_LANKA_DISTRICTS = [
   'Matale', 'Matara', 'Monaragala', 'Mullaitivu', 'Nuwara Eliya',
   'Polonnaruwa', 'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya'
 ];
-
-export const generateSlug = (text: string): string => {
-  if (!text) return '';
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^\w\-]+/g, '')
-    .replace(/\-\-+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '');
-};
-
-interface ShortCourseSubject {
-  id: string;
-  slug: string;
-  activeState: boolean;
-  nameSi: string;
-  nameEn: string;
-  descriptionSi?: string | null;
-  descriptionEn?: string | null;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseCenter {
-  id: string;
-  slug: string;
-  activeState: boolean;
-  nameSi: string;
-  nameEn: string;
-  addressSi?: string | null;
-  addressEn?: string | null;
-  district?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseTrainer {
-  id: string;
-  slug: string;
-  activeState: boolean;
-  nameSi: string;
-  nameEn: string;
-  positionSi?: string | null;
-  positionEn?: string | null;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourse {
-  id: string;
-  slug: string;
-  activeState: boolean;
-  institutionType?: string;
-  institutionTypeSi?: string;
-  institutionTypeEn?: string;
-  titleSi: string;
-  titleEn: string;
-  overviewSi?: string | null;
-  overviewEn?: string | null;
-  duration?: string | null;
-  fee?: string | null;
-  district?: string | null;
-  imageUrl?: string | null;
-  eligibilitySi: string[];
-  eligibilityEn: string[];
-  benefitsSi: string[];
-  benefitsEn: string[];
-  syllabusModulesSi: string[];
-  syllabusModulesEn: string[];
-  schedule?: string | null;
-  closingDate?: string | null;
-  expiryDate?: string | null;
-  detailedDescriptionSi?: string | null;
-  detailedDescriptionEn?: string | null;
-  onlineAppUrl?: string | null;
-  whatsappNumber?: string | null;
-  pdfLink?: string | null;
-  shortCourseSubjectId: string;
-  shortCourseCenterId: string;
-  shortCourseTrainerId?: string | null;
-  shortCourseSubject?: ShortCourseSubject;
-  shortCourseCenter?: ShortCourseCenter;
-  shortCourseTrainer?: ShortCourseTrainer | null;
-  createdAt?: string;
-  updatedAt?: string;
-}
 
 type ViewTab = 'courses' | 'subjects' | 'centers' | 'trainers';
 
@@ -276,11 +196,6 @@ export default function ShortCourseManagement() {
   };
   const [trainerForm, setTrainerForm] = useState(defaultTrainerForm);
 
-  const token = localStorage.getItem('admin_token');
-  const authHeaders: Record<string, string> = {
-    Authorization: `Bearer ${token}`
-  };
-
   const showSuccess = (msg: string) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(''), 4000);
@@ -294,23 +209,10 @@ export default function ShortCourseManagement() {
   // ── DATA FETCHERS ──
   const fetchAllDropdownData = async () => {
     try {
-      const [resSub, resCen, resTrn] = await Promise.all([
-        fetch(`${API_BASE_URL}/short-courses/subjects?all=true&limit=100`, { headers: authHeaders }),
-        fetch(`${API_BASE_URL}/short-courses/centers?all=true&limit=100`, { headers: authHeaders }),
-        fetch(`${API_BASE_URL}/short-courses/trainers?all=true&limit=100`, { headers: authHeaders })
-      ]);
-      if (resSub.ok) {
-        const d = await resSub.json();
-        setSubjectsList(d.data || []);
-      }
-      if (resCen.ok) {
-        const d = await resCen.json();
-        setCentersList(d.data || []);
-      }
-      if (resTrn.ok) {
-        const d = await resTrn.json();
-        setTrainersList(d.data || []);
-      }
+      const { subjects, centers, trainers } = await shortCourseService.getDropdownLookups();
+      setSubjectsList(subjects);
+      setCentersList(centers);
+      setTrainersList(trainers);
     } catch (err) {
       console.error('Error fetching dropdown data:', err);
     }
@@ -319,34 +221,27 @@ export default function ShortCourseManagement() {
   const fetchAdminCourses = async (page = 1) => {
     setIsLoading(true);
     try {
-      let url = `${API_BASE_URL}/short-courses/admin/all?page=${page}&limit=10`;
-      if (courseSearch.trim()) url += `&search=${encodeURIComponent(courseSearch.trim())}`;
-      if (courseFilterSubject !== 'all') url += `&subjectId=${encodeURIComponent(courseFilterSubject)}`;
-      if (courseFilterCenter !== 'all') url += `&centerId=${encodeURIComponent(courseFilterCenter)}`;
-      if (courseFilterTrainer !== 'all') url += `&trainerId=${encodeURIComponent(courseFilterTrainer)}`;
-      if (courseFilterDistrict !== 'all') url += `&district=${encodeURIComponent(courseFilterDistrict)}`;
-      if (courseFilterStatus !== 'all') url += `&activeState=${courseFilterStatus === 'active'}`;
-      if (courseFilterInstitutionType !== 'all') url += `&institutionType=${encodeURIComponent(courseFilterInstitutionType)}`;
-
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setCourses(data.data || []);
-        if (data.meta) {
-          setCoursesPage(data.meta.page);
-          setCoursesTotalPages(data.meta.totalPages);
-          setCoursesTotalItems(data.meta.total);
-        }
-        if (data.stats) {
-          setKpis(data.stats);
-        }
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to fetch short courses.');
+      const { items, pagination, stats } = await shortCourseService.getAdminCourses({
+        page,
+        limit: 10,
+        search: courseSearch,
+        subjectId: courseFilterSubject,
+        centerId: courseFilterCenter,
+        trainerId: courseFilterTrainer,
+        district: courseFilterDistrict,
+        activeState: courseFilterStatus !== 'all' ? courseFilterStatus === 'active' : undefined,
+        institutionType: courseFilterInstitutionType,
+      });
+      setCourses(items);
+      setCoursesPage(pagination.page);
+      setCoursesTotalPages(pagination.totalPages);
+      setCoursesTotalItems(pagination.total);
+      if (stats) {
+        setKpis(stats);
       }
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Failed to fetch courses:', err);
-      showError('Error connecting to courses API.');
+      showError(err instanceof Error ? err.message : 'Error connecting to courses API.');
     } finally {
       setIsLoading(false);
     }
@@ -355,19 +250,11 @@ export default function ShortCourseManagement() {
   const fetchSubjects = async (page = 1) => {
     setIsLoading(true);
     try {
-      let url = `${API_BASE_URL}/short-courses/subjects?all=true&page=${page}&limit=10`;
-      if (subjectSearch.trim()) url += `&search=${encodeURIComponent(subjectSearch.trim())}`;
-
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setSubjectsList(data.data || []);
-        if (data.meta) {
-          setSubjectsPage(data.meta.page);
-          setSubjectsTotalPages(data.meta.totalPages);
-          setSubjectsTotalItems(data.meta.total);
-        }
-      }
+      const { items, pagination } = await shortCourseService.getSubjects(page, subjectSearch);
+      setSubjectsList(items);
+      setSubjectsPage(pagination.page);
+      setSubjectsTotalPages(pagination.totalPages);
+      setSubjectsTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to fetch subjects:', err);
     } finally {
@@ -378,20 +265,15 @@ export default function ShortCourseManagement() {
   const fetchCenters = async (page = 1) => {
     setIsLoading(true);
     try {
-      let url = `${API_BASE_URL}/short-courses/centers?all=true&page=${page}&limit=10`;
-      if (centerSearch.trim()) url += `&search=${encodeURIComponent(centerSearch.trim())}`;
-      if (centerDistrictFilter !== 'all') url += `&district=${encodeURIComponent(centerDistrictFilter)}`;
-
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setCentersList(data.data || []);
-        if (data.meta) {
-          setCentersPage(data.meta.page);
-          setCentersTotalPages(data.meta.totalPages);
-          setCentersTotalItems(data.meta.total);
-        }
-      }
+      const { items, pagination } = await shortCourseService.getCenters(
+        page,
+        centerSearch,
+        centerDistrictFilter
+      );
+      setCentersList(items);
+      setCentersPage(pagination.page);
+      setCentersTotalPages(pagination.totalPages);
+      setCentersTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to fetch centers:', err);
     } finally {
@@ -402,19 +284,11 @@ export default function ShortCourseManagement() {
   const fetchTrainers = async (page = 1) => {
     setIsLoading(true);
     try {
-      let url = `${API_BASE_URL}/short-courses/trainers?all=true&page=${page}&limit=10`;
-      if (trainerSearch.trim()) url += `&search=${encodeURIComponent(trainerSearch.trim())}`;
-
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setTrainersList(data.data || []);
-        if (data.meta) {
-          setTrainersPage(data.meta.page);
-          setTrainersTotalPages(data.meta.totalPages);
-          setTrainersTotalItems(data.meta.total);
-        }
-      }
+      const { items, pagination } = await shortCourseService.getTrainers(page, trainerSearch);
+      setTrainersList(items);
+      setTrainersPage(pagination.page);
+      setTrainersTotalPages(pagination.totalPages);
+      setTrainersTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to fetch trainers:', err);
     } finally {
@@ -458,22 +332,15 @@ export default function ShortCourseManagement() {
   // ── TOGGLE COURSE ACTIVE STATUS ──
   const handleToggleCourseStatus = async (courseId: string, currentStatus: boolean) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/short-courses/${courseId}/status`, {
-        method: 'PATCH',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ activeState: !currentStatus })
-      });
-      if (res.ok) {
-        setCourses(prev => prev.map(c => c.id === courseId ? { ...c, activeState: !currentStatus } : c));
-        showSuccess(`Course status changed to ${!currentStatus ? 'Active' : 'Inactive'}.`);
-        fetchAdminCourses(coursesPage);
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to update course status.');
-      }
-    } catch (err) {
+      await shortCourseService.toggleCourseStatus(courseId, !currentStatus);
+      setCourses((prev) =>
+        prev.map((c) => (c.id === courseId ? { ...c, activeState: !currentStatus } : c))
+      );
+      showSuccess(`Course status changed to ${!currentStatus ? 'Active' : 'Inactive'}.`);
+      fetchAdminCourses(coursesPage);
+    } catch (err: unknown) {
       console.error(err);
-      showError('Failed to change status.');
+      showError(err instanceof Error ? err.message : 'Failed to change status.');
     }
   };
 
@@ -486,20 +353,12 @@ export default function ShortCourseManagement() {
       confirmText: 'Delete Course'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/short-courses/${courseId}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        showSuccess('Short course deleted successfully.');
-        fetchAdminCourses(coursesPage);
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to delete course.');
-      }
-    } catch (err) {
+      await shortCourseService.deleteCourse(courseId);
+      showSuccess('Short course deleted successfully.');
+      fetchAdminCourses(coursesPage);
+    } catch (err: unknown) {
       console.error(err);
-      showError('Failed to delete course.');
+      showError(err instanceof Error ? err.message : 'Failed to delete course.');
     }
   };
 
@@ -630,28 +489,13 @@ export default function ShortCourseManagement() {
         formData.append('pdfLink', courseForm.pdfLink);
       }
 
-      const method = editingCourseId ? 'PUT' : 'POST';
-      const endpoint = editingCourseId
-        ? `${API_BASE_URL}/short-courses/${editingCourseId}`
-        : `${API_BASE_URL}/short-courses`;
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: authHeaders,
-        body: formData
-      });
-
-      if (res.ok) {
-        showSuccess(editingCourseId ? 'Course updated successfully!' : 'Short Course created successfully!');
-        setIsCourseModalOpen(false);
-        fetchAdminCourses(editingCourseId ? coursesPage : 1);
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to save course.');
-      }
-    } catch (err) {
+      await shortCourseService.saveCourse(formData, editingCourseId);
+      showSuccess(editingCourseId ? 'Course updated successfully!' : 'Short Course created successfully!');
+      setIsCourseModalOpen(false);
+      fetchAdminCourses(editingCourseId ? coursesPage : 1);
+    } catch (err: unknown) {
       console.error(err);
-      showError('Error saving short course.');
+      showError(err instanceof Error ? err.message : 'Error saving short course.');
     } finally {
       setIsSaving(false);
     }
@@ -717,29 +561,14 @@ export default function ShortCourseManagement() {
     const finalSlug = subjectForm.slug.trim() || generateSlug(subjectForm.nameEn);
     setIsSaving(true);
     try {
-      const method = editingSubjectId ? 'PUT' : 'POST';
-      const endpoint = editingSubjectId
-        ? `${API_BASE_URL}/short-courses/subjects/${editingSubjectId}`
-        : `${API_BASE_URL}/short-courses/subjects`;
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...subjectForm, slug: finalSlug })
-      });
-
-      if (res.ok) {
-        showSuccess(editingSubjectId ? 'Subject updated successfully!' : 'Subject created successfully!');
-        setIsSubjectModalOpen(false);
-        fetchSubjects(subjectsPage);
-        fetchAllDropdownData();
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to save subject.');
-      }
-    } catch (err) {
+      await shortCourseService.saveSubject({ ...subjectForm, slug: finalSlug }, editingSubjectId);
+      showSuccess(editingSubjectId ? 'Subject updated successfully!' : 'Subject created successfully!');
+      setIsSubjectModalOpen(false);
+      fetchSubjects(subjectsPage);
+      fetchAllDropdownData();
+    } catch (err: unknown) {
       console.error(err);
-      showError('Error saving subject.');
+      showError(err instanceof Error ? err.message : 'Error saving subject.');
     } finally {
       setIsSaving(false);
     }
@@ -753,21 +582,13 @@ export default function ShortCourseManagement() {
       confirmText: 'Delete Subject'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/short-courses/subjects/${id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        showSuccess('Subject deleted successfully.');
-        fetchSubjects(subjectsPage);
-        fetchAllDropdownData();
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to delete subject.');
-      }
-    } catch (err) {
+      await shortCourseService.deleteSubject(id);
+      showSuccess('Subject deleted successfully.');
+      fetchSubjects(subjectsPage);
+      fetchAllDropdownData();
+    } catch (err: unknown) {
       console.error(err);
-      showError('Error deleting subject.');
+      showError(err instanceof Error ? err.message : 'Error deleting subject.');
     }
   };
 
@@ -805,29 +626,14 @@ export default function ShortCourseManagement() {
     const finalSlug = centerForm.slug.trim() || generateSlug(centerForm.nameEn);
     setIsSaving(true);
     try {
-      const method = editingCenterId ? 'PUT' : 'POST';
-      const endpoint = editingCenterId
-        ? `${API_BASE_URL}/short-courses/centers/${editingCenterId}`
-        : `${API_BASE_URL}/short-courses/centers`;
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...centerForm, slug: finalSlug })
-      });
-
-      if (res.ok) {
-        showSuccess(editingCenterId ? 'Center updated successfully!' : 'Center created successfully!');
-        setIsCenterModalOpen(false);
-        fetchCenters(centersPage);
-        fetchAllDropdownData();
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to save center.');
-      }
-    } catch (err) {
+      await shortCourseService.saveCenter({ ...centerForm, slug: finalSlug }, editingCenterId);
+      showSuccess(editingCenterId ? 'Center updated successfully!' : 'Center created successfully!');
+      setIsCenterModalOpen(false);
+      fetchCenters(centersPage);
+      fetchAllDropdownData();
+    } catch (err: unknown) {
       console.error(err);
-      showError('Error saving center.');
+      showError(err instanceof Error ? err.message : 'Error saving center.');
     } finally {
       setIsSaving(false);
     }
@@ -841,21 +647,13 @@ export default function ShortCourseManagement() {
       confirmText: 'Delete Center'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/short-courses/centers/${id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        showSuccess('Training center deleted successfully.');
-        fetchCenters(centersPage);
-        fetchAllDropdownData();
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to delete center.');
-      }
-    } catch (err) {
+      await shortCourseService.deleteCenter(id);
+      showSuccess('Training center deleted successfully.');
+      fetchCenters(centersPage);
+      fetchAllDropdownData();
+    } catch (err: unknown) {
       console.error(err);
-      showError('Error deleting center.');
+      showError(err instanceof Error ? err.message : 'Error deleting center.');
     }
   };
 
@@ -890,29 +688,14 @@ export default function ShortCourseManagement() {
     const finalSlug = trainerForm.slug.trim() || generateSlug(trainerForm.nameEn);
     setIsSaving(true);
     try {
-      const method = editingTrainerId ? 'PUT' : 'POST';
-      const endpoint = editingTrainerId
-        ? `${API_BASE_URL}/short-courses/trainers/${editingTrainerId}`
-        : `${API_BASE_URL}/short-courses/trainers`;
-
-      const res = await fetch(endpoint, {
-        method,
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...trainerForm, slug: finalSlug })
-      });
-
-      if (res.ok) {
-        showSuccess(editingTrainerId ? 'Trainer updated successfully!' : 'Trainer created successfully!');
-        setIsTrainerModalOpen(false);
-        fetchTrainers(trainersPage);
-        fetchAllDropdownData();
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to save trainer.');
-      }
-    } catch (err) {
+      await shortCourseService.saveTrainer({ ...trainerForm, slug: finalSlug }, editingTrainerId);
+      showSuccess(editingTrainerId ? 'Trainer updated successfully!' : 'Trainer created successfully!');
+      setIsTrainerModalOpen(false);
+      fetchTrainers(trainersPage);
+      fetchAllDropdownData();
+    } catch (err: unknown) {
       console.error(err);
-      showError('Error saving trainer.');
+      showError(err instanceof Error ? err.message : 'Error saving trainer.');
     } finally {
       setIsSaving(false);
     }
@@ -926,21 +709,13 @@ export default function ShortCourseManagement() {
       confirmText: 'Delete Trainer'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/short-courses/trainers/${id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        showSuccess('Trainer deleted successfully.');
-        fetchTrainers(trainersPage);
-        fetchAllDropdownData();
-      } else {
-        const err = await res.json();
-        showError(err.error || 'Failed to delete trainer.');
-      }
-    } catch (err) {
+      await shortCourseService.deleteTrainer(id);
+      showSuccess('Trainer deleted successfully.');
+      fetchTrainers(trainersPage);
+      fetchAllDropdownData();
+    } catch (err: unknown) {
       console.error(err);
-      showError('Error deleting trainer.');
+      showError(err instanceof Error ? err.message : 'Error deleting trainer.');
     }
   };
 

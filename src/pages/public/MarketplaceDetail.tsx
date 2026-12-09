@@ -1,17 +1,14 @@
+import { marketplaceService } from '../../services/marketplace.service';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   MapPin,
   Phone,
   User as UserIcon,
-  Tag,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Share2,
-  Check,
-  Building2,
   Clock,
   Store,
   Image as ImageIcon,
@@ -75,11 +72,8 @@ const WhatsAppIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
   </svg>
 );
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
 export default function MarketplaceDetail() {
   const { slug, id } = useParams<{ slug?: string; id?: string; categorySlug?: string }>();
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
 
@@ -87,7 +81,6 @@ export default function MarketplaceDetail() {
   const [loading, setLoading] = useState(true);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const targetIdentifier = slug || id;
 
@@ -97,20 +90,8 @@ export default function MarketplaceDetail() {
     setLoading(true);
     setSelectedImageIndex(0);
 
-    const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-    const headers: Record<string, string> = {};
-    if (token) {
-      headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-    }
-
-    fetch(`${API_BASE_URL}/marketplace/id-or-slug/${targetIdentifier}`, { headers })
-      .then((res) => {
-        if (!res.ok) throw new Error('Listing not found');
-        return res.json();
-      })
-      .then((json) => {
-        setItem(json.data);
-      })
+    marketplaceService.getBySlug(targetIdentifier)
+      .then(setItem)
       .catch((err) => {
         console.error('Error fetching marketplace item:', err);
         setItem(null);
@@ -136,27 +117,6 @@ export default function MarketplaceDetail() {
       : window.location.href;
   };
 
-  const handleCopyLink = () => {
-    const shareUrl = getSocialShareUrl();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
-    }
-  };
-
-  const handleShare = () => {
-    const shareUrl = getSocialShareUrl();
-    if (navigator.share) {
-      navigator.share({
-        title: displayTitle,
-        url: shareUrl
-      }).catch(() => {});
-    } else {
-      handleCopyLink();
-    }
-  };
-
   const cleanPhone = item?.phoneNumber ? item.phoneNumber.replace(/[^0-9]/g, '') : '';
   const whatsAppPhone = cleanPhone ? (cleanPhone.startsWith('0') ? `94${cleanPhone.slice(1)}` : cleanPhone) : '';
 
@@ -171,7 +131,7 @@ export default function MarketplaceDetail() {
   if (!item) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center bg-gray-50/50">
-        <Building2 className="w-16 h-16 text-gray-300 mb-3" />
+        <AgroLoader message="" className="scale-90 sm:scale-100" />
         <h2 className="text-xl font-bold text-gray-800">
           {isSi ? 'වෙළඳපල අයිතමය හමු නොවීය' : 'Marketplace Item Not Found'}
         </h2>
@@ -241,61 +201,14 @@ export default function MarketplaceDetail() {
 
       {/* Page Hero Header */}
       <PageHero
+        shareUrl={getSocialShareUrl()}
+        backTo={categoryBackUrl}
         title={displayTitle}
-        subtitle={
-          categoryName
-            ? `${categoryName} • ${displayDistrict}`
-            : displayDistrict
-        }
-        icon={Tag}
-        image={images[0]?.imageUrl || "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&q=80"}
-        badgeBg="bg-[#2E7D32]"
-        waveColor="text-gray-50"
+        image={images[0]?.imageUrl}
       />
 
       {/* Main Container */}
       <div className="container mx-auto px-3 sm:px-4 lg:px-12 py-6 sm:py-8 space-y-8">
-        {/* Navigation & Breadcrumb Bar (Matching ShortCourses / JobDetail standard) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-500 flex-wrap">
-            <Link to="/" className="hover:text-emerald-800 transition-colors">
-              {isSi ? 'මුල් පිටුව' : 'Home'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <Link to="/marketplace" className="hover:text-emerald-800 transition-colors">
-              {isSi ? 'වෙළඳපොල' : 'Marketplace'}
-            </Link>
-            {item.category && (
-              <>
-                <ChevronRight size={14} className="text-gray-400 shrink-0" />
-                <Link to={categoryBackUrl} className="hover:text-emerald-800 transition-colors">
-                  {categoryName}
-                </Link>
-              </>
-            )}
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <span className="text-gray-900 font-bold truncate max-w-[200px] sm:max-w-[320px]">
-              {displayTitle}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={() => navigate(categoryBackUrl)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft size={14} />
-              <span>{isSi ? 'ආපසු' : 'Back'}</span>
-            </button>
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 transition-all cursor-pointer shadow-2xs"
-            >
-              {copiedLink ? <Check size={14} className="text-emerald-600" /> : <Share2 size={14} />}
-              <span>{copiedLink ? (isSi ? 'පිටපත් විය' : 'Copied!') : (isSi ? 'බෙදාහරින්න' : 'Share')}</span>
-            </button>
-          </div>
-        </div>
 
         {/* 2-Column Responsive Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">

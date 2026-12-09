@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, AlertCircle, Save } from 'lucide-react';
 import type { MasterTableMeta } from './types';
+import { agriLandService } from '../../../services/agriLand.service';
 
 interface AgriLandMasterModalProps {
   isOpen: boolean;
@@ -8,8 +9,6 @@ interface AgriLandMasterModalProps {
   onSuccess: () => void;
   meta: MasterTableMeta;
   itemToEdit?: { id: string; nameEn: string; nameSi: string; activeState: boolean } | null;
-  apiBaseUrl: string;
-  token: string | null;
 }
 
 export const AgriLandMasterModal: React.FC<AgriLandMasterModalProps> = ({
@@ -17,9 +16,7 @@ export const AgriLandMasterModal: React.FC<AgriLandMasterModalProps> = ({
   onClose,
   onSuccess,
   meta,
-  itemToEdit,
-  apiBaseUrl,
-  token
+  itemToEdit
 }) => {
   const [nameEn, setNameEn] = useState('');
   const [nameSi, setNameSi] = useState('');
@@ -53,28 +50,15 @@ export const AgriLandMasterModal: React.FC<AgriLandMasterModalProps> = ({
     setError(null);
 
     try {
-      const url = itemToEdit
-        ? `${apiBaseUrl}${meta.endpoint}/${itemToEdit.id}`
-        : `${apiBaseUrl}${meta.endpoint}`;
-      const method = itemToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
+      await agriLandService.saveMasterItem(
+        meta.endpoint,
+        {
           nameEn: nameEn.trim(),
           nameSi: nameSi.trim(),
           activeState
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to save record');
-      }
+        },
+        itemToEdit?.id
+      );
 
       onSuccess();
       onClose();

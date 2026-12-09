@@ -17,12 +17,11 @@ import {
 } from 'lucide-react';
 import RichTextEditor from '../RichTextEditor';
 import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
   generateFrontendSlug,
   type AgriNoticeItem,
   type AgriNoticeFormOptions,
 } from './types';
+import { agriNoticeService } from '../../../services/agriNotice.service';
 
 interface DraftDocumentRow {
   titleEn: string;
@@ -277,24 +276,26 @@ export default function AgriNoticeFormModal({
       return;
     }
 
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         setSlugStatus('checking');
-        const params = new URLSearchParams({ slug: form.slug.trim() });
-        if (editingItem?.id) params.append('excludeId', editingItem.id);
-        const res = await fetch(`${API_BASE_URL}/agri-notices/check-slug?${params.toString()}`);
-        if (!res.ok) {
-          setSlugStatus('idle');
-          return;
-        }
-        const json = await res.json();
+        const json = await agriNoticeService.checkSlug(
+          form.slug.trim(),
+          editingItem?.id,
+          controller.signal
+        );
         setSlugStatus(json.available ? 'available' : 'taken');
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         setSlugStatus('idle');
       }
     }, 450);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [form.slug, isOpen, editingItem?.id]);
 
   if (!isOpen) return null;
@@ -319,24 +320,10 @@ export default function AgriNoticeFormModal({
     setUploadingImage(true);
     setErrorMsg(null);
     try {
-      const fd = new FormData();
-      fd.append('image', file);
-
-      const res = await fetch(`${API_BASE_URL}/agri-notices/upload-image`, {
-        method: 'POST',
-        headers: getAdminAuthHeaders(),
-        body: fd,
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to upload notice image.');
-      }
-
-      const url = json.url || json.data?.url;
-      if (!url) throw new Error('No image URL returned from server.');
+      const url = await agriNoticeService.uploadImage(file);
       updateField('noticeImageUrl', url);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to upload notice image.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Failed to upload notice image.');
     } finally {
       setUploadingImage(false);
       if (imageInputRef.current) imageInputRef.current.value = '';
@@ -373,21 +360,7 @@ export default function AgriNoticeFormModal({
     updateDocumentRow(index, { uploading: true });
     setErrorMsg(null);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-
-      const res = await fetch(`${API_BASE_URL}/agri-notices/upload-document`, {
-        method: 'POST',
-        headers: getAdminAuthHeaders(),
-        body: fd,
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to upload document file.');
-      }
-
-      const url = json.url || json.data?.url;
-      if (!url) throw new Error('No file URL returned from server.');
+      const url = await agriNoticeService.uploadDocument(file);
       const defaultTitle = file.name.replace(/\.[^/.]+$/, '');
       setForm((prev) => {
         const next = [...prev.documents];
@@ -399,9 +372,9 @@ export default function AgriNoticeFormModal({
         };
         return { ...prev, documents: next };
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       updateDocumentRow(index, { uploading: false });
-      setErrorMsg(err.message || 'Failed to upload document file.');
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Failed to upload document file.');
     }
   };
 
@@ -430,11 +403,6 @@ export default function AgriNoticeFormModal({
 
     setSubmitting(true);
     try {
-      const url = editingItem
-        ? `${API_BASE_URL}/agri-notices/${editingItem.id}`
-        : `${API_BASE_URL}/agri-notices`;
-      const method = editingItem ? 'PUT' : 'POST';
-
       const payload = {
         categoryId: form.categoryId || null,
         departmentId: form.departmentId || null,
@@ -477,19 +445,7 @@ export default function AgriNoticeFormModal({
         documents: validDocuments,
       };
 
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to save agri notice.');
-      }
+      await agriNoticeService.saveNotice(payload, editingItem?.id);
 
       if (!editingItem) {
         try {
@@ -503,8 +459,8 @@ export default function AgriNoticeFormModal({
         editingItem ? 'Agri notice updated successfully.' : 'Agri notice created successfully.'
       );
       onClose();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to save agri notice.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Failed to save agri notice.');
     } finally {
       setSubmitting(false);
     }

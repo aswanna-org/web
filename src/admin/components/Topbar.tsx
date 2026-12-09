@@ -12,35 +12,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-
-interface RouteMeta {
-  title: string;
-  category: string;
-}
-
-const ROUTE_CONFIG: Record<string, RouteMeta> = {
-  '/admin': { title: 'Dashboard Overview', category: 'Main' },
-  '/admin/analytics': { title: 'Analytics Management', category: 'Main' },
-  '/admin/ga4-traffic': { title: 'GA4 Traffic Dashboard', category: 'Main' },
-  '/admin/categories': { title: 'Category Management', category: 'Agro & Services' },
-  '/admin/items': { title: 'Item Management', category: 'Agro & Services' },
-  '/admin/institutions': { title: 'Institution Management', category: 'Agro & Services' },
-  '/admin/asc': { title: 'Govijana Sewa Management', category: 'Agro & Services' },
-  '/admin/plants': { title: 'Plant Management', category: 'Agro & Services' },
-  '/admin/agrolands': { title: 'Agro Land Management', category: 'Agro & Services' },
-  '/admin/products': { title: 'Product Management', category: 'Market & Courses' },
-  '/admin/orders': { title: 'Order Management', category: 'Market & Courses' },
-  '/admin/courses': { title: 'Course Management', category: 'Market & Courses' },
-  '/admin/short-courses': { title: 'Short Course Management', category: 'Market & Courses' },
-  '/admin/shortcourses': { title: 'Short Course Management', category: 'Market & Courses' },
-  '/admin/news': { title: 'News Management', category: 'Content & Media' },
-  '/admin/agri-notices': { title: 'Agri Notices Management', category: 'Content & Media' },
-  '/admin/blogs': { title: 'Blog Management', category: 'Content & Media' },
-  '/admin/careers': { title: 'Career Management', category: 'Content & Media' },
-  '/admin/gallery': { title: 'Gallery Management', category: 'Content & Media' },
-  '/admin/users': { title: 'User Management', category: 'Management' },
-  '/admin/contacts': { title: 'Contact Management', category: 'Management' },
-};
+import { getAdminRouteMeta } from '../config/adminNavigation';
 
 const Topbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
   const location = useLocation();
@@ -49,8 +21,9 @@ const Topbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close profile dropdown when clicking outside
+  // Close profile dropdown when clicking outside (attached only while open)
   useEffect(() => {
+    if (!isProfileOpen) return;
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsProfileOpen(false);
@@ -58,18 +31,10 @@ const Topbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [isProfileOpen]);
 
-  // Determine current route metadata
-  const currentPath = location.pathname.replace(/\/$/, '') || '/admin';
-  const routeInfo = ROUTE_CONFIG[currentPath] || {
-    title: (() => {
-      const parts = currentPath.split('/').filter(Boolean);
-      const last = parts[parts.length - 1] || 'Dashboard';
-      return last.charAt(0).toUpperCase() + last.slice(1) + ' Management';
-    })(),
-    category: 'Admin'
-  };
+  // Determine current route metadata from unified navigation config
+  const routeInfo = getAdminRouteMeta(location.pathname);
 
   const handleLogout = () => {
     setIsProfileOpen(false);

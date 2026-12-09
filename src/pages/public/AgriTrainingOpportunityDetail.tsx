@@ -1,9 +1,9 @@
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
-  GraduationCap,
   MapPin,
   Clock,
   Layers,
@@ -20,7 +20,6 @@ import {
   Phone,
   Mail,
   MessageCircle,
-  Share2,
   Check,
   Building2,
   UserCheck,
@@ -28,13 +27,14 @@ import {
   Lock,
   CheckCircle2,
   XCircle,
-  ArrowRight,
+  ArrowRight
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 import AgroLoader from '../../components/common/AgroLoader';
 import AgriTrainingApplyModal from '../../components/public/AgriTrainingApplyModal';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { useLocalizedPath } from '../../utils/language';
 import { getShareUrl } from '../../utils/shareUrl';
@@ -42,10 +42,6 @@ import type {
   AgriOpportunityItem,
   AgriOpportunityApplicationStatus,
 } from '../../admin/components/agriTrainingOpportunity/types';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-const DEFAULT_COVER =
-  'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=1600&q=80';
 
 const formatWhatsAppHref = (rawPhone: string, text: string) => {
   const digits = rawPhone.replace(/\D/g, '');
@@ -55,16 +51,15 @@ const formatWhatsAppHref = (rawPhone: string, text: string) => {
 
 export default function AgriTrainingOpportunityDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const { l } = useLocalizedPath();
-  const { isAuthenticated, token, openLoginModal, openRegisterModal } = useAuth();
+  const { isAuthenticated, token } = useAuth();
+  const { openLoginModal, openRegisterModal } = useAuthModal();
   const isSinhala = i18n.language.startsWith('si');
 
   const [item, setItem] = useState<AgriOpportunityItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [pendingApplyAfterAuth, setPendingApplyAfterAuth] = useState(false);
@@ -85,13 +80,9 @@ export default function AgriTrainingOpportunityDetail() {
     setLoading(true);
     setError(false);
 
-    fetch(`${API_BASE_URL}/agri-training-opportunities/slug/${encodeURIComponent(slug)}`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Not found');
-        return res.json();
-      })
-      .then((json) => {
-        setItem(json.data || json);
+    agriOpportunityService.getBySlug(slug)
+      .then((item) => {
+        setItem(item);
       })
       .catch(() => {
         setError(true);
@@ -107,16 +98,11 @@ export default function AgriTrainingOpportunityDetail() {
 
     let cancelled = false;
     setCheckingApplied(true);
-    fetch(`${API_BASE_URL}/agri-training-opportunity-applications/check/${encodeURIComponent(item.id)}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
+    agriOpportunityService.checkMyApplication(item.id)
+      .then((application) => {
         if (cancelled) return;
-        if (json?.applied && json?.data) {
-          setMyApplication(json.data);
+        if (application) {
+          setMyApplication(application);
           setPendingApplyAfterAuth(false);
         } else {
           setMyApplication(null);
@@ -180,28 +166,6 @@ export default function AgriTrainingOpportunityDetail() {
         .slice(0, 160),
     [descriptionHtml]
   );
-
-  const handleCopyLink = async () => {
-    const shareUrl = item?.slug
-      ? getShareUrl('agri-training-opportunities', item.slug, isSinhala ? 'si' : 'en')
-      : window.location.href;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title,
-          url: shareUrl,
-        });
-        return;
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return;
-      }
-    }
-
-    navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   if (loading) {
     return (
@@ -274,43 +238,14 @@ export default function AgriTrainingOpportunityDetail() {
       />
 
       <PageHero
+        shareUrl={item.slug ? getShareUrl('agri-training-opportunities', item.slug) : undefined}
+        backTo="/agri-training-opportunities"
         title={title}
-        subtitle={instituteName}
-        image={item.coverPhotoUrl || DEFAULT_COVER}
+        image={item.coverPhotoUrl}
         gradientColor="#006837"
-        icon={item.logoUrl ? undefined : GraduationCap}
-        iconUrl={item.logoUrl || undefined}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-6 sm:mt-8">
-        {/* Top Action Bar */}
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.history.state && window.history.state.idx > 0) {
-                navigate(-1);
-              } else {
-                navigate(l('/agri-training-opportunities'));
-              }
-            }}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2 rounded-full transition cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු පුහුණු අවස්ථා වෙත' : 'Back to All Opportunities'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 px-3.5 py-2 rounded-full transition cursor-pointer shadow-2xs"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-            <span>{copied ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : isSinhala ? 'බෙදාගන්න' : 'Share'}</span>
-          </button>
-        </div>
 
         {/* Main 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">

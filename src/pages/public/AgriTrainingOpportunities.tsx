@@ -1,9 +1,9 @@
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getDistricts } from 'sl-gnd-dsd-districts';
 import {
-  Search,
   X,
   RotateCcw,
   MapPin,
@@ -18,7 +18,7 @@ import {
   GraduationCap,
   Plus,
   CheckCircle2,
-  ArrowRight,
+  ArrowRight
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
@@ -28,13 +28,13 @@ import Pagination from '../../components/admin/Pagination';
 import { CardWaveDivider, AswannaLeafBadge } from '../../components/ui/Card';
 import { useLocalizedPath } from '../../utils/language';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import AgriOpportunityFormModal from '../../admin/components/agriTrainingOpportunity/AgriOpportunityFormModal';
 import type {
   AgriOpportunityItem,
   AgriOpportunityFormOptions,
 } from '../../admin/components/agriTrainingOpportunity/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const DEFAULT_COVER =
   'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80';
 
@@ -49,7 +49,8 @@ const DEFAULT_OPTIONS: AgriOpportunityFormOptions = {
 export default function AgriTrainingOpportunities() {
   const { i18n } = useTranslation();
   const { l } = useLocalizedPath();
-  const { user, isAuthenticated, openLoginModal } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
   const isSinhala = i18n.language.startsWith('si');
 
   const [items, setItems] = useState<AgriOpportunityItem[]>([]);
@@ -86,18 +87,8 @@ export default function AgriTrainingOpportunities() {
 
   // Load lookup filter options
   const fetchFilterOptions = useCallback(() => {
-    fetch(`${API_BASE_URL}/agri-training-opportunities/form-options`)
-      .then((res) => res.json())
-      .then((json) => {
-        const data = json.data || json;
-        setOptions({
-          sectors: Array.isArray(data.sectors) ? data.sectors : [],
-          fields: Array.isArray(data.fields) ? data.fields : [],
-          durations: Array.isArray(data.durations) ? data.durations : [],
-          accommodations: Array.isArray(data.accommodations) ? data.accommodations : [],
-          qualifications: Array.isArray(data.qualifications) ? data.qualifications : [],
-        });
-      })
+    agriOpportunityService.getFormOptions()
+      .then(setOptions)
       .catch((err) => console.error('Failed to fetch training filter options:', err));
   }, []);
 
@@ -116,27 +107,20 @@ export default function AgriTrainingOpportunities() {
   const fetchOpportunities = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(currentPage),
-        limit: String(limit),
-        isActive: 'true',
+      const { items, pagination } = await agriOpportunityService.getPublicOpportunities({
+        page: currentPage,
+        limit,
+        search: debouncedSearch,
+        district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+        sectorId: selectedSector === 'all' ? undefined : selectedSector,
+        fieldId: selectedField === 'all' ? undefined : selectedField,
+        durationId: selectedDuration === 'all' ? undefined : selectedDuration,
+        isNaitaApproved: naitaOnly || undefined,
+        onlyOpen: openOnly || undefined,
       });
-      if (debouncedSearch) params.append('search', debouncedSearch);
-      if (selectedDistrict !== 'all') params.append('district', selectedDistrict);
-      if (selectedSector !== 'all') params.append('sectorId', selectedSector);
-      if (selectedField !== 'all') params.append('fieldId', selectedField);
-      if (selectedDuration !== 'all') params.append('durationId', selectedDuration);
-      if (naitaOnly) params.append('isNaitaApproved', 'true');
-      if (openOnly) params.append('onlyOpen', 'true');
-
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to load training opportunities');
-
-      const list = json.data || json.items || [];
-      setItems(Array.isArray(list) ? list : []);
-      setTotalCount(json.pagination?.total ?? list.length ?? 0);
-      setTotalPages(json.pagination?.totalPages || 1);
+      setItems(items);
+      setTotalCount(pagination.total);
+      setTotalPages(pagination.totalPages);
     } catch (err) {
       console.error('Error fetching training opportunities:', err);
       setItems([]);
@@ -243,17 +227,15 @@ export default function AgriTrainingOpportunities() {
       <SEO title={pageTitle} description={pageDesc} canonical="/agri-training-opportunities" />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                  ? 'ආයතනයේ නම, තනතුර, දිස්ත්‍රික්කය හෝ ලිපිනය අනුව සොයන්න...'
+                  : 'Search by institute, training title, district, or location...',
+        }}
         title={isSinhala ? 'කෘෂිකාර්මික පුහුණු අවස්ථා' : 'Agri Training Opportunities'}
-        description={
-          isSinhala
-            ? 'ශ්‍රී ලංකාව පුරා ප්‍රමුඛ කෘෂි ආයතන, පර්යේෂණ මධ්‍යස්ථාන සහ නවීන ගොවිපොළවල ප්‍රායෝගික පුහුණු අවස්ථා සහ අභ්‍යාසලාභී වැඩසටහන් සොයාගන්න.'
-            : 'Find verified agricultural internships, NAITA-approved training programs, and hands-on field placements across Sri Lanka.'
-        }
-        image="https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=1600&q=80"
         gradientColor="#006837"
-        icon={GraduationCap}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">
@@ -357,32 +339,6 @@ export default function AgriTrainingOpportunities() {
 
         {/* Search & Filter Bar */}
         <div className="space-y-3 mb-8">
-          <div className="relative group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              placeholder={
-                isSinhala
-                  ? 'ආයතනයේ නම, තනතුර, දිස්ත්‍රික්කය හෝ ලිපිනය අනුව සොයන්න...'
-                  : 'Search by institute, training title, district, or location...'
-              }
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                title={isSinhala ? 'සෙවීම ඉවත් කරන්න' : 'Clear search'}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
             <CustomDropdown

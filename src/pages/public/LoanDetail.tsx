@@ -1,3 +1,5 @@
+import { loanService } from '../../services/loan.service';
+import type { PublicLoanDetail as LoanDetailData } from '../../services/loan.service';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -8,7 +10,6 @@ import {
   MapPin,
   Paperclip,
   Download,
-  Share2,
   CheckCircle2,
   Building2,
   FileText,
@@ -22,72 +23,6 @@ import PageHero from '../../components/public/PageHero';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { getShareUrl, SHARE_BASE_URL } from '../../utils/shareUrl';
 
-interface PdfAttachment {
-  id: string;
-  slug: string;
-  name: string;
-  fileSize: string | null;
-  fileUrl: string;
-  pdfType?: {
-    id: string;
-    slug: string;
-    nameSi: string | null;
-    nameEn: string | null;
-    imageUrl?: string | null;
-  } | null;
-}
-
-interface LoanDetailData {
-  id: string;
-  slug: string;
-  programNameSi: string | null;
-  programNameEn: string | null;
-  institutionName: string | null;
-  institutionNameSi: string | null;
-  institutionNameEn: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  maxLoanAmount: string | null;
-  annualInterestRate: string | null;
-  repaymentPeriod: string | null;
-  gracePeriod: string | null;
-  benefitOrValue?: string | null;
-  benefitOrValueSi?: string | null;
-  benefitOrValueEn?: string | null;
-  institutionContribution?: number | null;
-  farmerContribution?: number | null;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  closingDate: string | null;
-  isOngoing: boolean;
-  isActive: boolean;
-  description?: string | null;
-  descriptionSi?: string | null;
-  descriptionEn?: string | null;
-  additionalDetails?: string | null;
-  additionalDetailsSi?: string | null;
-  additionalDetailsEn?: string | null;
-  eligibilityCriteria: string | null;
-  eligibilityCriteriaSi: string | null;
-  eligibilityCriteriaEn: string | null;
-  requiredDocuments: string | null;
-  requiredDocumentsSi: string | null;
-  requiredDocumentsEn: string | null;
-  howToApply: string | null;
-  howToApplySi: string | null;
-  howToApplyEn: string | null;
-  hotline: string | null;
-  email: string | null;
-  website: string | null;
-  authorityAddress: string | null;
-  sector?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  targetBeneficiary?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  mainBranch?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  subCategory?: { id: string; nameSi: string | null; nameEn: string | null; imageUrl?: string | null } | null;
-  pdfAttachments?: PdfAttachment[];
-}
-
 export default function LoanDetail() {
   const { institutionSlug, slug } = useParams<{ institutionSlug?: string; slug: string }>();
   const { i18n } = useTranslation();
@@ -97,22 +32,13 @@ export default function LoanDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeLangTab, setActiveLangTab] = useState<'si' | 'en' | 'both'>('si');
-  const [copied, setCopied] = useState(false);
-
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   useEffect(() => {
     const fetchLoan = async () => {
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${API_BASE_URL}/loans/slug/${slug}`);
-        if (!res.ok) {
-          throw new Error('Loan scheme not found');
-        }
-        const json = await res.json();
-        const data = json.data || json.loan;
-        setLoan(data);
+        setLoan(await loanService.getLoanBySlug(slug!));
       } catch (err: any) {
         console.error('Failed to load loan details by slug:', err);
         setError(err.message || 'Failed to load details');
@@ -124,41 +50,16 @@ export default function LoanDetail() {
     if (slug) {
       fetchLoan();
     }
-  }, [API_BASE_URL, slug]);
+  }, [slug]);
 
-  const handleShare = async () => {
-    if (!loan) return;
+  const getLoanShareUrl = () => {
+    if (!loan) return undefined;
     const rawInst = loan.institutionNameEn || loan.institutionName || loan.institutionNameSi || '';
     const instSlug = institutionSlug || (rawInst ? rawInst.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : '');
     const currentLang = isSinhala ? 'si' : 'en';
-    const shareUrl = instSlug
+    return instSlug
       ? `${SHARE_BASE_URL}/share/loans/institution/${encodeURIComponent(instSlug)}/${encodeURIComponent(loan.slug || loan.id)}?lang=${currentLang}`
       : getShareUrl('loans', loan.slug || loan.id, currentLang);
-    const shareTitle = `${programName} - ${instTitle}`;
-    const shareText = isSinhala
-      ? `${programName} - කෘෂිකාර්මික ණය යෝජනා ක්‍රමය පිළිබඳ විස්තර Aswanna හරහා දැනගන්න.`
-      : `${programName} - Agricultural Loan Scheme details on Aswanna.`;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: shareTitle,
-          text: shareText,
-          url: shareUrl,
-        });
-        return;
-      } catch (err: any) {
-        if (err.name !== 'AbortError') {
-          console.error('Error sharing:', err);
-        }
-      }
-    }
-
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    }
   };
 
   if (loading) {
@@ -209,8 +110,6 @@ export default function LoanDetail() {
     ? (loan.targetBeneficiary?.nameSi || loan.targetBeneficiary?.nameEn)
     : (loan.targetBeneficiary?.nameEn || loan.targetBeneficiary?.nameSi);
 
-  const bannerImg = loan.coverBannerUrl || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&q=80&w=1600';
-
   // Check language availability for guidelines
   const hasSiContent = Boolean(loan.descriptionSi || loan.description || loan.eligibilityCriteriaSi || loan.requiredDocumentsSi || loan.howToApplySi || loan.eligibilityCriteria);
   const hasEnContent = Boolean(loan.descriptionEn || loan.eligibilityCriteriaEn || loan.requiredDocumentsEn || loan.howToApplyEn);
@@ -225,39 +124,16 @@ export default function LoanDetail() {
 
       {/* ── Standard PageHero Section matching Reference Design ── */}
       <PageHero
+        shareUrl={getLoanShareUrl()}
+        backTo={institutionSlug ? `/loans/institution/${institutionSlug}` : '/loans'}
         title={programName}
-        subtitle={instTitle + (ministryTitle ? ` • ${ministryTitle}` : '')}
-        image={bannerImg}
+        image={loan.coverBannerUrl}
         gradientColor="#054a29"
-        icon={loan.logoBadgeUrl ? undefined : Building2}
-        iconUrl={loan.logoBadgeUrl || undefined}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fbfdfa]"
       />
 
       {/* ── Main Content Section ── */}
       <section className="w-full pt-14 sm:pt-16 md:pt-20 pb-8 sm:py-12 bg-[#fbfdfa] flex-1">
         <div className="container mx-auto px-4 lg:px-12">
-          {/* Action Bar (Back, Share, Print) placed safely in content area */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-200/80">
-            <Link
-              to={institutionSlug ? `/loans/institution/${institutionSlug}` : '/loans'}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-white hover:bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{isSinhala ? (institutionSlug ? 'ආපසු ආයතනය වෙත' : 'ආපසු සියලු ණය ක්‍රම වෙත') : (institutionSlug ? 'Back to Institution' : 'Back to All Loans')}</span>
-            </Link>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-xs font-medium shadow-2xs"
-              >
-                <Share2 size={13} className="text-emerald-700" />
-                <span>{copied ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : (isSinhala ? 'බෙදාගන්න' : 'Share')}</span>
-              </button>
-            </div>
-          </div>
           {/* Top Key Financial Highlights Bar */}
           {loan.benefitOrValue || (loan.subCategory && loan.subCategory.nameEn?.toLowerCase() !== 'loans') ? (
             <div className="bg-white rounded-2xl border border-amber-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 mb-8">

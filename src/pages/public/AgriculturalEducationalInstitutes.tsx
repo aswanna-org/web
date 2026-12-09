@@ -1,12 +1,9 @@
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Landmark, ArrowLeft } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 
 export default function AgriculturalEducationalInstitutes() {
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
 
@@ -19,25 +16,12 @@ export default function AgriculturalEducationalInstitutes() {
       />
 
       <PageHero
+        backTo="/education"
         title={isSinhala ? 'කෘෂිකාර්මික අධ්‍යාපන ආයතන' : 'AGRICULTURAL EDUCATIONAL INSTITUTES'}
-        description={isSinhala ? 'ශ්‍රී ලංකාවේ කෘෂිකාර්මික අධ්‍යාපනය ලබාදෙන විශ්වවිද්‍යාල, විද්‍යාල සහ පුහුණු මධ්‍යස්ථාන නාමාවලිය.' : 'Directory of recognized faculties of agriculture, schools of agriculture, and vocational training institutions across Sri Lanka.'}
-        image="https://images.unsplash.com/photo-1562774053-701939374585?w=1600&q=80"
         gradientColor="#065f46"
-        icon={Landmark}
-        badgeBg="bg-emerald-700"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-10">
-        <div className="flex items-center gap-3 mb-8 pb-4 border-b border-gray-200">
-          <button
-            onClick={() => navigate('/education')}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු අධ්‍යාපන අංශ වෙත' : 'Back to Agro Education'}</span>
-          </button>
-        </div>
 
         {/* Coming Soon & AgroLoader Container - Direct without background card */}
         <div className="py-12 sm:py-16 text-center max-w-3xl mx-auto space-y-6">

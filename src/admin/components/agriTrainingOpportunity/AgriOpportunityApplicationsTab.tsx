@@ -14,13 +14,15 @@ import {
 import Pagination from '../../../components/admin/Pagination';
 import { useConfirm } from '../ConfirmDialog';
 import AgriOpportunityApplicationViewModal from './AgriOpportunityApplicationViewModal';
-import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
-  type AgriOpportunityItem,
-  type AgriOpportunityApplicationItem,
-  type AgriOpportunityApplicationStatus,
+import type {
+  AgriOpportunityItem,
+  AgriOpportunityApplicationItem,
+  AgriOpportunityApplicationStatus,
 } from './types';
+import {
+  agriOpportunityService,
+  getAgriOpportunityErrorMessage,
+} from '../../../services/agriOpportunity.service';
 
 interface AgriOpportunityApplicationsTabProps {
   opportunities: AgriOpportunityItem[];
@@ -35,7 +37,10 @@ export default function AgriOpportunityApplicationsTab({
 }: AgriOpportunityApplicationsTabProps) {
   const { confirm } = useConfirm();
   const onStatsSyncRef = useRef(onStatsSync);
-  onStatsSyncRef.current = onStatsSync;
+
+  useEffect(() => {
+    onStatsSyncRef.current = onStatsSync;
+  }, [onStatsSync]);
 
   const [applications, setApplications] = useState<AgriOpportunityApplicationItem[]>([]);
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
@@ -65,36 +70,25 @@ export default function AgriOpportunityApplicationsTab({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(pageSize),
-      });
-      if (search.trim()) params.append('search', search.trim());
-      if (filterStatus !== 'ALL') params.append('status', filterStatus);
-      if (filterOpportunity !== 'all') params.append('opportunityId', filterOpportunity);
+      const { items, pagination, stats: fetchedStats } =
+        await agriOpportunityService.getApplications({
+          page,
+          limit: pageSize,
+          search,
+          status: filterStatus,
+          opportunityId: filterOpportunity,
+        });
 
-      const res = await fetch(
-        `${API_BASE_URL}/agri-training-opportunity-applications?${params.toString()}`,
-        {
-          headers: getAdminAuthHeaders(),
-        }
-      );
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to load training applications.');
+      setApplications(items);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
+
+      if (fetchedStats) {
+        setStats(fetchedStats);
+        onStatsSyncRef.current({ total: fetchedStats.total, pending: fetchedStats.pending });
       }
-
-      const list = json.data || json.items || [];
-      setApplications(Array.isArray(list) ? list : []);
-      setTotalPages(json.pagination?.totalPages || 1);
-      setTotalItems(json.pagination?.total ?? list.length ?? 0);
-
-      if (json.stats) {
-        setStats(json.stats);
-        onStatsSyncRef.current({ total: json.stats.total, pending: json.stats.pending });
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to fetch training applications.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to fetch training applications.'));
     } finally {
       setLoading(false);
     }
@@ -111,27 +105,13 @@ export default function AgriOpportunityApplicationsTab({
     setBusyId(app.id);
     setErrorMsg(null);
     try {
-      const res = await fetch(
-        `${API_BASE_URL}/agri-training-opportunity-applications/${app.id}/status`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            ...getAdminAuthHeaders(),
-          },
-          body: JSON.stringify({ status }),
-        }
-      );
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to update status.');
-      }
+      const res = await agriOpportunityService.updateApplicationStatus(app.id, status);
 
-      showToast(json.message || `Application ${status.toLowerCase()} successfully.`);
+      showToast(res.message || `Application ${status.toLowerCase()} successfully.`);
       fetchApplications();
       onApplicationMutated();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to update status.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to update status.'));
     } finally {
       setBusyId(null);
     }
@@ -149,20 +129,13 @@ export default function AgriOpportunityApplicationsTab({
     setBusyId(app.id);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunity-applications/${app.id}`, {
-        method: 'DELETE',
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to delete application.');
-      }
+      await agriOpportunityService.deleteApplication(app.id);
 
       showToast('Application deleted successfully.');
       fetchApplications();
       onApplicationMutated();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to delete application.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to delete application.'));
     } finally {
       setBusyId(null);
     }

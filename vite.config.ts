@@ -19,20 +19,22 @@ export default defineConfig({
       },
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('@tiptap') || id.includes('prosemirror')) {
-              return 'vendor-editor';
-            }
-            if (id.includes('world-countries') || id.includes('sl-gnd-dsd-districts')) {
-              return 'vendor-geo-data';
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons';
-            }
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
-              return 'vendor-react';
-            }
-            return 'vendor-misc';
+          if (!id.includes('node_modules')) return;
+
+          // Normalize Windows backslashes so package path matching is exact.
+          // Only pin self-contained data/worker libraries; let Vite/Rolldown
+          // split React, editor, charts, and route chunks cleanly without
+          // hoisting shared helpers into lazy-only vendor chunks.
+          const normalized = id.replace(/\\/g, '/');
+
+          if (
+            normalized.includes('/node_modules/world-countries/') ||
+            normalized.includes('/node_modules/sl-gnd-dsd-districts/')
+          ) {
+            return 'vendor-geo-data';
+          }
+          if (normalized.includes('/node_modules/pdfjs-dist/')) {
+            return 'vendor-pdf';
           }
         }
       }

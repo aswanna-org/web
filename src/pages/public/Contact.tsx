@@ -1,3 +1,4 @@
+import { contactService } from '../../services/contact.service';
 import { useState } from 'react';
 import { 
   MapPin, 
@@ -14,8 +15,6 @@ import { useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 import { trackContactSubmit, trackSocialClick, trackAppDownload } from '../../utils/analytics';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // --- Official Brand SVGs ---
 function AppleIcon({ className = "w-6 h-6" }: { className?: string }) {
@@ -124,19 +123,7 @@ export default function Contact() {
     setSubmitted(false);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/contacts`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit contact message');
-      }
+      await contactService.sendInquiry(formData);
 
       // Track successful submission in Google Analytics
       trackContactSubmit(formData.service);
@@ -245,14 +232,9 @@ export default function Contact() {
         keywords="Contact Aswanna, අස්වැන්න දුරකථන අංකය, Aswanna contact number, Agri advisory Sri Lanka, Aswanna address"
       />
       {/* Hero Section */}
-      <PageHero 
-        title={t('contact.title', 'අප හා සම්බන්ධ වන්න')} 
-        description={t('contact.desc', 'කෘෂි ගැටලුවකට පිළිතුරු ලබාගැනීමට පහත සබඳතා ඔස්සේ "අස්වැන්න" හා සම්බන්ධ වන්න. දිනපතා කෘෂි දැනුම ලබන්න අපගේ සමාජ මාධ්‍ය සහ ඩිජිටල් ජාලය හා එක්වන්න.')} 
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
+      <PageHero
+        title={t('contact.title', 'අප හා සම්බන්ධ වන්න')}
         gradientColor="#054a29"
-        icon={Phone}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#faf9f6]"
       />
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-12 pt-14 sm:pt-20 pb-16 sm:pb-24">

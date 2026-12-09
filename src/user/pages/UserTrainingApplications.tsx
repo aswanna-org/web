@@ -1,3 +1,4 @@
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -25,7 +26,6 @@ import { useConfirm } from '../../admin/components/ConfirmDialog';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useLocalizedPath } from '../../utils/language';
 import {
-  API_BASE_URL,
   type AgriOpportunityApplicationItem,
   type AgriOpportunityApplicationStatus,
 } from '../../admin/components/agriTrainingOpportunity/types';
@@ -66,16 +66,7 @@ export default function UserTrainingApplications() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const authToken = token || localStorage.getItem('admin_token') || localStorage.getItem('token') || '';
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunity-applications/my`, {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to load your training applications.');
-      }
-      const list = json.data || json.items || [];
-      setApplications(Array.isArray(list) ? list : []);
+      setApplications(await agriOpportunityService.getMyApplications());
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to load training applications.');
     } finally {
@@ -99,15 +90,7 @@ export default function UserTrainingApplications() {
     setWithdrawingId(app.id);
     setErrorMsg(null);
     try {
-      const authToken = token || localStorage.getItem('admin_token') || localStorage.getItem('token') || '';
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunity-applications/${app.id}`, {
-        method: 'DELETE',
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to withdraw application.');
-      }
+      await agriOpportunityService.deleteApplication(app.id);
       setSuccessMsg('Application withdrawn successfully.');
       setTimeout(() => setSuccessMsg(null), 4000);
       fetchApplications();

@@ -1,11 +1,28 @@
+import { shortCourseService, type ShortCourse as ShortCourseDetailData } from '../../services/shortCourse.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Clock, DollarSign, MapPin, Calendar, BookOpen, Layers,
-  Award, Sparkles, Share2, Check, CheckCircle2, Copy,
-  ExternalLink, Download, FileText, Building2, GraduationCap,
-  ArrowLeft, Phone, Mail, UserCheck, AlertCircle, ChevronRight
+  Clock,
+  DollarSign,
+  MapPin,
+  Calendar,
+  BookOpen,
+  Layers,
+  Award,
+  Sparkles,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Download,
+  FileText,
+  Building2,
+  GraduationCap,
+  ArrowLeft,
+  Phone,
+  Mail,
+  UserCheck
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -14,75 +31,6 @@ import { getShareUrl } from '../../utils/shareUrl';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { formatExternalUrl } from '../../utils/urlHelper';
 import { formatFee, stripHtml, getDistrictLabel, formatSchedule } from './ShortCourses';
-
-interface ShortCourseSubject {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  descriptionSi?: string | null;
-  descriptionEn?: string | null;
-}
-
-interface ShortCourseCenter {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  addressSi?: string | null;
-  addressEn?: string | null;
-  district?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  mapUrl?: string | null;
-}
-
-interface ShortCourseTrainer {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  positionSi?: string | null;
-  positionEn?: string | null;
-  phone?: string | null;
-  email?: string | null;
-}
-
-interface ShortCourseDetailData {
-  id: string;
-  slug: string;
-  activeState: boolean;
-  institutionType?: string;
-  institutionTypeSi?: string;
-  institutionTypeEn?: string;
-  titleSi: string;
-  titleEn: string;
-  overviewSi?: string | null;
-  overviewEn?: string | null;
-  duration?: string | null;
-  fee?: string | null;
-  district?: string | null;
-  imageUrl?: string | null;
-  eligibilitySi?: string[];
-  eligibilityEn?: string[];
-  benefitsSi?: string[];
-  benefitsEn?: string[];
-  syllabusModulesSi?: string[];
-  syllabusModulesEn?: string[];
-  schedule?: string | null;
-  closingDate?: string | null;
-  expiryDate?: string | null;
-  detailedDescriptionSi?: string | null;
-  detailedDescriptionEn?: string | null;
-  onlineAppUrl?: string | null;
-  whatsappNumber?: string | null;
-  pdfLink?: string | null;
-  shortCourseSubject?: ShortCourseSubject | null;
-  shortCourseCenter?: ShortCourseCenter | null;
-  shortCourseTrainer?: ShortCourseTrainer | null;
-  createdAt: string;
-  updatedAt: string;
-}
 
 // Crisp WhatsApp SVG Icon
 const WhatsAppIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
@@ -102,21 +50,13 @@ export default function ShortCourseDetail() {
   const [error, setError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     if (!slug) return;
 
     setLoading(true);
     setError(null);
 
-    fetch(`${API_BASE_URL}/short-courses/slug/${encodeURIComponent(slug)}`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error('Course not found');
-        }
-        return res.json();
-      })
+    shortCourseService.getBySlug(slug)
       .then((data) => {
         setCourse(data);
       })
@@ -127,7 +67,7 @@ export default function ShortCourseDetail() {
       .finally(() => {
         setLoading(false);
       });
-  }, [slug, API_BASE_URL]);
+  }, [slug]);
 
   const getSocialShareUrl = () => {
     const courseSlugOrId = course?.slug || slug || '';
@@ -144,23 +84,6 @@ export default function ShortCourseDetail() {
       }).catch(() => {
         navigator.clipboard.writeText(urlToCopy || window.location.href);
       });
-    }
-  };
-
-  const handleShare = () => {
-    const shareUrl = getSocialShareUrl();
-    const title = course
-      ? (isSinhala ? (course.titleSi || course.titleEn) : (course.titleEn || course.titleSi))
-      : 'Short Course - Aswanna';
-
-    if (navigator.share) {
-      navigator.share({
-        title,
-        text: isSinhala ? `${title} - Aswanna කෙටිකාලීන පාඨමාලාව:` : `Check out this course on Aswanna: ${title}`,
-        url: shareUrl,
-      }).catch(() => {});
-    } else {
-      handleCopyLink();
     }
   };
 
@@ -189,18 +112,19 @@ export default function ShortCourseDetail() {
     });
   };
 
+  const [nowMs] = useState(() => Date.now());
+
   const isClosingSoon = useMemo(() => {
     if (!course?.closingDate) return false;
     const target = new Date(course.closingDate).getTime();
-    const now = Date.now();
-    const diffDays = (target - now) / (1000 * 60 * 60 * 24);
+    const diffDays = (target - nowMs) / (1000 * 60 * 60 * 24);
     return diffDays >= 0 && diffDays <= 7;
-  }, [course?.closingDate]);
+  }, [course?.closingDate, nowMs]);
 
   const isExpired = useMemo(() => {
     if (!course?.closingDate) return false;
-    return new Date(course.closingDate).getTime() < Date.now();
-  }, [course?.closingDate]);
+    return new Date(course.closingDate).getTime() < nowMs;
+  }, [course?.closingDate, nowMs]);
 
   if (loading) {
     return (
@@ -220,9 +144,7 @@ export default function ShortCourseDetail() {
     return (
       <div className="w-full min-h-screen bg-gray-50/50 py-20">
         <div className="container mx-auto px-4 max-w-xl text-center space-y-6">
-          <div className="w-16 h-16 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
-            <AlertCircle size={32} />
-          </div>
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
           <h2 className="text-2xl font-bold text-gray-900">
             {isSinhala ? 'පාඨමාලාව හමු නොවීය' : 'Course Not Found'}
           </h2>
@@ -493,59 +415,15 @@ export default function ShortCourseDetail() {
 
       {/* Hero Section */}
       <PageHero
+        shareUrl={getSocialShareUrl()}
+        backTo="/short-courses"
         title={courseTitle}
-        image={course.imageUrl || 'https://images.unsplash.com/photo-1592417817098-8f3d69109853?w=1600&q=80'}
         gradientColor="#047857"
-        icon={Clock}
-        badgeBg="bg-emerald-600"
-        waveColor="text-gray-50"
+        image={course.imageUrl}
       />
 
       {/* Main Container */}
       <div className="container mx-auto px-3 sm:px-4 lg:px-12 py-6 sm:py-10 space-y-8">
-        {/* Navigation & Breadcrumb Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-500 flex-wrap">
-            <Link to="/" className="hover:text-emerald-800 transition-colors">
-              {isSinhala ? 'මුල් පිටුව' : 'Home'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <Link to="/education" className="hover:text-emerald-800 transition-colors">
-              {isSinhala ? 'අධ්‍යාපනය' : 'Education'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <Link to="/short-courses" className="hover:text-emerald-800 transition-colors">
-              {isSinhala ? 'කෙටිකාලීන පාඨමාලා' : 'Short Courses'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <span className="text-gray-900 font-bold truncate max-w-[200px] sm:max-w-[320px]">
-              {courseTitle}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={() => {
-                if (window.history.state && window.history.state.idx > 0) {
-                  navigate(-1);
-                } else {
-                  navigate('/short-courses');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft size={14} />
-              <span>{isSinhala ? 'සියලු පාඨමාලා' : 'Back to Courses'}</span>
-            </button>
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 transition-all cursor-pointer shadow-2xs"
-            >
-              {copiedLink ? <Check size={14} className="text-emerald-600" /> : <Share2 size={14} />}
-              <span>{copiedLink ? (isSinhala ? 'පිටපත් විය' : 'Copied!') : (isSinhala ? 'බෙදාහරින්න' : 'Share')}</span>
-            </button>
-          </div>
-        </div>
 
         {/* 2-Column Responsive Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
@@ -1031,32 +909,6 @@ export default function ShortCourseDetail() {
                 )}
               </div>
 
-              {/* Share */}
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                <span>{isSinhala ? 'පාඨමාලාව බෙදාහරින්න:' : 'Share this course:'}</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const shareUrl = getSocialShareUrl();
-                      const shareTitle = course ? (isSinhala ? (course.titleSi || course.titleEn) : (course.titleEn || course.titleSi)) : 'Aswanna Short Course';
-                      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareTitle + '\n' + shareUrl)}`, '_blank');
-                    }}
-                    title={isSinhala ? 'WhatsApp මඟින් බෙදාහරින්න' : 'Share on WhatsApp'}
-                    className="p-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <WhatsAppIcon className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleShare}
-                    className="inline-flex items-center gap-1 text-emerald-800 hover:text-emerald-950 font-bold cursor-pointer"
-                  >
-                    {copiedLink ? <Check size={14} className="text-emerald-600" /> : <Share2 size={14} />}
-                    <span>{copiedLink ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : (isSinhala ? 'සබැඳිය පිටපත් කරන්න' : 'Copy Link')}</span>
-                  </button>
-                </div>
-              </div>
             </div>
 
             {/* 2. TRAINING CENTER CARD */}

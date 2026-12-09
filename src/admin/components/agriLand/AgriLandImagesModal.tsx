@@ -2,23 +2,22 @@ import React, { useState } from 'react';
 import { X, Upload, Star, Trash2, Image as ImageIcon, AlertCircle, Plus, Check } from 'lucide-react';
 import type { AgriLand } from './types';
 import AgroLoader from '../../../components/common/AgroLoader';
+import { agriLandService } from '../../../services/agriLand.service';
 
 interface AgriLandImagesModalProps {
   isOpen: boolean;
   onClose: () => void;
   land: AgriLand | null;
   onSuccess: () => void;
-  apiBaseUrl: string;
-  token: string | null;
+  apiBaseUrl?: string;
+  token?: string | null;
 }
 
 export const AgriLandImagesModal: React.FC<AgriLandImagesModalProps> = ({
   isOpen,
   onClose,
   land,
-  onSuccess,
-  apiBaseUrl,
-  token
+  onSuccess
 }) => {
   const [uploading, setUploading] = useState(false);
   const [directUrl, setDirectUrl] = useState('');
@@ -44,18 +43,7 @@ export const AgriLandImagesModal: React.FC<AgriLandImagesModalProps> = ({
           formData.append('isPrimary', 'true');
         }
 
-        const res = await fetch(`${apiBaseUrl}/agri-land-images/upload`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`
-          },
-          body: formData
-        });
-
-        if (!res.ok) {
-          const errData = await res.json();
-          throw new Error(errData.error || `Failed to upload ${files[i].name}`);
-        }
+        await agriLandService.uploadImage(formData);
       }
 
       setSuccessMsg('Images uploaded successfully!');
@@ -77,23 +65,11 @@ export const AgriLandImagesModal: React.FC<AgriLandImagesModalProps> = ({
     setSuccessMsg(null);
 
     try {
-      const res = await fetch(`${apiBaseUrl}/agri-land-images`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          agriLandId: land.id,
-          imageUrl: directUrl.trim(),
-          isPrimary: land.images.length === 0
-        })
+      await agriLandService.addImageByUrl({
+        agriLandId: land.id,
+        imageUrl: directUrl.trim(),
+        isPrimary: land.images.length === 0
       });
-
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || 'Failed to add image URL');
-      }
 
       setDirectUrl('');
       setSuccessMsg('Image added successfully!');
@@ -107,15 +83,8 @@ export const AgriLandImagesModal: React.FC<AgriLandImagesModalProps> = ({
 
   const handleSetPrimary = async (imageId: string) => {
     try {
-      const res = await fetch(`${apiBaseUrl}/agri-land-images/${imageId}/set-primary`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-      if (res.ok) {
-        onSuccess();
-      }
+      await agriLandService.setPrimaryImage(imageId);
+      onSuccess();
     } catch (err) {
       console.error('Failed to set primary image:', err);
     }
@@ -124,15 +93,8 @@ export const AgriLandImagesModal: React.FC<AgriLandImagesModalProps> = ({
   const handleDeleteImage = async (imageId: string) => {
     if (!window.confirm('Are you sure you want to delete this photo?')) return;
     try {
-      const res = await fetch(`${apiBaseUrl}/agri-land-images/${imageId}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-      if (res.ok) {
-        onSuccess();
-      }
+      await agriLandService.deleteImage(imageId);
+      onSuccess();
     } catch (err) {
       console.error('Failed to delete image:', err);
     }

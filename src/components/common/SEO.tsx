@@ -1,8 +1,12 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { trackPageView } from '../../utils/analytics';
-import { getLanguageFromPath, switchLanguageInPath, type SupportedLanguage } from '../../utils/language';
+import {
+  getLanguageFromPath,
+  localizePath,
+  switchLanguageInPath,
+  type SupportedLanguage,
+} from '../../utils/language';
 
 export interface BreadcrumbItem {
   name: string;
@@ -16,7 +20,7 @@ export interface SEOProps {
   canonical?: string;
   image?: string;
   type?: 'website' | 'article' | 'product';
-  jsonLd?: Record<string, any> | Array<Record<string, any>>;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
   breadcrumbs?: BreadcrumbItem[];
   noindex?: boolean;
 }
@@ -66,10 +70,37 @@ function setHreflang(lang: string, url: string) {
   link.setAttribute('href', url);
 }
 
-function cleanCanonicalUrl(inputUrl?: string, pathname: string = '/'): string {
-  let target = inputUrl 
-    ? (inputUrl.startsWith('http') ? inputUrl : `${BASE_URL}${inputUrl.startsWith('/') ? '' : '/'}${inputUrl}`)
-    : `${BASE_URL}${pathname}`;
+const NON_LOCALIZED_PREFIXES = ['/admin', '/dashboard', '/api'];
+
+function isNonLocalizedPath(path: string): boolean {
+  return NON_LOCALIZED_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+  );
+}
+
+function cleanCanonicalUrl(
+  inputUrl: string | undefined,
+  pathname: string,
+  lang: SupportedLanguage
+): string {
+  let target: string;
+
+  if (inputUrl) {
+    if (inputUrl.startsWith('http://') || inputUrl.startsWith('https://')) {
+      target = inputUrl;
+    } else {
+      const normalized = inputUrl.startsWith('/') ? inputUrl : `/${inputUrl}`;
+      const resolvedPath = isNonLocalizedPath(normalized)
+        ? normalized
+        : localizePath(normalized, lang);
+      target = `${BASE_URL}${resolvedPath}`;
+    }
+  } else {
+    const resolvedPath = isNonLocalizedPath(pathname)
+      ? pathname
+      : localizePath(pathname, lang);
+    target = `${BASE_URL}${resolvedPath}`;
+  }
 
   // Strip query strings and hash for standard canonicals
   target = target.split('?')[0].split('#')[0];
@@ -94,9 +125,14 @@ export default function SEO({
   const location = useLocation();
   const { i18n } = useTranslation();
 
+  // Serialize object/array props so inline literals don't re-trigger head mutations on every render
+  const serializedJsonLd = jsonLd ? JSON.stringify(jsonLd) : '';
+  const serializedBreadcrumbs = breadcrumbs ? JSON.stringify(breadcrumbs) : '';
+
   useEffect(() => {
     // 1. Language detection from current URL path or i18n state
-    const currentLang: SupportedLanguage = getLanguageFromPath(location.pathname) || (i18n.language === 'si' ? 'si' : 'en');
+    const currentLang: SupportedLanguage =
+      getLanguageFromPath(location.pathname) || (i18n.language === 'si' ? 'si' : 'en');
     
     // Sync document element lang attribute strictly
     document.documentElement.lang = currentLang;
@@ -118,7 +154,7 @@ export default function SEO({
     }
 
     // 4. Canonical & Hreflang Tags
-    const canonicalUrl = cleanCanonicalUrl(canonical, location.pathname);
+    const canonicalUrl = cleanCanonicalUrl(canonical, location.pathname, currentLang);
     setCanonical(canonicalUrl);
 
     // Compute alternate URLs for both language versions
@@ -179,28 +215,36 @@ export default function SEO({
     const scriptId = 'dynamic-page-jsonld';
     let scriptTag = document.getElementById(scriptId) as HTMLScriptElement | null;
 
-    const schemasToInject: any[] = [];
+    const schemasToInject: Record<string, unknown>[] = [];
 
     // Optional BreadcrumbList Schema
-    if (breadcrumbs && breadcrumbs.length > 0) {
+    const parsedBreadcrumbs: BreadcrumbItem[] = serializedBreadcrumbs
+      ? (JSON.parse(serializedBreadcrumbs) as BreadcrumbItem[])
+      : [];
+    if (parsedBreadcrumbs.length > 0) {
       schemasToInject.push({
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
-        itemListElement: breadcrumbs.map((crumb, idx) => ({
+        itemListElement: parsedBreadcrumbs.map((crumb, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
           name: crumb.name,
-          item: crumb.url.startsWith('http') ? crumb.url : `${BASE_URL}${crumb.url.startsWith('/') ? '' : '/'}${crumb.url}`
-        }))
+          item: crumb.url.startsWith('http')
+            ? crumb.url
+            : `${BASE_URL}${localizePath(crumb.url.startsWith('/') ? crumb.url : `/${crumb.url}`, currentLang)}`,
+        })),
       });
     }
 
     // Custom Page-specific Schema
-    if (jsonLd) {
-      if (Array.isArray(jsonLd)) {
-        schemasToInject.push(...jsonLd);
+    if (serializedJsonLd) {
+      const parsedJsonLd = JSON.parse(serializedJsonLd) as
+        | Record<string, unknown>
+        | Array<Record<string, unknown>>;
+      if (Array.isArray(parsedJsonLd)) {
+        schemasToInject.push(...parsedJsonLd);
       } else {
-        schemasToInject.push(jsonLd);
+        schemasToInject.push(parsedJsonLd);
       }
     }
 
@@ -219,15 +263,24 @@ export default function SEO({
       scriptTag.remove();
     }
 
-    // 9. Send GA Pageview with refreshed title
-    trackPageView(location.pathname + location.search, fullTitle);
-
     return () => {
       // Cleanup custom JSON-LD when unmounting
       const cleanupTag = document.getElementById(scriptId);
       if (cleanupTag) cleanupTag.remove();
     };
-  }, [title, description, keywords, canonical, image, type, jsonLd, breadcrumbs, noindex, location.pathname, location.search, i18n.language]);
+  }, [
+    title,
+    description,
+    keywords,
+    canonical,
+    image,
+    type,
+    serializedJsonLd,
+    serializedBreadcrumbs,
+    noindex,
+    location.pathname,
+    i18n.language,
+  ]);
 
   return null;
 }

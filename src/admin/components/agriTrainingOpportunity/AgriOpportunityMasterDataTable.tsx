@@ -12,12 +12,14 @@ import {
 } from 'lucide-react';
 import { useConfirm } from '../ConfirmDialog';
 import AgriOpportunityLookupModal from './AgriOpportunityLookupModal';
-import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
-  type AgriOpportunityLookupItem,
-  type LookupConfig,
+import type {
+  AgriOpportunityLookupItem,
+  LookupConfig,
 } from './types';
+import {
+  agriOpportunityService,
+  getAgriOpportunityErrorMessage,
+} from '../../../services/agriOpportunity.service';
 
 interface AgriOpportunityMasterDataTableProps {
   config: LookupConfig;
@@ -44,20 +46,10 @@ export default function AgriOpportunityMasterDataTable({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const params = new URLSearchParams();
-      if (search.trim()) params.append('search', search.trim());
-      const query = params.toString() ? `?${params.toString()}` : '';
-
-      const res = await fetch(`${API_BASE_URL}/${config.endpoint}${query}`);
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to load ${config.pluralLabel}.`);
-      }
-
-      const list = json.data || json.items || [];
-      setItems(Array.isArray(list) ? list : []);
-    } catch (err: any) {
-      setErrorMsg(err.message || `Failed to fetch ${config.pluralLabel}.`);
+      const list = await agriOpportunityService.getLookups(config.endpoint, search);
+      setItems(list);
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, `Failed to fetch ${config.pluralLabel}.`));
     } finally {
       setLoading(false);
     }
@@ -83,20 +75,12 @@ export default function AgriOpportunityMasterDataTable({
 
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/${config.endpoint}/${item.id}`, {
-        method: 'DELETE',
-        headers: getAdminAuthHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to delete ${config.singularLabel}.`);
-      }
-
+      await agriOpportunityService.deleteLookup(config.endpoint, item.id);
       showToast(`${config.singularLabel} deleted successfully.`);
       fetchItems();
       onDataChanged?.();
-    } catch (err: any) {
-      setErrorMsg(err.message || `Failed to delete ${config.singularLabel}.`);
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, `Failed to delete ${config.singularLabel}.`));
     }
   };
 

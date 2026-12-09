@@ -7,44 +7,14 @@ import {
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
+import { ApiError } from '../../services/apiClient';
+import {
+  publicationService,
+  type AgriPublicationSubject,
+  type AgriPublicationAndHandbook,
+} from '../../services/publication.service';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-export interface AgriPublicationSubject {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  descriptionSi?: string | null;
-  descriptionEn?: string | null;
-  activeState: boolean;
-  _count?: {
-    publications: number;
-  };
-}
-
-export interface AgriPublicationAndHandbook {
-  id: string;
-  slug: string;
-  activeState: boolean;
-  publishedState: boolean;
-  typeSi?: string | null;
-  typeEn?: string | null;
-  titleSi: string;
-  titleEn: string;
-  publisherSi?: string | null;
-  publisherEn?: string | null;
-  authorSi?: string | null;
-  authorEn?: string | null;
-  subjectId?: string | null;
-  subject?: AgriPublicationSubject | null;
-  subjectSi?: string | null;
-  subjectEn?: string | null;
-  pdfUrl?: string | null;
-  thumbnail?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type { AgriPublicationSubject, AgriPublicationAndHandbook };
 
 const PUBLICATION_TYPES = [
   { en: 'Publication', si: 'ප්‍රකාශනය', desc: 'Agricultural publications, reports and periodicals' },
@@ -135,18 +105,10 @@ export default function AgriPublicationAndHandbookManagement() {
     activeState: true,
   });
 
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = {
-    Authorization: `Bearer ${token}`,
-  };
-
   const fetchSubjects = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/publications-handbooks/subjects`);
-      if (res.ok) {
-        const data = await res.json();
-        setSubjects(data || []);
-      }
+      const data = await publicationService.getSubjects();
+      setSubjects(data);
     } catch (err) {
       console.error('Error fetching subjects:', err);
     }
@@ -155,31 +117,29 @@ export default function AgriPublicationAndHandbookManagement() {
   const fetchItems = async (page = 1) => {
     setIsLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: '15',
+      const { items: fetchedItems, pagination } = await publicationService.getAdminPublications({
+        page,
+        limit: 15,
+        search,
+        type: filterType,
+        subjectId: filterSubject,
+        publishedState:
+          filterPublished === 'PUBLISHED'
+            ? true
+            : filterPublished === 'DRAFT'
+            ? false
+            : undefined,
+        activeState:
+          filterActive === 'ACTIVE'
+            ? true
+            : filterActive === 'INACTIVE'
+            ? false
+            : undefined,
       });
 
-      if (search.trim()) params.append('search', search.trim());
-      if (filterType !== 'ALL') params.append('type', filterType);
-      if (filterSubject !== 'ALL') params.append('subjectId', filterSubject);
-      if (filterPublished === 'PUBLISHED') params.append('publishedState', 'true');
-      if (filterPublished === 'DRAFT') params.append('publishedState', 'false');
-      if (filterActive === 'ACTIVE') params.append('activeState', 'true');
-      if (filterActive === 'INACTIVE') params.append('activeState', 'false');
-
-      const res = await fetch(`${API_BASE_URL}/publications-handbooks/admin/all?${params.toString()}`, {
-        headers: authHeaders,
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        setItems(json.data || []);
-        if (json.meta) {
-          setTotalPages(json.meta.totalPages || 1);
-          setTotalCount(json.meta.total || 0);
-        }
-      }
+      setItems(fetchedItems);
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Error fetching publications:', err);
     } finally {
@@ -203,7 +163,7 @@ export default function AgriPublicationAndHandbookManagement() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const handlePdfFileSelect = (file: File) => {
+  const handlePdfFileSelect = async (file: File) => {
     if (!file) return;
 
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
@@ -223,55 +183,18 @@ export default function AgriPublicationAndHandbookManagement() {
     setIsUploadingPdf(true);
     setUploadProgress(0);
 
-    const formData = new FormData();
-    formData.append('pdf', file);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${API_BASE_URL}/publications-handbooks/upload-pdf`, true);
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    try {
+      const pdfUrl = await publicationService.uploadPdf(file, setUploadProgress);
+      setForm(prev => ({ ...prev, pdfUrl }));
+      setUploadProgress(100);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Network error occurred during PDF upload.');
+    } finally {
+      setIsUploadingPdf(false);
     }
-
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) {
-        const percent = Math.round((e.loaded / e.total) * 100);
-        setUploadProgress(percent);
-      }
-    };
-
-    xhr.onload = () => {
-      setIsUploadingPdf(false);
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          const res = JSON.parse(xhr.responseText);
-          if (res.pdfUrl) {
-            setForm(prev => ({ ...prev, pdfUrl: res.pdfUrl }));
-            setUploadProgress(100);
-          } else {
-            setUploadError('Server did not return a valid file URL.');
-          }
-        } catch {
-          setUploadError('Failed to parse server upload response.');
-        }
-      } else {
-        try {
-          const errRes = JSON.parse(xhr.responseText);
-          setUploadError(errRes.error || `Upload failed (Status ${xhr.status})`);
-        } catch {
-          setUploadError(`Upload failed (Status ${xhr.status})`);
-        }
-      }
-    };
-
-    xhr.onerror = () => {
-      setIsUploadingPdf(false);
-      setUploadError('Network error occurred during PDF upload.');
-    };
-
-    xhr.send(formData);
   };
 
-  const handleThumbnailFileSelect = (file: File) => {
+  const handleThumbnailFileSelect = async (file: File) => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -289,49 +212,18 @@ export default function AgriPublicationAndHandbookManagement() {
     setIsUploadingThumbnail(true);
     setThumbnailUploadProgress(0);
 
-    const formData = new FormData();
-    formData.append('thumbnail', file);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${API_BASE_URL}/publications-handbooks/upload-thumbnail`, true);
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    try {
+      const url = await publicationService.uploadThumbnail(file, setThumbnailUploadProgress);
+      setForm(prev => ({ ...prev, thumbnail: url }));
+      setThumbnailPreview(url);
+      setThumbnailUploadProgress(100);
+    } catch (err) {
+      setThumbnailUploadError(
+        err instanceof Error ? err.message : 'Network error occurred during image upload.'
+      );
+    } finally {
+      setIsUploadingThumbnail(false);
     }
-
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) {
-        const percent = Math.round((e.loaded / e.total) * 100);
-        setThumbnailUploadProgress(percent);
-      }
-    };
-
-    xhr.onload = () => {
-      setIsUploadingThumbnail(false);
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          const res = JSON.parse(xhr.responseText);
-          const url = res.thumbnailUrl || res.thumbnail;
-          if (url) {
-            setForm(prev => ({ ...prev, thumbnail: url }));
-            setThumbnailPreview(url);
-            setThumbnailUploadProgress(100);
-          } else {
-            setThumbnailUploadError('Server did not return a valid image URL.');
-          }
-        } catch {
-          setThumbnailUploadError('Failed to parse upload response.');
-        }
-      } else {
-        setThumbnailUploadError(`Upload failed (Status ${xhr.status})`);
-      }
-    };
-
-    xhr.onerror = () => {
-      setIsUploadingThumbnail(false);
-      setThumbnailUploadError('Network error occurred during image upload.');
-    };
-
-    xhr.send(formData);
   };
 
   const handleRemoveThumbnail = () => {
@@ -464,39 +356,25 @@ export default function AgriPublicationAndHandbookManagement() {
     setSubjectError(null);
 
     try {
-      const url = editingSubject
-        ? `${API_BASE_URL}/publications-handbooks/subjects/${editingSubject.id}`
-        : `${API_BASE_URL}/publications-handbooks/subjects`;
-      const method = editingSubject ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          ...authHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(subjectForm),
-      });
-
-      if (res.ok) {
-        const savedSubject = await res.json();
-        await fetchSubjects();
-        if (isFormModalOpen) {
-          setForm(prev => ({
-            ...prev,
-            subjectId: savedSubject.id,
-            subjectEn: savedSubject.nameEn,
-            subjectSi: savedSubject.nameSi,
-          }));
-        }
-        setIsSubjectModalOpen(false);
-      } else {
-        const err = await res.json();
-        setSubjectError(err.error || 'Failed to save subject.');
+      const savedSubject = await publicationService.saveSubject(subjectForm, editingSubject?.id);
+      await fetchSubjects();
+      if (isFormModalOpen) {
+        setForm(prev => ({
+          ...prev,
+          subjectId: savedSubject.id,
+          subjectEn: savedSubject.nameEn,
+          subjectSi: savedSubject.nameSi,
+        }));
       }
+      setIsSubjectModalOpen(false);
     } catch (err) {
       console.error('Error saving subject:', err);
-      setSubjectError('Network error occurred while saving subject.');
+      if (err instanceof ApiError) {
+        const errPayload = err.payload as { error?: string } | null;
+        setSubjectError(errPayload?.error || 'Failed to save subject.');
+      } else {
+        setSubjectError('Network error occurred while saving subject.');
+      }
     } finally {
       setIsSavingSubject(false);
     }
@@ -513,23 +391,19 @@ export default function AgriPublicationAndHandbookManagement() {
     if (!isConfirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/publications-handbooks/subjects/${subj.id}`, {
-        method: 'DELETE',
-        headers: authHeaders,
-      });
-
-      if (res.ok) {
-        if (form.subjectId === subj.id) {
-          setForm(prev => ({ ...prev, subjectId: '', subjectEn: '', subjectSi: '' }));
-        }
-        fetchSubjects();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete subject.');
+      await publicationService.deleteSubject(subj.id);
+      if (form.subjectId === subj.id) {
+        setForm(prev => ({ ...prev, subjectId: '', subjectEn: '', subjectSi: '' }));
       }
+      fetchSubjects();
     } catch (err) {
       console.error('Error deleting subject:', err);
-      alert('Network error occurred while deleting subject.');
+      if (err instanceof ApiError) {
+        const errPayload = err.payload as { error?: string } | null;
+        alert(errPayload?.error || 'Failed to delete subject.');
+      } else {
+        alert('Network error occurred while deleting subject.');
+      }
     }
   };
 
@@ -576,27 +450,17 @@ export default function AgriPublicationAndHandbookManagement() {
         formData.append('pdf', pdfFile);
       }
 
-      const method = editingItem ? 'PUT' : 'POST';
-      const url = editingItem
-        ? `${API_BASE_URL}/publications-handbooks/${editingItem.id}`
-        : `${API_BASE_URL}/publications-handbooks`;
-
-      const res = await fetch(url, {
-        method,
-        headers: authHeaders,
-        body: formData,
-      });
-
-      if (res.ok) {
-        setIsFormModalOpen(false);
-        fetchItems(currentPage);
-      } else {
-        const error = await res.json();
-        alert(`Failed to save: ${error.error || 'Server error'}`);
-      }
+      await publicationService.savePublication(formData, editingItem?.id);
+      setIsFormModalOpen(false);
+      fetchItems(currentPage);
     } catch (err) {
       console.error('Error saving publication:', err);
-      alert('Network or server error occurred while saving.');
+      if (err instanceof ApiError) {
+        const errPayload = err.payload as { error?: string } | null;
+        alert(`Failed to save: ${errPayload?.error || 'Server error'}`);
+      } else {
+        alert('Network or server error occurred while saving.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -613,21 +477,10 @@ export default function AgriPublicationAndHandbookManagement() {
         prev.map(p => (p.id === item.id ? { ...p, [field]: newValue } : p))
       );
 
-      const res = await fetch(`${API_BASE_URL}/publications-handbooks/${item.id}/status`, {
-        method: 'PATCH',
-        headers: {
-          ...authHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ [field]: newValue }),
-      });
-
-      if (!res.ok) {
-        // Rollback on failure
-        fetchItems(currentPage);
-      }
+      await publicationService.toggleStatus(item.id, { [field]: newValue });
     } catch (err) {
       console.error(`Error toggling ${field}:`, err);
+      // Rollback on failure
       fetchItems(currentPage);
     }
   };
@@ -643,20 +496,16 @@ export default function AgriPublicationAndHandbookManagement() {
     if (!isConfirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/publications-handbooks/${item.id}`, {
-        method: 'DELETE',
-        headers: authHeaders,
-      });
-
-      if (res.ok) {
-        fetchItems(currentPage);
-      } else {
-        const err = await res.json();
-        alert(`Failed to delete: ${err.error || 'Unknown error'}`);
-      }
+      await publicationService.deletePublication(item.id);
+      fetchItems(currentPage);
     } catch (err) {
       console.error('Error deleting publication:', err);
-      alert('Network error while deleting publication.');
+      if (err instanceof ApiError) {
+        const errPayload = err.payload as { error?: string } | null;
+        alert(`Failed to delete: ${errPayload?.error || 'Unknown error'}`);
+      } else {
+        alert('Network error while deleting publication.');
+      }
     }
   };
 

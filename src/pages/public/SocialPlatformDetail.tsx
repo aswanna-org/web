@@ -1,15 +1,11 @@
+import { socialLinkService } from '../../services/socialLink.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Search,
-  Users,
   CheckCircle,
   Copy,
   ChevronRight,
-  ArrowLeft,
-  Share2,
-  Check,
   X,
   ExternalLink
 } from 'lucide-react';
@@ -18,73 +14,7 @@ import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 import AgroLoader from '../../components/common/AgroLoader';
 import CustomDropdown, { type DropdownOption } from '../../components/ui/CustomDropdown';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-const CLOUD_PALETTE = [
-  { fill: '#e2f5dc' }, // 1. Soft Leaf Green
-  { fill: '#fff1d6' }, // 2. Warm Peach
-  { fill: '#daf0fc' }, // 3. Sky Blue
-  { fill: '#f0def8' }, // 4. Soft Lavender
-  { fill: '#fde2e6' }, // 5. Soft Rose Pink
-  { fill: '#fde8d4' }, // 6. Soft Apricot Orange
-  { fill: '#eef8ce' }, // 7. Fresh Lime
-  { fill: '#d5f3ed' }, // 8. Mint Aqua
-  { fill: '#fce4ec' }, // 9. Blush Rose
-  { fill: '#e8f5e9' }, // 10. Pale Meadow Green
-  { fill: '#ede7f6' }, // 11. Pale Lilac
-  { fill: '#e0f7fa' }, // 12. Soft Cyan Ice
-  { fill: '#fff8e1' }, // 13. Pale Amber Cream
-  { fill: '#fbe9e7' }, // 14. Soft Coral Mist
-  { fill: '#f3e5f5' }, // 15. Light Heather Purple
-  { fill: '#e8eaf6' }, // 16. Periwinkle Mist
-  { fill: '#e0f2f1' }, // 17. Seafoam Mint
-  { fill: '#f9fbe7' }, // 18. Pale Chartreuse
-  { fill: '#fff3e0' }, // 19. Honey Peach
-  { fill: '#f1f8e9' }, // 20. Spring Sprout Green
-  { fill: '#e1f5fe' }, // 21. Glacier Blue
-  { fill: '#ffe0b2' }, // 22. Golden Wheat
-  { fill: '#dcedc8' }, // 23. Pistachio Green
-  { fill: '#f8bbd0' }, // 24. Cherry Blossom Pink
-  { fill: '#e1bee7' }, // 25. Orchid Tint
-  { fill: '#c8e6c9' }, // 26. Clover Green
-  { fill: '#ffebee' }, // 27. Petal Pink
-  { fill: '#d1c4e9' }, // 28. Soft Violet
-  { fill: '#b2dfdb' }, // 29. Cool Sage Aqua
-  { fill: '#ffecb3' }, // 30. Sunlight Yellow
-  { fill: '#ffccbc' }, // 31. Papaya Tint
-  { fill: '#d7ccc8' }, // 32. Warm Sandstone
-  { fill: '#cfd8dc' }, // 33. Morning Mist
-  { fill: '#c5cae9' }, // 34. Twilight Blue
-  { fill: '#b3e5fc' }, // 35. Powder Blue
-  { fill: '#b2ebf2' }, // 36. Lagoon Tint
-  { fill: '#dcedc1' }, // 37. Olive Sprout
-  { fill: '#ffd3b6' }, // 38. Cantaloupe Tint
-  { fill: '#ffaaa5' }, // 39. Coral Tint
-  { fill: '#a8e6cf' }, // 40. Sweet Pea Green
-];
-
-const CLOUD_PATHS = [
-  "M 25,90 C 5,90 2,65 18,48 C 30,30 55,34 70,22 C 86,5 122,5 142,18 C 162,28 175,38 186,50 C 200,64 198,90 182,108 C 166,126 142,130 124,136 C 96,146 64,142 45,126 C 28,112 25,98 25,90 Z",
-  "M 20,82 C 2,82 0,55 16,38 C 30,22 58,26 72,16 C 90,4 128,4 146,18 C 164,30 178,36 190,52 C 202,68 198,95 180,114 C 162,130 138,132 120,138 C 96,148 62,145 42,126 C 24,108 20,92 20,82 Z",
-  "M 28,95 C 6,95 2,68 18,50 C 32,32 58,38 72,25 C 90,8 126,6 146,18 C 166,28 180,44 192,54 C 206,70 202,98 184,116 C 166,132 142,134 122,140 C 94,150 64,144 46,128 C 30,114 26,102 28,95 Z",
-  "M 22,86 C 4,86 0,60 16,42 C 32,24 60,30 74,18 C 92,4 130,4 148,18 C 166,30 182,40 192,58 C 204,78 198,104 178,122 C 158,134 134,134 116,140 C 90,150 60,144 42,124 C 26,106 22,94 22,86 Z",
-];
-
-function CloudBackground({ index }: { index: number }) {
-  const color = CLOUD_PALETTE[index % CLOUD_PALETTE.length];
-  const path = CLOUD_PATHS[index % CLOUD_PATHS.length];
-
-  return (
-    <svg
-      viewBox="0 0 200 150"
-      className="absolute inset-0 w-full h-full -z-0 transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-      preserveAspectRatio="none"
-    >
-      <path d={path} fill={color.fill} />
-    </svg>
-  );
-}
+import CloudBackground from '../../components/ui/CloudBackground';
 
 interface SocialLinkItem {
   id: string;
@@ -124,7 +54,6 @@ interface PlatformData {
 
 export default function SocialPlatformDetail() {
   const { platformSlug } = useParams<{ platformSlug: string }>();
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
 
@@ -133,7 +62,6 @@ export default function SocialPlatformDetail() {
   const [selectedSubType, setSelectedSubType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [copiedShare, setCopiedShare] = useState<boolean>(false);
 
   // Fetch platform details & its social links
   useEffect(() => {
@@ -142,8 +70,8 @@ export default function SocialPlatformDetail() {
 
     const fetchPlatform = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/platforms/${platformSlug}`);
-        if (!res.ok) {
+        const data = await socialLinkService.getPlatformBySlug(platformSlug!);
+        if (!data) {
           // If not in DB, create placeholder from brand definition
           if (isMounted) {
             const brand = getBrandConfig(platformSlug);
@@ -161,9 +89,6 @@ export default function SocialPlatformDetail() {
           }
           return;
         }
-
-        const json = await res.json();
-        const data = json?.data || json;
 
         if (isMounted && data) {
           setPlatform(data);
@@ -214,25 +139,6 @@ export default function SocialPlatformDetail() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: `${brand.name} Groups & Communities | Aswanna`,
-        url: window.location.href,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2000);
-    }
-  };
-
-  const iconSource = platform?.icon || platform?.imageUrl;
-  const isCustomIconUrl = Boolean(
-    iconSource &&
-    (iconSource.startsWith('http://') || iconSource.startsWith('https://') || iconSource.startsWith('/'))
-  );
-
   const totalGroupsCount = platform?.socialLinks?.length || 0;
 
   const subTypeOptions = useMemo<DropdownOption[]>(() => {
@@ -273,101 +179,26 @@ export default function SocialPlatformDetail() {
 
       {/* Page Hero Header - Standardized across Aswanna Detail Pages */}
       <PageHero
+        showShare
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'සමූහ හෝ ප්‍රජාවන් සොයන්න...'
+                    : 'Search groups or topics...',
+        }}
         title={`${brand.name} ${isSinhala ? 'සමූහ සහ ප්‍රජාවන්' : 'Communities & Groups'}`}
-        subtitle={isSinhala ? 'නිල සමාජ මාධ්‍ය ජාල' : 'OFFICIAL COMMUNITY DIRECTORY'}
-        description={
-          isSinhala
-            ? `අස්වැන්න කෘෂිකාර්මික උපදෙස්, ගොවි ප්‍රජා සාකච්ඡා සහ වෙළඳපල මිල තොරතුරු සඳහා අපගේ ${brand.name} සමූහ හා එක්වන්න.`
-            : `Join our official ${brand.name} discussion groups, farmer circles, and broadcast channels to receive direct agricultural advice and market updates.`
-        }
-        image={platform?.imageUrl || 'https://images.unsplash.com/photo-1592417817098-8f3d69109853?w=1600&q=80'}
         gradientColor={brand.color || '#047857'}
-        iconUrl={isCustomIconUrl ? iconSource : null}
-        icon={
-          !isCustomIconUrl ? (
-            <div className="flex items-center justify-center text-white scale-125 sm:scale-150">
-              {brand.iconSvg}
-            </div>
-          ) : undefined
-        }
-        badgeBg={brand.color || 'bg-emerald-700'}
-        waveColor="text-gray-50"
+        image={platform?.imageUrl}
       />
 
       {/* Main Container */}
       <main className="container mx-auto px-3 sm:px-4 lg:px-12 py-6 sm:py-8 space-y-6 flex-grow">
-        {/* Navigation & Breadcrumb Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-500 flex-wrap">
-            <Link to="/" className="hover:text-emerald-800 transition-colors">
-              {isSinhala ? 'මුල් පිටුව' : 'Home'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <Link to="/" className="hover:text-emerald-800 transition-colors">
-              {isSinhala ? 'සමාජ මාධ්‍ය ජාල' : 'Social Platforms'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <span className="text-gray-900 font-bold truncate max-w-[200px] sm:max-w-[320px]">
-              {brand.name}
-            </span>
-            <span className="ml-1 text-[11px] font-bold text-emerald-800 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded-full shadow-2xs">
-              {filteredLinks.length}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={() => {
-                if (window.history.state && window.history.state.idx > 0) {
-                  navigate(-1);
-                } else {
-                  navigate('/');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft size={14} />
-              <span>{isSinhala ? 'ආපසු' : 'Back'}</span>
-            </button>
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 transition-all cursor-pointer shadow-2xs"
-            >
-              {copiedShare ? <Check size={14} className="text-emerald-600" /> : <Share2 size={14} />}
-              <span>{copiedShare ? (isSinhala ? 'පිටපත් විය' : 'Copied!') : (isSinhala ? 'බෙදාහරින්න' : 'Share')}</span>
-            </button>
-          </div>
-        </div>
 
         {/* ── Seamless Filters Area (Standardized across Aswanna Public Pages) ── */}
         <div className="space-y-3 mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3 items-center">
             {/* 1. Search Bar - LEFT SIDE */}
-            <div className={`relative group ${hasActiveFilters ? 'sm:col-span-7 lg:col-span-8' : 'sm:col-span-8 lg:col-span-8'}`}>
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'සමූහ හෝ ප්‍රජාවන් සොයන්න...'
-                    : 'Search groups or topics...'
-                }
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* 2. SubType Filter Dropdown (CustomDropdown matching ShortCourses & site standard) */}
             <div className={hasActiveFilters ? 'sm:col-span-3 lg:col-span-3' : 'sm:col-span-4 lg:col-span-4'}>
@@ -407,10 +238,8 @@ export default function SocialPlatformDetail() {
           </div>
         ) : filteredLinks.length === 0 ? (
           /* Empty State */
-          <div className="bg-white rounded-3xl border border-gray-200/80 p-10 sm:p-14 text-center max-w-xl mx-auto my-8">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-              <Users className="w-8 h-8" />
-            </div>
+          <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+            <AgroLoader message="" className="scale-90 sm:scale-100" />
             <h3 className="text-lg font-bold text-gray-900">
               {searchQuery
                 ? isSinhala ? 'සෙවුමට ගැළපෙන සමූහ හමු නොවීය' : 'No matching groups found'

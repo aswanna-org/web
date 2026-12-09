@@ -1,10 +1,24 @@
+import { useLocalizedPath } from '../../utils/language';
+import { careerService } from '../../services/career.service';
+import type { PublicDailyWageSkill as DailyWageSkill } from '../../services/career.service';
+import type { PublicDailyWageWorker as DailyWageWorker } from '../../services/career.service';
+import type { PublicJobOpening as Job } from '../../services/career.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, X, Briefcase, CheckCircle2, Building2,
-  Phone, LogIn, ArrowUpRight, ArrowLeft, Landmark, Users,
-  Tractor, Plane, RotateCcw
+  X,
+  Briefcase,
+  CheckCircle2,
+  Building2,
+  Phone,
+  LogIn,
+  ArrowUpRight,
+  Landmark,
+  Users,
+  Tractor,
+  Plane,
+  RotateCcw
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Pagination from '../../components/admin/Pagination';
@@ -12,112 +26,8 @@ import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import GoogleAd from '../../components/common/GoogleAd';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { SRI_LANKA_PROVINCES, getDistricts, getDistrictsForProvince, getDSDsForDistrict, getGNDsForDSD } from '../../data/sriLankaLocations';
-
-interface Job {
-  id: string;
-  slug?: string;
-  designation?: string;
-  designationSi?: string;
-  title?: string;
-  sinhalaTitle?: string;
-  description?: string;
-  sinhalaDescription?: string;
-  location?: string;
-  sinhalaLocation?: string;
-  jobCategory?: { id: string; slug?: string; name: string; nameSi?: string };
-  institution?: { id: string; name: string; nameSi?: string; ministry?: { id: string; name: string; nameSi?: string } };
-  serviceCategory?: string;
-  serviceCategorySi?: string;
-  jobNature?: string;
-  jobNatureSi?: string;
-  serviceConditions?: string;
-  serviceConditionsSi?: string;
-  recruitmentType?: string;
-  recruitmentTypeSi?: string;
-  companyName?: string | null;
-  companyNameSi?: string | null;
-  governingMinistry?: string | null;
-  governingMinistrySi?: string | null;
-  agency?: string | null;
-  agencySi?: string | null;
-  country?: string | null;
-  countrySi?: string | null;
-  applyLink?: string | null;
-  bannerImage?: string | null;
-  expiryDate?: string;
-  salaryDetails?: {
-    salaryCode?: string;
-    basicSalary?: string;
-    basicSalarySi?: string;
-    salaryScale?: string;
-    salaryScaleSi?: string;
-    allowances?: string;
-    allowancesSi?: string;
-    salaryDisplay?: string;
-    salaryDisplaySi?: string;
-  };
-  eligibility?: {
-    ageLimit?: string;
-    ageLimitSi?: string;
-    ageRelaxation?: string;
-    ageRelaxationSi?: string;
-    qualifications?: string;
-    qualificationsSi?: string;
-    basicExperience?: string;
-    basicExperienceSi?: string;
-  };
-  selectionProcedure?: {
-    method?: string;
-    methodSi?: string;
-    examDetails?: string;
-    examDetailsSi?: string;
-  };
-  applicationInfo?: {
-    gazetteNo?: string;
-    gazetteDate?: string;
-    examFee?: string;
-    examFeeSi?: string;
-    gazetteUrl?: string;
-    gazetteUrlSi?: string;
-    specimenAppUrl?: string;
-    specimenAppUrlSi?: string;
-    postalAddress?: string;
-    postalAddressSi?: string;
-    envelopeMarking?: string;
-    envelopeMarkingSi?: string;
-    submissionDetails?: string;
-    submissionDetailsSi?: string;
-    applyLink?: string;
-  };
-  approvalStatus?: string;
-  isActive: boolean;
-  createdAt: string;
-}
-
-interface DailyWageSkill {
-  id: string;
-  name: string;
-  nameSi: string;
-  order: number;
-}
-
-interface DailyWageWorker {
-  id: string;
-  fullName: string;
-  phone: string;
-  province: string;
-  district: string;
-  dsDivision: string;
-  gnDivision: string;
-  expectedWage?: string | null;
-  experience?: string | null;
-  notes?: string | null;
-  status: string;
-  isActive: boolean;
-  createdAt: string;
-  skills: { skill: DailyWageSkill }[];
-}
 
 interface JobCategoryData {
   id: string;
@@ -179,6 +89,7 @@ const formatImageUrl = (url?: string | null): string | null => {
 
 export default function Careers() {
   const navigate = useNavigate();
+  const { l } = useLocalizedPath();
   const { categorySlug, slug } = useParams<{ categorySlug?: string; slug?: string }>();
   const currentCategorySlug = categorySlug || slug;
   const { t, i18n } = useTranslation();
@@ -225,32 +136,25 @@ export default function Careers() {
     skills: [] as string[]
   });
 
-  const { isAuthenticated, token, user, openLoginModal } = useAuth();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  const { isAuthenticated, token, user } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   // Fetch categories & available daily skills on mount
   useEffect(() => {
     const fetchLookups = async () => {
       try {
-        const [catsRes, skillsRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/careers/categories`),
-          fetch(`${API_BASE_URL}/careers/daily-wage-skills?isActive=true`)
+        const [categories, skills] = await Promise.allSettled([
+          careerService.getCategories(),
+          careerService.getSkills(undefined, true),
         ]);
-
-        if (catsRes.ok) {
-          const data = await catsRes.json();
-          setCategories(data || []);
-        }
-        if (skillsRes.ok) {
-          const data = await skillsRes.json();
-          setAvailableSkills(data || []);
-        }
+        if (categories.status === 'fulfilled') setCategories(categories.value);
+        if (skills.status === 'fulfilled') setAvailableSkills(skills.value);
       } catch (err) {
         console.error('Failed to load initial lookups', err);
       }
     };
     fetchLookups();
-  }, [API_BASE_URL]);
+  }, []);
 
   // Debounce search query
   useEffect(() => {
@@ -351,7 +255,7 @@ export default function Careers() {
     setSearchQuery('');
     setActiveCategoryView(null);
     setSelectedCategoryId('ALL');
-    navigate('/careers');
+    navigate(l('/careers'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -367,30 +271,15 @@ export default function Careers() {
   const fetchJobs = async (page = 1, search = '', categoryId: string | number = 'ALL') => {
     setIsLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(pageSize),
-        approvalStatus: 'APPROVED',
-        isActive: 'true'
+      const { items, pagination } = await careerService.getOpenings({
+        page,
+        limit: pageSize,
+        search: search.trim(),
+        jobCategoryId: categoryId && categoryId !== 'ALL' && categoryId !== 'DAILY_WAGE' ? String(categoryId) : undefined,
       });
-
-      if (search.trim()) {
-        params.append('search', search.trim());
-      }
-
-      if (categoryId && categoryId !== 'ALL' && categoryId !== 'DAILY_WAGE') {
-        params.append('jobCategoryId', String(categoryId));
-      }
-
-      const res = await fetch(`${API_BASE_URL}/careers/openings?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setJobsData(data.data || []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalItems(data.meta.total || 0);
-        }
-      }
+      setJobsData(items);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to fetch jobs', err);
     } finally {
@@ -401,20 +290,7 @@ export default function Careers() {
   const fetchDailyWorkers = async (search = '') => {
     setIsLoadingWorkers(true);
     try {
-      const params = new URLSearchParams({
-        page: '1',
-        limit: '100',
-        isActive: 'true',
-        status: 'APPROVED'
-      });
-      if (search.trim()) {
-        params.append('search', search.trim());
-      }
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-workers?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setDailyWorkers(data.data || []);
-      }
+      setDailyWorkers(await careerService.getPublicWorkers(search.trim()));
     } catch (err) {
       console.error('Failed to fetch daily workers', err);
     } finally {
@@ -683,38 +559,25 @@ export default function Careers() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-workers/public`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(dailyWorkerForm)
+      await careerService.registerWorker(dailyWorkerForm);
+      setSubmitSuccess(true);
+      setDailyWorkerForm({
+        fullName: '',
+        phone: '',
+        province: '',
+        district: '',
+        dsDivision: '',
+        gnDivision: '',
+        expectedWage: '',
+        experience: '',
+        skills: []
       });
-
-      if (res.ok) {
-        setSubmitSuccess(true);
-        setDailyWorkerForm({
-          fullName: '',
-          phone: '',
-          province: '',
-          district: '',
-          dsDivision: '',
-          gnDivision: '',
-          expectedWage: '',
-          experience: '',
-          skills: []
-        });
-        if (selectedCategoryId === 'DAILY_WAGE') {
-          fetchDailyWorkers(debouncedSearch);
-        }
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to register worker');
+      if (selectedCategoryId === 'DAILY_WAGE') {
+        fetchDailyWorkers(debouncedSearch);
       }
     } catch (err) {
       console.error('Error registering worker:', err);
-      alert('ලියාපදිංචි වීමේදී දෝෂයක් සිදු විය.');
+      alert(err instanceof Error ? err.message : 'ලියාපදිංචි වීමේදී දෝෂයක් සිදු විය.');
     } finally {
       setIsSubmitting(false);
     }
@@ -853,84 +716,24 @@ export default function Careers() {
 
       {/* Hero Section */}
       <PageHero
-        title={t('careers.title', 'CAREERS')}
-        description=""
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
-        gradientColor="#006837"
-        icon={Briefcase}
-        badgeBg="bg-[#006837]"
-        waveColor="text-[#fafbfc]"
-      />
-
-      {/* Main Container */}
-      <div className="container mx-auto px-3 sm:px-4 lg:px-12 pt-6 sm:pt-10 pb-28 sm:pb-32 lg:pb-16">
-
-        {/* Top Back Button & Breadcrumbs Navigation */}
-        <div className="flex items-center justify-between gap-3 mb-6 pb-3 border-b border-gray-100">
-          {activeCategoryView !== null || currentCategorySlug || searchQuery ? (
-            <button
-              onClick={handleBackToCategories}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full transition-all cursor-pointer shadow-xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>{isSi ? 'ආපසු සියලු කාණ්ඩ වෙත' : 'Back to Categories'}</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => navigate('/')}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 hover:text-emerald-900 bg-white hover:bg-emerald-50/60 border border-gray-200 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full transition-all cursor-pointer shadow-xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700" />
-              <span>{isSi ? 'ප්‍රධාන පිටුවට (Home)' : 'Back to Home'}</span>
-            </button>
-          )}
-
-          <div className="text-xs text-gray-400 font-medium">
-            <span
-              className="cursor-pointer hover:underline"
-              onClick={handleBackToCategories}
-            >
-              {isSi ? 'රැකියා අවස්ථා' : 'Careers'}
-            </span>
-            {(activeCategoryView || currentCategorySlug) && (
-              <>
-                <span className="mx-1.5">/</span>
-                <span className="text-emerald-800 font-bold">{activeCategoryTitle}</span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Top Controls: Search Bar & Daily Worker Button */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
-          <div className="w-full md:w-96 relative group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-full border border-gray-200 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              placeholder={isSi ? 'රැකියා සොයන්න...' : 'Search jobs...'}
-              value={searchQuery}
-              onChange={(e) => {
+        search={{
+          value: searchQuery,
+          onChange: (e) => {
                 setSearchQuery(e.target.value);
                 if (activeCategoryView === null && e.target.value.trim().length > 0) {
                   setActiveCategoryView('ALL');
                   setSelectedCategoryId('ALL');
                 }
-              }}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
+              },
+          placeholder: isSi ? 'රැකියා සොයන්න...' : 'Search jobs...',
+        }}
+        onBack={activeCategoryView !== null || currentCategorySlug || searchQuery ? handleBackToCategories : undefined}
+        title={t('careers.title', 'CAREERS')}
+        gradientColor="#006837"
+      />
+
+      {/* Main Container */}
+      <div className="container mx-auto px-3 sm:px-4 lg:px-12 pt-6 sm:pt-10 pb-28 sm:pb-32 lg:pb-16">
 
         {/* VIEW 1: Categories Overview (The 4 Category Cards - Exact Match to UI Image, NO Extra Text!) */}
         {activeCategoryView === null && !searchQuery.trim() ? (
@@ -1226,8 +1029,8 @@ export default function Careers() {
                     ))}
                   </div>
                 ) : (
-                  <div className="w-full py-16 bg-white rounded-3xl border border-gray-100 flex flex-col items-center justify-center text-center p-6 shadow-xs">
-                    <Search className="w-12 h-12 text-gray-300 mb-3" />
+                  <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                    <AgroLoader message="" className="scale-90 sm:scale-100" />
                     <h3 className="text-lg font-bold text-[#143d4d] mb-1">
                       {isSi ? 'දෛනික ශ්‍රමිකයන් කිසිවෙකු හමු නොවීය' : 'No workers found'}
                     </h3>
@@ -1292,8 +1095,8 @@ export default function Careers() {
                     )}
                   </div>
                 ) : (
-                  <div className="w-full py-16 bg-white rounded-3xl border border-gray-100 flex flex-col items-center justify-center text-center p-6 shadow-xs">
-                    <Search className="w-12 h-12 text-gray-300 mb-3" />
+                  <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+                    <AgroLoader message="" className="scale-90 sm:scale-100" />
                     <h3 className="text-lg font-bold text-[#143d4d] mb-1">{t('careers.noResults', 'No jobs found')}</h3>
                   </div>
                 )}
@@ -1303,8 +1106,6 @@ export default function Careers() {
         )}
 
       </div>
-
-
 
       {/* DAILY WAGE WORKER REGISTRATION MODAL */}
       {isModalOpen && (

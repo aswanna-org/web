@@ -1,9 +1,13 @@
+import { publicationService } from '../../services/publication.service';
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  BookOpen, ArrowLeft, Search, X, FileText,
-  Eye, User, RotateCcw
+  BookOpen,
+  FileText,
+  Eye,
+  User,
+  RotateCcw
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Pagination from '../../components/admin/Pagination';
@@ -43,11 +47,9 @@ interface PublicPublication {
 }
 
 export default function PublicationsManuals() {
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   // Filters from URL query params
   const initialSearch = searchParams.get('search') || '';
@@ -92,48 +94,27 @@ export default function PublicationsManuals() {
 
   // Fetch subjects for filter
   useEffect(() => {
-    fetch(`${API_BASE_URL}/publications-handbooks/subjects?activeState=true`)
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          setSubjects(data);
-        }
-      })
+    publicationService.getSubjects(undefined, true)
+      .then(setSubjects)
       .catch(err => {
         console.error('Error fetching publication subjects:', err);
       });
-  }, [API_BASE_URL]);
+  }, []);
 
   // Fetch publications
   useEffect(() => {
     setLoading(true);
-    const params = new URLSearchParams();
-    params.append('page', String(currentPage));
-    params.append('limit', '12');
-    if (debouncedSearch.trim()) params.append('search', debouncedSearch.trim());
-    if (selectedType !== 'all') params.append('type', selectedType);
-    if (selectedSubject !== 'all') params.append('subjectId', selectedSubject);
-
-    fetch(`${API_BASE_URL}/publications-handbooks?${params.toString()}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data && Array.isArray(data.data)) {
-          setPublications(data.data);
-          setTotalPages(data.meta?.totalPages || 1);
-          setTotalCount(data.meta?.total || data.data.length);
-        } else if (data && Array.isArray(data.items)) {
-          setPublications(data.items);
-          setTotalPages(data.totalPages || 1);
-          setTotalCount(data.total || data.items.length);
-        } else if (Array.isArray(data)) {
-          setPublications(data);
-          setTotalPages(1);
-          setTotalCount(data.length);
-        } else {
-          setPublications([]);
-          setTotalPages(1);
-          setTotalCount(0);
-        }
+    publicationService.getPublications({
+      page: currentPage,
+      limit: 12,
+      search: debouncedSearch.trim(),
+      type: selectedType === 'all' ? undefined : selectedType,
+      subjectId: selectedSubject === 'all' ? undefined : selectedSubject,
+    })
+      .then(({ items, pagination }) => {
+        setPublications(items);
+        setTotalPages(pagination.totalPages);
+        setTotalCount(pagination.total);
       })
       .catch(err => {
         console.error('Error fetching publications:', err);
@@ -142,7 +123,7 @@ export default function PublicationsManuals() {
       .finally(() => {
         setLoading(false);
       });
-  }, [API_BASE_URL, currentPage, debouncedSearch, selectedType, selectedSubject]);
+  }, [currentPage, debouncedSearch, selectedType, selectedSubject]);
 
   // Filter options for dropdowns
   const typeOptions = useMemo(() => [
@@ -184,29 +165,21 @@ export default function PublicationsManuals() {
       />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: e => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'ප්‍රකාශන නම, කතුවරයා හෝ මාතෘකාව සොයන්න...'
+                    : 'Search publication title, author, publisher...',
+        }}
+        backTo="/education"
         title={isSinhala ? 'කෘෂි ප්‍රකාශන සහ අත්පොත්' : 'PUBLICATIONS & MANUALS'}
-        description={
-          isSinhala
-            ? 'ගොවි අත්පොත්, තාක්ෂණික මාර්ගෝපදේශ සංග්‍රහ සහ නිල කෘෂිකාර්මික ප්‍රකාශන නොමිලේ කියවන්න සහ බාගත කරන්න.'
-            : 'Download official farmer handbooks, crop protection guides, technical standards, and field reference manuals.'
-        }
-        image="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=1600&q=80"
         gradientColor="#854d0e"
-        icon={BookOpen}
-        badgeBg="bg-amber-600"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-8">
         {/* Navigation Bar */}
         <div className="flex items-center justify-between gap-3 mb-6 pb-4">
-          <button
-            onClick={() => navigate('/education')}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border-0 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු අධ්‍යාපන අංශ වෙත' : 'Back to Agro Education'}</span>
-          </button>
 
           <span className="text-xs font-semibold text-gray-500 hidden sm:inline-block">
             {isSinhala ? `ප්‍රකාශන ${totalCount} ක් හමු විය` : `${totalCount} publications available`}
@@ -217,31 +190,6 @@ export default function PublicationsManuals() {
         <div className="space-y-3 mb-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
             {/* Search Input */}
-            <div className="sm:col-span-2 lg:col-span-6 relative">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'ප්‍රකාශන නම, කතුවරයා හෝ මාතෘකාව සොයන්න...'
-                    : 'Search publication title, author, publisher...'
-                }
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border-0 bg-white shadow-xs focus:ring-2 focus:ring-emerald-700/20 outline-none transition-all text-xs sm:text-sm text-gray-800"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* Type Dropdown */}
             <div className="sm:col-span-1 lg:col-span-3">
@@ -269,7 +217,6 @@ export default function PublicationsManuals() {
               />
             </div>
           </div>
-
 
         </div>
 

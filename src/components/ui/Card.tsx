@@ -68,13 +68,27 @@ export default function Card({
   to,
   titleClassName,
 }: CardProps) {
+  const { l } = useLocalizedPath();
   const FloatingIcon = FallbackIcon || MapPin;
 
-  const content = (
-    <div className="bg-white rounded-2xl sm:rounded-3xl shadow-[0_4px_16px_rgba(0,0,0,0.05)] sm:shadow-[0_6px_24px_rgba(0,0,0,0.06)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.12)] transition-all duration-300 border border-gray-100 flex flex-col h-full overflow-hidden group hover:-translate-y-1.5 cursor-pointer">
+  const isExternal = Boolean(to && (to.startsWith('http://') || to.startsWith('https://')));
+  const isAlreadyPrefixed = Boolean(
+    to && (to.startsWith('/en/') || to.startsWith('/si/') || to === '/en' || to === '/si')
+  );
+  const targetUrl = to ? (isExternal || isAlreadyPrefixed ? to : l(to)) : undefined;
+
+  const primaryBtnClasses =
+    'bg-[#006837] hover:bg-[#00532c] text-white text-[10px] sm:text-xs font-semibold px-2.5 sm:px-4 py-1 sm:py-2 rounded-full flex items-center gap-1 transition-all shadow-xs group-hover:shadow cursor-pointer';
+
+  const headingClasses =
+    titleClassName ||
+    'text-xs sm:text-base font-bold text-[#143d4d] group-hover:text-[#006837] transition-colors leading-snug mb-1 line-clamp-2';
+
+  return (
+    <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-[0_4px_16px_rgba(0,0,0,0.05)] sm:shadow-[0_6px_24px_rgba(0,0,0,0.06)] hover:shadow-[0_16px_36px_rgba(0,0,0,0.12)] transition-all duration-300 border border-gray-100 flex flex-col h-full overflow-hidden group hover:-translate-y-1.5 cursor-pointer">
       {/* Top Media Section */}
       <div className="relative">
-        <div 
+        <div
           className="relative h-28 xs:h-36 sm:h-48 lg:h-52 w-full overflow-hidden flex items-center justify-center bg-gray-50"
           style={!image && color ? { backgroundColor: `${color}20` } : {}}
         >
@@ -88,13 +102,17 @@ export default function Card({
                 const target = e.target as HTMLImageElement;
                 if (!target.dataset.fallbackTried) {
                   target.dataset.fallbackTried = 'true';
-                  target.src = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=80';
+                  target.src =
+                    'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=80';
                 }
               }}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : FallbackIcon ? (
-            <FallbackIcon className="w-10 h-10 sm:w-20 sm:h-20 transition-transform duration-500 group-hover:scale-110" style={{ color: color || '#111' }} />
+            <FallbackIcon
+              className="w-10 h-10 sm:w-20 sm:h-20 transition-transform duration-500 group-hover:scale-110"
+              style={{ color: color || '#111' }}
+            />
           ) : (
             <img
               src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=80"
@@ -108,11 +126,11 @@ export default function Card({
 
           {/* Badges on Top Corners */}
           {(badge || topRightBadge) && (
-            <div className="absolute top-2 sm:top-3 left-2 sm:left-3.5 right-2 sm:right-3.5 flex flex-wrap items-center justify-between gap-1 z-10 pointer-events-none">
+            <div className="absolute top-2 sm:top-3 left-2 sm:left-3.5 right-2 sm:right-3.5 flex flex-wrap items-center justify-between gap-1 z-20 pointer-events-none">
               {badge && (
                 <div className="pointer-events-auto max-w-full flex">
                   {typeof badge === 'string' ? (
-                    <div 
+                    <div
                       className="h-5 sm:h-7 inline-flex items-center bg-white/90 backdrop-blur-md text-gray-900 text-[9px] sm:text-xs font-bold px-2 sm:px-3 rounded-full shadow-xs border border-white/60 max-w-full"
                       title={badge}
                     >
@@ -137,7 +155,7 @@ export default function Card({
 
         {/* Floating Round Icon Badge */}
         {FloatingIcon && (
-          <div className="absolute -bottom-3 sm:-bottom-5 left-2.5 sm:left-6 z-20 w-7 h-7 sm:w-11 sm:h-11 rounded-full bg-[#006837] text-white flex items-center justify-center border-[2px] sm:border-[3.5px] border-white shadow-md sm:shadow-lg group-hover:scale-110 transition-transform">
+          <div className="absolute -bottom-3 sm:-bottom-5 left-2.5 sm:left-6 z-20 w-7 h-7 sm:w-11 sm:h-11 rounded-full bg-[#006837] text-white flex items-center justify-center border-[2px] sm:border-[3.5px] border-white shadow-md sm:shadow-lg group-hover:scale-110 transition-transform pointer-events-none">
             <FloatingIcon className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-white" />
           </div>
         )}
@@ -145,15 +163,32 @@ export default function Card({
 
       {/* Content Section */}
       <div className="pt-4 sm:pt-7 px-2.5 sm:px-5 pb-2.5 sm:pb-5 flex flex-col flex-1">
-        {tag && (
-          <div className="mb-1.5 flex items-center">
-            {tag}
-          </div>
-        )}
-        {/* Header */}
+        {tag && <div className="mb-1.5 flex items-center relative z-20">{tag}</div>}
+
+        {/* Header with stretched-link anchor so entire card is clickable without nesting buttons inside <a> */}
         <div className="mb-1.5 sm:mb-2">
-          <h3 className={titleClassName || "text-xs sm:text-base font-bold text-[#143d4d] group-hover:text-[#006837] transition-colors leading-snug mb-1 line-clamp-2"}>
-            {title}
+          <h3 className={headingClasses}>
+            {targetUrl ? (
+              isExternal ? (
+                <a
+                  href={targetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="after:absolute after:inset-0 after:z-10 focus:outline-none"
+                >
+                  {title}
+                </a>
+              ) : (
+                <Link
+                  to={targetUrl}
+                  className="after:absolute after:inset-0 after:z-10 focus:outline-none"
+                >
+                  {title}
+                </Link>
+              )
+            ) : (
+              title
+            )}
           </h3>
           {subtitle && (
             <p className="text-[10px] sm:text-xs text-gray-400 font-medium line-clamp-1">
@@ -173,7 +208,9 @@ export default function Card({
                   className="flex items-center gap-1 text-gray-600 font-medium text-[11px] sm:text-xs max-w-full min-w-0"
                   title={item.text}
                 >
-                  {MetaIcon && <MetaIcon className="w-3.5 h-3.5 text-emerald-700 stroke-[2] shrink-0" />}
+                  {MetaIcon && (
+                    <MetaIcon className="w-3.5 h-3.5 text-emerald-700 stroke-[2] shrink-0" />
+                  )}
                   <span className="truncate">{item.text}</span>
                 </div>
               );
@@ -181,25 +218,37 @@ export default function Card({
           </div>
         )}
 
-        {/* Footer: Button & Leaf Watermark */}
+        {/* Footer: Action CTA & Leaf Watermark */}
         <div className="flex items-center justify-between pt-2.5 sm:pt-3 border-t border-gray-100 mt-auto">
           {primaryAction ? (
-            <button
-              onClick={(e) => {
-                if (primaryAction.onClick) {
-                  e.preventDefault();
-                  primaryAction.onClick(e);
-                }
-              }}
-              className="bg-[#006837] hover:bg-[#00532c] text-white text-[10px] sm:text-xs font-semibold px-2.5 sm:px-4 py-1 sm:py-2 rounded-full flex items-center gap-1 transition-all shadow-xs group-hover:shadow cursor-pointer"
-            >
-              <span className="truncate">{primaryAction.text}</span>
-              {primaryAction.icon ? (
-                <primaryAction.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              ) : (
-                <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
-              )}
-            </button>
+            targetUrl && !primaryAction.onClick ? (
+              <span className={primaryBtnClasses} aria-hidden="true">
+                <span className="truncate">{primaryAction.text}</span>
+                {primaryAction.icon ? (
+                  <primaryAction.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                ) : (
+                  <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
+                )}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  if (primaryAction.onClick) {
+                    e.stopPropagation();
+                    primaryAction.onClick(e);
+                  }
+                }}
+                className={`relative z-20 ${primaryBtnClasses}`}
+              >
+                <span className="truncate">{primaryAction.text}</span>
+                {primaryAction.icon ? (
+                  <primaryAction.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                ) : (
+                  <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
+                )}
+              </button>
+            )
           ) : (
             <div />
           )}
@@ -207,13 +256,14 @@ export default function Card({
           <div className="flex items-center gap-2">
             {secondaryAction && (
               <button
+                type="button"
                 onClick={(e) => {
                   if (secondaryAction.onClick) {
-                    e.preventDefault();
+                    e.stopPropagation();
                     secondaryAction.onClick(e);
                   }
                 }}
-                className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center rounded-full bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-500 transition-all cursor-pointer"
+                className="relative z-20 w-7 h-7 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center rounded-full bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-500 transition-all cursor-pointer"
               >
                 <secondaryAction.icon className="w-3.5 h-3.5" />
               </button>
@@ -224,20 +274,4 @@ export default function Card({
       </div>
     </div>
   );
-
-  const { l } = useLocalizedPath();
-
-  if (to) {
-    const isExternal = to.startsWith('http://') || to.startsWith('https://');
-    const isAlreadyPrefixed = to.startsWith('/en/') || to.startsWith('/si/') || to === '/en' || to === '/si';
-    const targetUrl = isExternal || isAlreadyPrefixed ? to : l(to);
-
-    return (
-      <Link to={targetUrl} className="block h-full">
-        {content}
-      </Link>
-    );
-  }
-
-  return content;
 }

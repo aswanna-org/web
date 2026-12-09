@@ -5,26 +5,19 @@ import RichTextEditor from '../components/RichTextEditor';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
 import { sanitizeHtml } from '../../utils/sanitize';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { ApiError } from '../../services/apiClient';
+import { categoryService } from '../../services/category.service';
+import {
+  itemService,
+  type Item,
+  type ItemCategory,
+  type DistrictShare,
+  type GlobalAgriData,
+} from '../../services/item.service';
 
 const ITEM_DRAFT_KEY = 'aswanna_item_draft';
 const DRAFT_EXPIRY_DAYS = 7;
 const DRAFT_EXPIRY_MS = DRAFT_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
-
-interface Category { id: string; name: string; }
-interface DistrictShare { districtName: string; sinhalaDistrictName: string; percentage: number; }
-interface SriLankaAgriData { cultivationArea: string; sinhalaCultivationArea: string; annualProduction: string; sinhalaAnnualProduction: string; averageYield: string; sinhalaAverageYield: string; districts: DistrictShare[]; }
-interface GlobalAgriData { rank: number; countryName: string; sinhalaCountryName: string; production: string; cultivationArea: string; }
-
-interface Item {
-  id: string; name: string; sinhalaName?: string; slug: string; description?: string;
-  sinhalaDescription?: string; scientificName?: string; location?: string; sinhalaLocation?: string;
-  status?: string; highestInTheWorld?: string; sinhalaHighestInTheWorld?: string;
-  highestInTheWorldUnit?: string;
-  images?: string | string[]; categoryId?: string; category?: Category; order?: number;
-  slAgriData?: SriLankaAgriData; globalAgriData?: GlobalAgriData[];
-}
 
 const defaultForm = {
   name: '', sinhalaName: '', slug: '', scientificName: '', location: '', sinhalaLocation: '', status: 'AVAILABLE',
@@ -78,7 +71,7 @@ const clearItemDraft = () => {
 export default function ItemManagement() {
   const { confirm } = useConfirm();
   const [items, setItems] = useState<Item[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<ItemCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -94,9 +87,6 @@ export default function ItemManagement() {
   const [activeTab, setActiveTab] = useState<'EN' | 'SI' | 'SL_DATA' | 'GLOBAL_DATA'>('EN');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = { Authorization: `Bearer ${token}` };
 
   // Auto-save form draft for 7 days when creating a new item
   useEffect(() => {
@@ -123,16 +113,19 @@ export default function ItemManagement() {
   const fetchItems = async (page = 1) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/items?page=${page}&limit=15`, { headers: authHeaders });
-      if (res.ok) { const data = await res.json(); setItems(data.data || []); if (data.meta) setTotalPages(data.meta.totalPages); }
+      const { items: data, pagination } = await itemService.getItems({ page, limit: 15 });
+      setItems(data);
+      setTotalPages(pagination.totalPages);
+    } catch (err) {
+      console.error(err);
     } finally { setIsLoading(false); }
   };
 
   const fetchCategories = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/categories?limit=100`, { headers: authHeaders });
-      if (res.ok) { const data = await res.json(); setCategories(data.data || []); }
-    } catch (_) {}
+      const { items: data } = await categoryService.getCategories({ limit: 100 });
+      setCategories(data);
+    } catch { /* ignore */ }
   };
 
   useEffect(() => { fetchItems(currentPage); }, [currentPage]);
@@ -207,19 +200,21 @@ export default function ItemManagement() {
     if (imageFile2) { fd.append('images', imageFile2); finalImagesOrder.push('NEW_FILE'); } else if (existingImages[1]) { finalImagesOrder.push(existingImages[1]); } else { finalImagesOrder.push(''); }
     fd.append('imagesOrder', JSON.stringify(finalImagesOrder));
     try {
-      const method = editingId ? 'PUT' : 'POST';
-      const url = editingId ? `${API_BASE_URL}/items/${editingId}` : `${API_BASE_URL}/items`;
-      const res = await fetch(url, { method, headers: authHeaders, body: fd });
-      if (res.ok) {
-        if (!editingId) {
-          clearItemDraft();
-        }
-        setRestoredDraftTime(null);
-        setIsModalOpen(false);
-        fetchItems(currentPage);
+      await itemService.saveItem(fd, editingId);
+      if (!editingId) {
+        clearItemDraft();
       }
-      else { const errData = await res.json().catch(() => ({})); setSaveError(errData.error || `Failed to save item (${res.status}).`); }
-    } catch { setSaveError('Network error. Please check your connection.'); } finally { setIsSaving(false); }
+      setRestoredDraftTime(null);
+      setIsModalOpen(false);
+      fetchItems(currentPage);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const payload = err.payload as { error?: string } | null;
+        setSaveError(payload?.error || `Failed to save item (${err.status}).`);
+      } else {
+        setSaveError('Network error. Please check your connection.');
+      }
+    } finally { setIsSaving(false); }
   };
 
   const handleDelete = async (id: string) => {
@@ -229,8 +224,12 @@ export default function ItemManagement() {
       message: 'Are you sure you want to delete this item? This action cannot be undone.',
       confirmText: 'Delete Item'
     })) return;
-    await fetch(`${API_BASE_URL}/items/${id}`, { method: 'DELETE', headers: authHeaders });
-    fetchItems(currentPage);
+    try {
+      await itemService.deleteItem(id);
+      fetchItems(currentPage);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const filteredItems = items.filter(i => i.name.toLowerCase().includes(search.toLowerCase()));

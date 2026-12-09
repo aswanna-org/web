@@ -1,8 +1,8 @@
+import { institutionService } from '../../services/institution.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-  Search,
   ExternalLink,
   Phone,
   Mail,
@@ -19,43 +19,7 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import { type AgriInstitution } from '../../data/agriInstitutionsData';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
-
-const CLOUD_PALETTE = [
-  { fill: '#e2f5dc' }, // 1. Soft Leaf Green
-  { fill: '#fff1d6' }, // 2. Warm Peach
-  { fill: '#daf0fc' }, // 3. Sky Blue
-  { fill: '#f0def8' }, // 4. Soft Lavender
-  { fill: '#fde2e6' }, // 5. Soft Rose Pink
-  { fill: '#fde8d4' }, // 6. Soft Apricot Orange
-  { fill: '#eef8ce' }, // 7. Fresh Lime
-  { fill: '#d5f3ed' }, // 8. Mint Aqua
-  { fill: '#fce4ec' }, // 9. Blush Rose
-  { fill: '#e8f5e9' }, // 10. Pale Meadow Green
-  { fill: '#ede7f6' }, // 11. Pale Lilac
-  { fill: '#e0f7fa' }, // 12. Soft Cyan Ice
-];
-
-const CLOUD_PATHS = [
-  "M 25,90 C 5,90 2,65 18,48 C 30,30 55,34 70,22 C 86,5 122,5 142,18 C 162,28 175,38 186,50 C 200,64 198,90 182,108 C 166,126 142,130 124,136 C 96,146 64,142 45,126 C 28,112 25,98 25,90 Z",
-  "M 20,82 C 2,82 0,55 16,38 C 30,22 58,26 72,16 C 90,4 128,4 146,18 C 164,30 178,36 190,52 C 202,68 198,95 180,114 C 162,130 138,132 120,138 C 96,148 62,145 42,126 C 24,108 20,92 20,82 Z",
-  "M 28,95 C 6,95 2,68 18,50 C 32,32 58,38 72,25 C 90,8 126,6 146,18 C 166,28 180,44 192,54 C 206,70 202,98 184,116 C 166,132 142,134 122,140 C 94,150 64,144 46,128 C 30,114 26,102 28,95 Z",
-  "M 22,86 C 4,86 0,60 16,42 C 32,24 60,30 74,18 C 92,4 130,4 148,18 C 166,30 182,40 192,58 C 204,78 198,104 178,122 C 158,134 134,134 116,140 C 90,150 60,144 42,124 C 26,106 22,94 22,86 Z",
-];
-
-function CloudBackground({ index }: { index: number }) {
-  const color = CLOUD_PALETTE[index % CLOUD_PALETTE.length];
-  const path = CLOUD_PATHS[index % CLOUD_PATHS.length];
-
-  return (
-    <svg
-      viewBox="0 0 200 150"
-      className="absolute inset-0 w-full h-full -z-0 transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-      preserveAspectRatio="none"
-    >
-      <path d={path} fill={color.fill} />
-    </svg>
-  );
-}
+import CloudBackground from '../../components/ui/CloudBackground';
 
 function IntlBadgeLogo({ institution, index }: { institution: AgriInstitution; index: number }) {
   if (institution.logoUrl) {
@@ -90,7 +54,6 @@ function IntlBadgeLogo({ institution, index }: { institution: AgriInstitution; i
   );
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const PAGE_SIZE = 12;
 
 export default function InternationalInstitutions() {
@@ -113,30 +76,17 @@ export default function InternationalInstitutions() {
     let isMounted = true;
     setIsLoading(true);
 
-    const catParam = selectedCategory !== 'all' ? `&categoryKey=${encodeURIComponent(selectedCategory)}` : '';
-    const searchParam = searchQuery.trim() ? `&search=${encodeURIComponent(searchQuery.trim())}` : '';
-    const queryUrl = `${API_BASE_URL}/institutions/intl?page=${currentPage}&limit=${PAGE_SIZE}${catParam}${searchParam}`;
-
-    fetch(queryUrl)
-      .then((res) => {
-        if (!res.ok) throw new Error('API fetch failed');
-        return res.json();
-      })
-      .then((data) => {
+    institutionService.getPublicInstitutions('intl', {
+      page: currentPage,
+      limit: PAGE_SIZE,
+      categoryKey: selectedCategory === 'all' ? undefined : selectedCategory,
+      search: searchQuery.trim(),
+    })
+      .then(({ items, pagination }) => {
         if (isMounted) {
-          const items = data.data || data;
-          if (Array.isArray(items)) {
-            setInstitutions(items);
-            if (data.meta) {
-              setTotalPages(data.meta.totalPages || 1);
-              setTotalCount(data.meta.total || 0);
-            } else {
-              setTotalPages(1);
-              setTotalCount(items.length);
-            }
-          } else {
-            throw new Error('Unexpected data format');
-          }
+          setInstitutions(items);
+          setTotalPages(pagination.totalPages);
+          setTotalCount(pagination.total);
         }
       })
       .catch((err) => {
@@ -226,13 +176,18 @@ export default function InternationalInstitutions() {
       />
       {/* ── Page Hero ── */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              },
+          placeholder: isSinhala
+                  ? 'නම, සංවිධානය (FAO, IFAD) සොයන්න...'
+                  : 'Search organization (FAO, IFAD), service...',
+        }}
         title={pageTitle}
-        description={pageSubtitle}
-        image="https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1600&q=80"
         gradientColor="#0e4f5a"
-        icon={Globe2}
-        badgeBg="bg-[#0891b2]"
-        waveColor="text-white"
       />
 
       {/* ── Search & Filter Controls (Sleek, Modern, Right-Aligned) ── */}
@@ -254,36 +209,6 @@ export default function InternationalInstitutions() {
           </div>
 
           {/* Search Input Box */}
-          <div className="relative w-full sm:w-72 md:w-80 group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              placeholder={
-                isSinhala
-                  ? 'නම, සංවිධානය (FAO, IFAD) සොයන්න...'
-                  : 'Search organization (FAO, IFAD), service...'
-              }
-              className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-gray-50/70 hover:bg-white focus:bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all duration-200 text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setCurrentPage(1);
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer hover:scale-105"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
         </div>
       </section>
 
@@ -295,10 +220,8 @@ export default function InternationalInstitutions() {
               <AgroLoader message={isSinhala ? 'ජාත්‍යන්තර ආයතන තොරතුරු පූරණය වෙමින් පවතී...' : 'Loading international institutions...'} />
             </div>
           ) : institutions.length === 0 ? (
-            <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm p-8 max-w-lg mx-auto">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
-                <Search className="w-8 h-8" />
-              </div>
+            <div className="py-12 sm:py-16 text-center max-w-lg mx-auto space-y-3">
+              <AgroLoader message="" className="scale-90 sm:scale-100" />
               <h3 className="text-lg font-bold text-gray-800 mb-1">
                 {isSinhala ? 'ආයතනයක් හමු නොවීය' : 'No international institutions found'}
               </h3>

@@ -1,15 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Upload, Loader2 } from 'lucide-react';
-
-interface MarketplaceCategory {
-  id: string;
-  nameEn: string;
-  nameSi: string;
-  slug: string;
-  imageUrl?: string | null;
-  activeState: boolean;
-  _count?: { marketplaces: number };
-}
+import {
+  marketplaceService,
+  type MarketplaceCategory,
+} from '../../../services/marketplace.service';
 
 interface Props {
   isOpen: boolean;
@@ -17,8 +11,6 @@ interface Props {
   categoryToEdit: MarketplaceCategory | null;
   onSuccess: () => void;
 }
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export default function MarketplaceCategoryModal({
   isOpen,
@@ -84,7 +76,6 @@ export default function MarketplaceCategoryModal({
     setError(null);
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
       const formData = new FormData();
       formData.append('nameEn', nameEn.trim());
       formData.append('nameSi', nameSi.trim());
@@ -95,29 +86,13 @@ export default function MarketplaceCategoryModal({
         formData.append('image', imageFile);
       }
 
-      const url = categoryToEdit
-        ? `${API_BASE_URL}/marketplace/categories/${categoryToEdit.id}`
-        : `${API_BASE_URL}/marketplace/categories`;
-      const method = categoryToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          ...(token ? { Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}` } : {})
-        },
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || errorData.message || 'Failed to save category');
-      }
+      await marketplaceService.saveCategory(formData, categoryToEdit?.id);
 
       onSuccess();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.message || 'Failed to save category');
+      setError(err instanceof Error && err.message ? err.message : 'Failed to save category');
     } finally {
       setIsSubmitting(false);
     }

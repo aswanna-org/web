@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { X, Save, AlertCircle, RefreshCw } from 'lucide-react';
 import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
   generateFrontendSlug,
   type AgriNoticeLookupItem,
   type NoticeLookupConfig,
 } from './types';
+import { agriNoticeService } from '../../../services/agriNotice.service';
 
 interface AgriNoticeLookupModalProps {
   isOpen: boolean;
@@ -65,34 +64,25 @@ export default function AgriNoticeLookupModal({
     setErrorMsg(null);
 
     try {
-      const url = editingItem
-        ? `${API_BASE_URL}/${config.endpoint}/${editingItem.id}`
-        : `${API_BASE_URL}/${config.endpoint}`;
-      const method = editingItem ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify({
-          name: (nameEn.trim() || nameSi.trim()),
+      await agriNoticeService.saveLookup(
+        config.endpoint,
+        {
+          name: nameEn.trim() || nameSi.trim(),
           nameEn: nameEn.trim(),
           nameSi: nameSi.trim(),
           slug: slug.trim() || generateFrontendSlug(nameEn || nameSi),
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || `Failed to save ${config.singularLabel.toLowerCase()}.`);
-      }
+        },
+        editingItem?.id
+      );
 
       onSuccess();
       onClose();
-    } catch (err: any) {
-      setErrorMsg(err.message || `Failed to save ${config.singularLabel.toLowerCase()}.`);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error && err.message
+          ? err.message
+          : `Failed to save ${config.singularLabel.toLowerCase()}.`
+      );
     } finally {
       setSubmitting(false);
     }

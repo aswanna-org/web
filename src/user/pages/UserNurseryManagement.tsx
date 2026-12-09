@@ -1,3 +1,4 @@
+import { nurseryService } from '../../services/nursery.service';
 import { useState, useEffect, useCallback } from 'react';
 import {
   Plus,
@@ -23,9 +24,8 @@ import type { FormDropdownOptions, NurseryItem } from '../../admin/components/nu
 import NurseryViewModal from '../../admin/components/nursery/NurseryViewModal';
 
 export const UserNurseryManagement = () => {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const { confirm } = useConfirm();
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const [nurseries, setNurseries] = useState<NurseryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,44 +50,31 @@ export const UserNurseryManagement = () => {
 
   const fetchFormOptions = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/nurseries/form-options`);
-      const json = await res.json();
-      if (json.success && json.data) {
-        setFormOptions(json.data);
-      }
+      const options = await nurseryService.getFormOptions();
+      if (options) setFormOptions(options);
     } catch (err) {
       console.error('Error fetching nursery options:', err);
     }
-  }, [API_BASE_URL]);
+  }, []);
 
   const fetchNurseries = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams({
+      const { items } = await nurseryService.getNurseries({
         userId: user.id,
+        limit: 100,
         approvalStatus: 'ALL',
-        limit: '100'
+        search: search.trim(),
       });
-      if (search.trim()) params.append('search', search.trim());
-
-      const authHeaders: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-      const res = await fetch(`${API_BASE_URL}/nurseries?${params.toString()}`, {
-        headers: authHeaders
-      });
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setNurseries(json.data);
-      } else {
-        setNurseries([]);
-      }
+      setNurseries(items);
     } catch (err) {
       console.error('Error fetching user nurseries:', err);
       setNurseries([]);
     } finally {
       setLoading(false);
     }
-  }, [API_BASE_URL, user?.id, token, search]);
+  }, [user?.id, search]);
 
   useEffect(() => {
     fetchFormOptions();
@@ -110,31 +97,18 @@ export const UserNurseryManagement = () => {
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/nurseries/${id}`, {
-        method: 'DELETE',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchNurseries();
-      } else {
-        const data = await res.json();
-        alert(data.error || 'Failed to delete nursery.');
-      }
+      await nurseryService.deleteNursery(id);
+      fetchNurseries();
     } catch (err) {
       console.error('Delete error:', err);
-      alert('Network error while deleting nursery.');
+      alert(err instanceof Error ? err.message : 'Network error while deleting nursery.');
     }
   };
 
   const handleToggleStatus = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/nurseries/${id}/toggle-status`, {
-        method: 'PATCH',
-        headers: (token ? { Authorization: `Bearer ${token}` } : {}) as HeadersInit
-      });
-      if (res.ok) {
-        fetchNurseries();
-      }
+      await nurseryService.toggleNurseryStatus(id);
+      fetchNurseries();
     } catch (err) {
       console.error('Toggle status error:', err);
     }

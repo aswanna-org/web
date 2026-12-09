@@ -1,3 +1,4 @@
+import { marketplaceService } from '../../services/marketplace.service';
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,6 +13,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import { getDistricts, type District } from 'sl-gnd-dsd-districts';
 
 interface MarketplaceCategory {
@@ -30,8 +32,6 @@ interface Props {
   onSuccess: () => void;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
 export default function MarketplacePublicPostModal({
   isOpen,
   onClose,
@@ -41,7 +41,8 @@ export default function MarketplacePublicPostModal({
 }: Props) {
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
-  const { user, token, isAuthenticated, openLoginModal } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   const [categoryId, setCategoryId] = useState('');
   const [titleSi, setTitleSi] = useState('');
@@ -202,18 +203,7 @@ export default function MarketplacePublicPostModal({
         formData.append('images', file);
       });
 
-      const res = await fetch(`${API_BASE_URL}/marketplace`, {
-        method: 'POST',
-        headers: {
-          Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`
-        },
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || errorData.message || (isSi ? 'දැන්වීම පළ කිරීමට නොහැකි විය.' : 'Failed to post listing.'));
-      }
+      await marketplaceService.saveListing(formData);
 
       onSuccess();
       onClose();

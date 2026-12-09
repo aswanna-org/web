@@ -13,8 +13,19 @@ import RichTextEditor from '../components/RichTextEditor';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
 import { sanitizeHtml } from '../../utils/sanitize';
+import {
+  courseService,
+  type Course,
+  type CourseApplication,
+  type CourseCategory,
+  type CourseLevel,
+  type CourseModule,
+  type EducationType,
+  type Instructor,
+  type RelatedJob,
+} from '../../services/course.service';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export type { EducationType };
 
 // ==========================================
 // CONSTANTS & ENUMS (User Specified)
@@ -105,127 +116,6 @@ export const renderTypeIcon = (iconName?: string | null, size = 18, className = 
   }
 };
 
-interface CourseModule {
-  id?: string;
-  moduleOrder: number;
-  moduleTitle: string;
-  moduleDescription?: string;
-}
-
-interface CourseCategory {
-  id: string;
-  categoryNameSi: string;
-  categoryNameEn: string;
-  slug: string;
-  iconClass?: string;
-}
-
-export interface EducationType {
-  id: string;
-  nameSi: string;
-  nameEn: string;
-  nameTa?: string | null;
-  slug: string;
-  description?: string | null;
-  image?: string | null;
-  iconClass?: string | null;
-  order: number;
-  isActive: boolean;
-  coursesCount?: number;
-  _count?: { courses: number };
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-interface Instructor {
-  id: string;
-  fullName: string;
-  designation?: string;
-  phone: string;
-  whatsappNumber?: string;
-  email?: string;
-  bio?: string;
-  profileImageUrl?: string;
-}
-
-interface RelatedJob {
-  id: string;
-  name: string;
-  _count?: {
-    courses: number;
-  };
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-interface CourseApplication {
-  id: string;
-  courseId: string;
-  applicantName: string;
-  applicantPhone: string;
-  applicantEmail?: string | null;
-  applicantNic?: string | null;
-  applicantDistrict?: string | null;
-  remarks?: string | null;
-  status: string; // 'Pending' | 'Approved' | 'Contacted' | 'Rejected'
-  appliedAt: string;
-  course?: {
-    id: string;
-    courseCode: string;
-    title: string;
-    courseLevel: string;
-    courseFee: number;
-    category?: {
-      categoryNameSi: string;
-      categoryNameEn: string;
-    };
-  };
-}
-
-interface Course {
-  id: string;
-  courseCode: string;
-  title: string;
-  slug: string;
-  categoryId: string;
-  educationTypeId?: string | null;
-  instructorId?: string | null;
-  courseLevel: string;
-  deliveryMode: string;
-  mediums: string[];
-  description?: string | null;
-  durationValue: number;
-  durationUnit: string;
-  startDate?: string | null;
-  deadlineDate?: string | null;
-  applicationCallingMonth?: string | null;
-  enrollmentMonth?: string | null;
-  startMonth?: string | null;
-  classSchedule?: string | null;
-  venueLocation?: string | null;
-  venueLocations?: string[];
-  entryRequirements?: string | null;
-  certificateType?: string | null;
-  accreditedBy?: string | null;
-  courseFee: number;
-  applyUrl?: string | null;
-  applicationFileUrl?: string | null;
-  bannerImageUrl?: string | null;
-  status: string;
-  institutionType?: string;
-  institutionTypeSi?: string;
-  institutionTypeEn?: string;
-  applicationCalled?: boolean;
-  internalNotes?: string | null;
-  createdAt: string;
-  category?: CourseCategory;
-  educationType?: EducationType;
-  instructor?: Instructor;
-  relatedJobs?: RelatedJob[];
-  modules?: CourseModule[];
-  _count?: { modules: number; applications: number };
-}
-
 const defaultFormData = {
   courseCode: '',
   title: '',
@@ -273,7 +163,7 @@ export default function CourseManagement() {
   const [educationTypes, setEducationTypes] = useState<EducationType[]>([]);
   const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [relatedJobs, setRelatedJobs] = useState<RelatedJob[]>([]);
-  const [dbLevels, setDbLevels] = useState<{ id: string; name: string; nameSi?: string }[]>([]);
+  const [dbLevels, setDbLevels] = useState<CourseLevel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -348,27 +238,22 @@ export default function CourseManagement() {
   // Preview Modal
   const [previewCourse, setPreviewCourse] = useState<Course | null>(null);
 
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = { Authorization: `Bearer ${token}` };
-
   const fetchCourses = async (page = 1) => {
     setIsLoading(true);
     try {
-      let url = `${API_BASE_URL}/courses/admin/all?page=${page}&limit=12`;
-      if (search) url += `&search=${encodeURIComponent(search)}`;
-      if (filterCategory !== 'all') url += `&categoryId=${filterCategory}`;
-      if (filterEducationType !== 'all') url += `&educationTypeId=${filterEducationType}`;
-      if (filterStatus !== 'all') url += `&status=${filterStatus}`;
-      if (filterLevel !== 'all') url += `&courseLevel=${encodeURIComponent(filterLevel)}`;
-      if (filterInstitutionType !== 'all') url += `&institutionType=${filterInstitutionType}`;
-
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setCourses(data.data || []);
-        if (data.meta) setTotalPages(data.meta.totalPages);
-        if (data.kpis) setKpis(data.kpis);
-      }
+      const { items, pagination, kpis: nextKpis } = await courseService.getAdminCourses({
+        page,
+        limit: 12,
+        search,
+        categoryId: filterCategory,
+        educationTypeId: filterEducationType,
+        status: filterStatus,
+        courseLevel: filterLevel,
+        institutionType: filterInstitutionType,
+      });
+      setCourses(items);
+      setTotalPages(pagination.totalPages);
+      if (nextKpis) setKpis(nextKpis);
     } catch (err) {
       console.error('Failed to fetch courses:', err);
     } finally {
@@ -379,18 +264,12 @@ export default function CourseManagement() {
   const handleToggleCourseStatus = async (courseId: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'Published' ? 'Draft' : 'Published';
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/${courseId}`, {
-        method: 'PUT',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nextStatus })
-      });
-      if (res.ok) {
-        setCourses(prev => prev.map(c => c.id === courseId ? { ...c, status: nextStatus } : c));
-        if (previewCourse && previewCourse.id === courseId) {
-          setPreviewCourse(prev => prev ? { ...prev, status: nextStatus } : null);
-        }
-        fetchCourses(currentPage);
+      await courseService.updateCourseFields(courseId, { status: nextStatus });
+      setCourses(prev => prev.map(c => c.id === courseId ? { ...c, status: nextStatus } : c));
+      if (previewCourse && previewCourse.id === courseId) {
+        setPreviewCourse(prev => prev ? { ...prev, status: nextStatus } : null);
       }
+      fetchCourses(currentPage);
     } catch (err) {
       console.error('Failed to toggle course status:', err);
     }
@@ -399,19 +278,13 @@ export default function CourseManagement() {
   const handleToggleApplicationCalled = async (courseId: string, currentVal: boolean) => {
     const nextVal = !currentVal;
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/${courseId}`, {
-        method: 'PUT',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ applicationCalled: nextVal })
-      });
-      if (res.ok) {
-        setCourses(prev => prev.map(c => c.id === courseId ? { ...c, applicationCalled: nextVal } : c));
-        if (previewCourse && previewCourse.id === courseId) {
-          setPreviewCourse(prev => prev ? { ...prev, applicationCalled: nextVal } : null);
-        }
-        setSuccessMsg(nextVal ? 'Application intake marked as Called!' : 'Application intake marked as Closed.');
-        setTimeout(() => setSuccessMsg(''), 3000);
+      await courseService.updateCourseFields(courseId, { applicationCalled: nextVal });
+      setCourses(prev => prev.map(c => c.id === courseId ? { ...c, applicationCalled: nextVal } : c));
+      if (previewCourse && previewCourse.id === courseId) {
+        setPreviewCourse(prev => prev ? { ...prev, applicationCalled: nextVal } : null);
       }
+      setSuccessMsg(nextVal ? 'Application intake marked as Called!' : 'Application intake marked as Closed.');
+      setTimeout(() => setSuccessMsg(''), 3000);
     } catch (err) {
       console.error('Failed to toggle application called status:', err);
     }
@@ -420,18 +293,16 @@ export default function CourseManagement() {
   const fetchApplications = async (page = 1) => {
     setAppLoading(true);
     try {
-      let url = `${API_BASE_URL}/courses/admin/applications?page=${page}&limit=12`;
-      if (appSearch) url += `&search=${encodeURIComponent(appSearch)}`;
-      if (appFilterStatus !== 'all') url += `&status=${appFilterStatus}`;
-      if (appFilterCourse !== 'all') url += `&courseId=${appFilterCourse}`;
-
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setApplications(data.data || []);
-        if (data.meta) setAppTotalPages(data.meta.totalPages);
-        if (data.kpis) setAppKpis(data.kpis);
-      }
+      const { items, pagination, kpis: nextAppKpis } = await courseService.getAdminApplications({
+        page,
+        limit: 12,
+        search: appSearch,
+        status: appFilterStatus,
+        courseId: appFilterCourse,
+      });
+      setApplications(items);
+      setAppTotalPages(pagination.totalPages);
+      if (nextAppKpis) setAppKpis(nextAppKpis);
     } catch (err) {
       console.error('Failed to fetch applications:', err);
     } finally {
@@ -441,22 +312,17 @@ export default function CourseManagement() {
 
   const handleUpdateAppStatus = async (appId: string, status: string, remarks?: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/admin/applications/${appId}`, {
-        method: 'PUT',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, ...(remarks !== undefined ? { remarks } : {}) })
+      const updated = await courseService.updateApplication(appId, {
+        status,
+        ...(remarks !== undefined ? { remarks } : {}),
       });
-
-      if (res.ok) {
-        const updated = await res.json();
-        setApplications(prev => prev.map(a => a.id === appId ? { ...a, status: updated.status, remarks: updated.remarks } : a));
-        if (selectedApp && selectedApp.id === appId) {
-          setSelectedApp(prev => prev ? { ...prev, status: updated.status, remarks: updated.remarks } : null);
-        }
-        setSuccessMsg(`Status updated to "${status}".`);
-        setTimeout(() => setSuccessMsg(''), 3000);
-        fetchApplications(appCurrentPage);
+      setApplications(prev => prev.map(a => a.id === appId ? { ...a, status: updated.status, remarks: updated.remarks } : a));
+      if (selectedApp && selectedApp.id === appId) {
+        setSelectedApp(prev => prev ? { ...prev, status: updated.status, remarks: updated.remarks } : null);
       }
+      setSuccessMsg(`Status updated to "${status}".`);
+      setTimeout(() => setSuccessMsg(''), 3000);
+      fetchApplications(appCurrentPage);
     } catch (err) {
       console.error('Failed to update application status:', err);
     }
@@ -470,18 +336,13 @@ export default function CourseManagement() {
       confirmText: 'Delete Application'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/admin/applications/${appId}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        setSuccessMsg('Application deleted successfully.');
-        setTimeout(() => setSuccessMsg(''), 3000);
-        if (isAppDetailModalOpen && selectedApp?.id === appId) {
-          setIsAppDetailModalOpen(false);
-        }
-        fetchApplications(appCurrentPage);
+      await courseService.deleteApplication(appId);
+      setSuccessMsg('Application deleted successfully.');
+      setTimeout(() => setSuccessMsg(''), 3000);
+      if (isAppDetailModalOpen && selectedApp?.id === appId) {
+        setIsAppDetailModalOpen(false);
       }
+      fetchApplications(appCurrentPage);
     } catch (err) {
       console.error(err);
     }
@@ -489,11 +350,8 @@ export default function CourseManagement() {
 
   const fetchEducationTypes = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/types?all=true`);
-      if (res.ok) {
-        const data = await res.json();
-        setEducationTypes(data || []);
-      }
+      const types = await courseService.getEducationTypes();
+      setEducationTypes(types);
     } catch (err) {
       console.error('Failed to fetch education types:', err);
     }
@@ -501,18 +359,12 @@ export default function CourseManagement() {
 
   const fetchCategoriesAndInstructors = async () => {
     try {
-      const [catRes, insRes, jobsRes, levelsRes, typesRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/courses/categories?all=true`),
-        fetch(`${API_BASE_URL}/courses/instructors`),
-        fetch(`${API_BASE_URL}/courses/related-jobs`),
-        fetch(`${API_BASE_URL}/courses/levels`),
-        fetch(`${API_BASE_URL}/courses/types?all=true`)
-      ]);
-      if (catRes.ok) setCategories(await catRes.json());
-      if (insRes.ok) setInstructors(await insRes.json());
-      if (jobsRes.ok) setRelatedJobs(await jobsRes.json());
-      if (levelsRes.ok) setDbLevels(await levelsRes.json());
-      if (typesRes.ok) setEducationTypes(await typesRes.json());
+      const lookups = await courseService.getLookups();
+      setCategories(lookups.categories);
+      setInstructors(lookups.instructors);
+      setRelatedJobs(lookups.relatedJobs);
+      setDbLevels(lookups.levels);
+      setEducationTypes(lookups.educationTypes);
     } catch (err) {
       console.error(err);
     }
@@ -537,25 +389,15 @@ export default function CourseManagement() {
     if (!newJobName.trim()) return;
     setIsSubmittingJob(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/related-jobs`, {
-        method: 'POST',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newJobName.trim() })
-      });
-      if (res.ok) {
-        const created = await res.json();
-        setRelatedJobs(prev => [...prev, created]);
-        setForm(prev => ({ ...prev, relatedJobIds: [...(prev.relatedJobIds || []), created.id] }));
-        setNewJobName('');
-        setSuccessMsg('Job created successfully!');
-        setTimeout(() => setSuccessMsg(''), 3000);
-      } else {
-        const d = await res.json();
-        alert(d.error || 'Failed to create job.');
-      }
+      const created = await courseService.createRelatedJob(newJobName.trim());
+      setRelatedJobs(prev => [...prev, created]);
+      setForm(prev => ({ ...prev, relatedJobIds: [...(prev.relatedJobIds || []), created.id] }));
+      setNewJobName('');
+      setSuccessMsg('Job created successfully!');
+      setTimeout(() => setSuccessMsg(''), 3000);
     } catch (err) {
       console.error(err);
-      alert('Error creating job.');
+      alert(err instanceof Error ? err.message : 'Failed to create job.');
     } finally {
       setIsSubmittingJob(false);
     }
@@ -564,25 +406,15 @@ export default function CourseManagement() {
   const handleUpdateRelatedJob = async (id: string) => {
     if (!editingJobName.trim()) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/related-jobs/${id}`, {
-        method: 'PUT',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: editingJobName.trim() })
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        setRelatedJobs(prev => prev.map(j => j.id === id ? { ...j, name: updated.name } : j));
-        setEditingJobId(null);
-        setEditingJobName('');
-        setSuccessMsg('Job updated successfully!');
-        setTimeout(() => setSuccessMsg(''), 3000);
-      } else {
-        const d = await res.json();
-        alert(d.error || 'Failed to update job.');
-      }
+      const updated = await courseService.updateRelatedJob(id, editingJobName.trim());
+      setRelatedJobs(prev => prev.map(j => j.id === id ? { ...j, name: updated.name } : j));
+      setEditingJobId(null);
+      setEditingJobName('');
+      setSuccessMsg('Job updated successfully!');
+      setTimeout(() => setSuccessMsg(''), 3000);
     } catch (err) {
       console.error(err);
-      alert('Error updating job.');
+      alert(err instanceof Error ? err.message : 'Failed to update job.');
     }
   };
 
@@ -597,22 +429,14 @@ export default function CourseManagement() {
       confirmText: 'Delete Job'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/related-jobs/${id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        setRelatedJobs(prev => prev.filter(j => j.id !== id));
-        setForm(prev => ({ ...prev, relatedJobIds: (prev.relatedJobIds || []).filter(jId => jId !== id) }));
-        setSuccessMsg('Job deleted successfully.');
-        setTimeout(() => setSuccessMsg(''), 3000);
-      } else {
-        const d = await res.json();
-        alert(d.error || 'Failed to delete job.');
-      }
+      await courseService.deleteRelatedJob(id);
+      setRelatedJobs(prev => prev.filter(j => j.id !== id));
+      setForm(prev => ({ ...prev, relatedJobIds: (prev.relatedJobIds || []).filter(jId => jId !== id) }));
+      setSuccessMsg('Job deleted successfully.');
+      setTimeout(() => setSuccessMsg(''), 3000);
     } catch (err) {
       console.error(err);
-      alert('Failed to delete job.');
+      alert(err instanceof Error ? err.message : 'Failed to delete job.');
     }
   };
 
@@ -831,26 +655,14 @@ export default function CourseManagement() {
         fd.append('applicationFile', applicationFile);
       }
 
-      const method = editingId ? 'PUT' : 'POST';
-      const url = editingId ? `${API_BASE_URL}/courses/${editingId}` : `${API_BASE_URL}/courses`;
-
-      const res = await fetch(url, {
-        method,
-        headers: authHeaders,
-        body: fd
-      });
-
-      const resData = await res.json();
-      if (!res.ok) {
-        throw new Error(resData.error || 'Failed to save course.');
-      }
+      await courseService.saveCourse(fd, editingId);
 
       setSuccessMsg(editingId ? 'Course updated successfully!' : 'Course created successfully!');
       setTimeout(() => setSuccessMsg(''), 4000);
       setIsModalOpen(false);
       fetchCourses(currentPage);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'An error occurred while saving.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'An error occurred while saving.');
     } finally {
       setIsSubmitting(false);
     }
@@ -864,67 +676,39 @@ export default function CourseManagement() {
       confirmText: 'Delete Course'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/${id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        setSuccessMsg('Course deleted successfully.');
-        setTimeout(() => setSuccessMsg(''), 4000);
-        fetchCourses(currentPage);
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete course.');
-      }
+      await courseService.deleteCourse(id);
+      setSuccessMsg('Course deleted successfully.');
+      setTimeout(() => setSuccessMsg(''), 4000);
+      fetchCourses(currentPage);
     } catch (err) {
       console.error(err);
-      alert('Failed to delete course.');
+      alert(err instanceof Error ? err.message : 'Failed to delete course.');
     }
   };
 
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/categories`, {
-        method: 'POST',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify(newCatForm)
-      });
-      if (res.ok) {
-        const newCat = await res.json();
-        setCategories(prev => [...prev, newCat]);
-        setForm(prev => ({ ...prev, categoryId: newCat.id }));
-        setIsCategoryModalOpen(false);
-        setNewCatForm({ categoryNameSi: '', categoryNameEn: '', slug: '', iconClass: 'fa-leaf' });
-      } else {
-        const d = await res.json();
-        alert(d.error || 'Failed to create category.');
-      }
+      const newCat = await courseService.createCategory(newCatForm);
+      setCategories(prev => [...prev, newCat]);
+      setForm(prev => ({ ...prev, categoryId: newCat.id }));
+      setIsCategoryModalOpen(false);
+      setNewCatForm({ categoryNameSi: '', categoryNameEn: '', slug: '', iconClass: 'fa-leaf' });
     } catch (err) {
-      alert('Error creating category.');
+      alert(err instanceof Error ? err.message : 'Error creating category.');
     }
   };
 
   const handleCreateInstructor = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/instructors`, {
-        method: 'POST',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify(newInsForm)
-      });
-      if (res.ok) {
-        const newIns = await res.json();
-        setInstructors(prev => [...prev, newIns]);
-        setForm(prev => ({ ...prev, instructorId: newIns.id }));
-        setIsInstructorModalOpen(false);
-        setNewInsForm({ fullName: '', designation: '', phone: '', whatsappNumber: '', email: '', bio: '' });
-      } else {
-        const d = await res.json();
-        alert(d.error || 'Failed to create instructor.');
-      }
+      const newIns = await courseService.createInstructor(newInsForm);
+      setInstructors(prev => [...prev, newIns]);
+      setForm(prev => ({ ...prev, instructorId: newIns.id }));
+      setIsInstructorModalOpen(false);
+      setNewInsForm({ fullName: '', designation: '', phone: '', whatsappNumber: '', email: '', bio: '' });
     } catch (err) {
-      alert('Error creating instructor.');
+      alert(err instanceof Error ? err.message : 'Error creating instructor.');
     }
   };
 
@@ -991,29 +775,15 @@ export default function CourseManagement() {
         fd.append('image', typeImageFile);
       }
 
-      const method = editingType ? 'PUT' : 'POST';
-      const url = editingType
-        ? `${API_BASE_URL}/courses/types/${editingType.id}`
-        : `${API_BASE_URL}/courses/types`;
-
-      const res = await fetch(url, {
-        method,
-        headers: authHeaders,
-        body: fd
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to save education type.');
-      }
+      await courseService.saveEducationType(fd, editingType?.id);
 
       setSuccessMsg(editingType ? 'Education type updated successfully!' : 'Education type created successfully!');
       setTimeout(() => setSuccessMsg(''), 4000);
       setIsTypeModalOpen(false);
       await fetchEducationTypes();
       await fetchCourses(currentPage);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Error saving education type.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Error saving education type.');
     } finally {
       setIsSubmittingType(false);
     }
@@ -1022,14 +792,8 @@ export default function CourseManagement() {
   const handleToggleTypeActive = async (type: EducationType) => {
     try {
       const nextVal = !type.isActive;
-      const res = await fetch(`${API_BASE_URL}/courses/types/${type.id}`, {
-        method: 'PUT',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: nextVal })
-      });
-      if (res.ok) {
-        setEducationTypes(prev => prev.map(t => t.id === type.id ? { ...t, isActive: nextVal } : t));
-      }
+      await courseService.toggleEducationTypeActive(type.id, nextVal);
+      setEducationTypes(prev => prev.map(t => t.id === type.id ? { ...t, isActive: nextVal } : t));
     } catch (err) {
       console.error('Failed to toggle active status:', err);
     }
@@ -1046,21 +810,14 @@ export default function CourseManagement() {
       return;
     }
     try {
-      const res = await fetch(`${API_BASE_URL}/courses/types/${type.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        setSuccessMsg('Education type deleted successfully.');
-        setTimeout(() => setSuccessMsg(''), 4000);
-        await fetchEducationTypes();
-        await fetchCourses(currentPage);
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete education type.');
-      }
+      await courseService.deleteEducationType(type.id);
+      setSuccessMsg('Education type deleted successfully.');
+      setTimeout(() => setSuccessMsg(''), 4000);
+      await fetchEducationTypes();
+      await fetchCourses(currentPage);
     } catch (err) {
       console.error('Delete error:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete education type.');
     }
   };
 

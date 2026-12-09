@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,12 +8,11 @@ import {
   Image as ImageIcon,
   ArrowRight,
   ChevronDown,
-  Search,
   Calendar,
   Clock,
   FileText,
   Landmark,
-  MapPin,
+  MapPin
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -21,12 +20,11 @@ import Pagination from '../../components/admin/Pagination';
 import SEO from '../../components/common/SEO';
 import GoogleAd from '../../components/common/GoogleAd';
 import { useLocalizedPath } from '../../utils/language';
+import { agriNoticeService } from '../../services/agriNotice.service';
 import type {
   AgriNoticeItem,
   AgriNoticeCategoryItem,
 } from '../../admin/components/agriNotice/types';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const stripHtml = (html?: string | null): string => {
   if (!html) return '';
@@ -50,12 +48,13 @@ export default function AgriNotices() {
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
 
   const [searchInput, setSearchInput] = useState(urlSearchQuery);
+  const [prevUrlSearchQuery, setPrevUrlSearchQuery] = useState(urlSearchQuery);
+  if (urlSearchQuery !== prevUrlSearchQuery) {
+    setPrevUrlSearchQuery(urlSearchQuery);
+    setSearchInput(urlSearchQuery);
+  }
   const [isMobileCategoryOpen, setIsMobileCategoryOpen] = useState(false);
   const mobileDropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setSearchInput(urlSearchQuery);
-  }, [urlSearchQuery]);
 
   // Close mobile category dropdown on outside click
   useEffect(() => {
@@ -70,56 +69,62 @@ export default function AgriNotices() {
 
   // Fetch Notice Categories with counts
   useEffect(() => {
-    fetch(`${API_BASE_URL}/agri-notices/categories`)
-      .then((res) => res.json())
-      .then((json) => {
-        const list = json.data || json.items || (Array.isArray(json) ? json : []);
-        setCategories(Array.isArray(list) ? list : []);
-      })
+    const controller = new AbortController();
+    agriNoticeService
+      .getCategories(controller.signal)
+      .then((list) => setCategories(list))
       .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error('Error fetching agri notice categories:', err);
       });
+    return () => controller.abort();
   }, []);
 
   // Fetch Active Agri Notices
   useEffect(() => {
-    setIsLoading(true);
-    const params = new URLSearchParams();
-    params.set('page', currentPage.toString());
-    params.set('limit', '10');
-    params.set('activeOnly', 'true');
+    const controller = new AbortController();
+    let cancelled = false;
 
-    if (selectedCategorySlug) {
-      params.set('categorySlug', selectedCategorySlug);
-    }
-    if (urlSearchQuery.trim()) {
-      params.set('search', urlSearchQuery.trim());
-    }
-
-    fetch(`${API_BASE_URL}/agri-notices?${params.toString()}`)
-      .then((res) => res.json())
-      .then((json) => {
-        const list = json.data || json.items || (Array.isArray(json) ? json : []);
-        setNotices(Array.isArray(list) ? list : []);
-        const meta = json.meta || json.pagination;
-        if (meta) {
-          setTotalNotices(meta.total ?? list.length ?? 0);
-          setTotalPages(meta.totalPages || 1);
-        } else {
-          setTotalNotices(Array.isArray(list) ? list.length : 0);
-          setTotalPages(1);
+    const loadNotices = async () => {
+      setIsLoading(true);
+      try {
+        const result = await agriNoticeService.getNotices({
+          page: currentPage,
+          limit: 10,
+          activeOnly: true,
+          categorySlug: selectedCategorySlug || undefined,
+          search: urlSearchQuery.trim() || undefined,
+          signal: controller.signal,
+        });
+        if (!cancelled) {
+          setNotices(result.items);
+          setTotalNotices(result.pagination.total);
+          setTotalPages(result.pagination.totalPages);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error('Error fetching agri notices:', err);
-        setNotices([]);
-        setTotalNotices(0);
-      })
-      .finally(() => setIsLoading(false));
+        if (!cancelled) {
+          setNotices([]);
+          setTotalNotices(0);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void loadNotices();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [currentPage, selectedCategorySlug, urlSearchQuery]);
 
-  const pick = (en?: string | null, si?: string | null, base?: string | null): string =>
-    isSinhala ? si || en || base || '' : en || base || si || '';
+  const pick = useCallback(
+    (en?: string | null, si?: string | null, base?: string | null): string =>
+      isSinhala ? si || en || base || '' : en || base || si || '',
+    [isSinhala]
+  );
 
   const getTitle = (item: AgriNoticeItem) =>
     pick(item.titleEn, item.titleSi, item.title) || (isSinhala ? 'කෘෂි දැන්වීම' : 'Agri Notice');
@@ -127,8 +132,10 @@ export default function AgriNotices() {
   const getExcerpt = (item: AgriNoticeItem) =>
     stripHtml(pick(item.fullNoticeDetailsEn, item.fullNoticeDetailsSi, item.fullNoticeDetails));
 
-  const getCategoryLabel = (cat?: AgriNoticeCategoryItem | null) =>
-    cat ? pick(cat.nameEn, cat.nameSi, cat.name) : '';
+  const getCategoryLabel = useCallback(
+    (cat?: AgriNoticeCategoryItem | null) => (cat ? pick(cat.nameEn, cat.nameSi, cat.name) : ''),
+    [pick]
+  );
 
   const getMinistry = (item: AgriNoticeItem) =>
     (item.department
@@ -200,7 +207,7 @@ export default function AgriNotices() {
       return getCategoryLabel(activeCategoryObj);
     }
     return selectedCategorySlug;
-  }, [selectedCategorySlug, activeCategoryObj, isSinhala]);
+  }, [selectedCategorySlug, activeCategoryObj, isSinhala, getCategoryLabel]);
 
   const totalAcrossCategories = useMemo(() => {
     const sum = categories.reduce((acc, c) => acc + (c._count?.notices || 0), 0);
@@ -229,22 +236,21 @@ export default function AgriNotices() {
 
       {/* Hero Banner (Same PageHero style as News.tsx) */}
       <PageHero
+        search={{
+          value: searchInput,
+          onSubmit: handleSearchSubmit,
+          onChange: (e) => setSearchInput(e.target.value),
+          placeholder: isSinhala
+                  ? 'අංකය, ශීර්ෂය හෝ ආයතනය සොයන්න...'
+                  : 'Search ref no, title, ministry...',
+        }}
         title={isSinhala ? 'කෘෂි දැන්වීම් හා ටෙන්ඩර්' : 'AGRI NOTICES & TENDERS'}
-        description={
-          isSinhala
-            ? 'කෘෂිකර්ම අමාත්‍යාංශය සහ රාජ්‍ය ආයතන මගින් නිකුත් කරන නිල දැන්වීම්, ටෙන්ඩර් සහ අදාළ ලේඛන එකම තැනකින්.'
-            : 'Official agricultural notices, procurement tenders, gazettes, and downloadable tender documents from Sri Lankan agricultural institutions.'
-        }
-        image="/images/features/agri_notices.jpg"
         gradientColor="#064e3b"
-        icon={Megaphone}
-        badgeBg="bg-emerald-700"
-        waveColor="text-white"
       />
 
       {/* Main Container */}
       <div className="container mx-auto px-4 lg:px-12 py-8 lg:py-12">
-        {/* Top Header Row with Notices Count, Search & Clear Filter */}
+        {/* Notice count and clear filters */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-3 border-b border-gray-100">
           <div className="flex items-center flex-wrap gap-2">
             <p className="text-xs sm:text-sm font-medium text-gray-500 tracking-wide">
@@ -271,35 +277,6 @@ export default function AgriNotices() {
             )}
           </div>
 
-          <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={
-                isSinhala
-                  ? 'අංකය, ශීර්ෂය හෝ ආයතනය සොයන්න...'
-                  : 'Search ref no, title, ministry...'
-              }
-              className="w-full pl-9 pr-8 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-xs text-gray-800 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchInput('');
-                  const newParams = new URLSearchParams(searchParams);
-                  newParams.delete('q');
-                  newParams.set('page', '1');
-                  setSearchParams(newParams);
-                }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </form>
         </div>
 
         {/* Mobile Categories Dropdown (Visible on Mobile/Tablet, Hidden on Desktop lg) */}

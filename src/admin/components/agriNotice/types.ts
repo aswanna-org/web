@@ -1,22 +1,12 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { API_BASE_URL as CORE_API_BASE_URL } from '../../../services/apiClient';
+import { authStorage } from '../../../services/authStorage';
+import { generateSlug } from '../../../utils/slug';
 
-export const getAdminAuthHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('admin_token') || localStorage.getItem('token') || '';
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
+export const API_BASE_URL = CORE_API_BASE_URL;
 
-export const generateFrontendSlug = (text: string): string => {
-  if (!text) return '';
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]+/g, '')
-    .replace(/--+/g, '-')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '');
-};
+export const getAdminAuthHeaders = (): Record<string, string> => authStorage.getAuthHeaders();
+
+export const generateFrontendSlug = (text: string): string => generateSlug(text);
 
 export interface AgriNoticeCategoryItem {
   id: string;

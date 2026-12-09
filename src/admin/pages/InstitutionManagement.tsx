@@ -31,9 +31,14 @@ import CountryMultiSelect from '../components/CountryMultiSelect';
 import RichTextEditor from '../components/RichTextEditor';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
-import type { InstitutionDocument, RegionalCenter } from '../../data/agriInstitutionsData';
+import type { InstitutionDocument } from '../../data/agriInstitutionsData';
+import {
+  institutionService,
+  type BaseInstitution,
+  type SectorType,
+} from '../../services/institution.service';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export type { SectorType };
 
 export interface FormDocument extends InstitutionDocument {
   nameSi?: string;
@@ -54,97 +59,6 @@ export interface FormRegionalCenter {
   locationSi?: string;
   locationEn?: string;
   phone?: string;
-}
-
-export type SectorType = 'gov' | 'pvt' | 'intl';
-
-interface BaseInstitution {
-  id: string;
-  slug: string;
-  sector: string;
-  nameSi?: string | null;
-  nameEn?: string | null;
-  badgeText?: string | null;
-  badgeTextSi?: string | null;
-  badgeTextEn?: string | null;
-  iconClass?: string | null;
-  colorTheme?: string | null;
-  phone?: string | null;
-  shortCode?: string | null;
-  email?: string | null;
-  officeTime?: string | null;
-  officeTimeStart?: string | null;
-  officeTimeEnd?: string | null;
-  descriptionSi?: string | null;
-  descriptionEn?: string | null;
-  fullDescriptionSi?: string | null;
-  fullDescriptionEn?: string | null;
-  website?: string | null;
-  facebookUrl?: string | null;
-  youtubeUrl?: string | null;
-  tiktokUrl?: string | null;
-  linkedinUrl?: string | null;
-  logoUrl?: string | null;
-  order: number;
-  isActive: boolean;
-  createdAt?: string;
-
-  // Gov specific
-  institutionType?: string | null;
-  institutionTypeSi?: string | null;
-  institutionTypeEn?: string | null;
-  ministry?: string | null;
-  ministrySi?: string | null;
-  ministryEn?: string | null;
-  address?: string | null;
-  addressSi?: string | null;
-  addressEn?: string | null;
-
-  // Pvt specific
-  legalEntityType?: string | null;
-  legalEntityTypeSi?: string | null;
-  legalEntityTypeEn?: string | null;
-  parentConglomerate?: string | null;
-  parentConglomerateSi?: string | null;
-  parentConglomerateEn?: string | null;
-  headquartersAddress?: string | null;
-  headquartersAddressSi?: string | null;
-  headquartersAddressEn?: string | null;
-
-  // Intl specific
-  agencyCategory?: string | null;
-  agencyCategorySi?: string | null;
-  agencyCategoryEn?: string | null;
-  globalHQ?: string | null;
-  globalHQSi?: string | null;
-  globalHQEn?: string | null;
-  operatingCountries?: string | null;
-  operatingCountriesSi?: string | null;
-  operatingCountriesEn?: string | null;
-  thematicScope?: string | null;
-  thematicScopeSi?: string | null;
-  thematicScopeEn?: string | null;
-  hasSriLankaOffice?: boolean;
-  slOfficeLocation?: string | null;
-  slOfficeLocationSi?: string | null;
-  slOfficeLocationEn?: string | null;
-  slOfficeAddress?: string | null;
-  slOfficeAddressSi?: string | null;
-  slOfficeAddressEn?: string | null;
-  slMissionAddress?: string | null;
-  slMissionAddressSi?: string | null;
-  slMissionAddressEn?: string | null;
-
-  // Relations
-  services?: any[];
-  productsAndServices?: any[];
-  interventions?: any[];
-  regionalCenters?: RegionalCenter[];
-  dealersAndShowrooms?: RegionalCenter[];
-  projectStations?: RegionalCenter[];
-  documents?: InstitutionDocument[];
-  catalogues?: InstitutionDocument[];
-  reportsAndBriefs?: InstitutionDocument[];
 }
 
 const GOV_INSTITUTION_TYPES = [
@@ -419,24 +333,16 @@ export default function InstitutionManagement() {
   // Fetch Institutions based on active tab
   const fetchInstitutions = () => {
     setIsLoading(true);
-    const searchParam = searchQuery.trim() ? `&search=${encodeURIComponent(searchQuery.trim())}` : '';
-    const url = `${API_BASE_URL}/institutions/${activeTab}?page=${currentPage}&limit=${PAGE_SIZE}${searchParam}`;
-
-    fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to fetch');
-        return res.json();
+    institutionService
+      .getInstitutions(activeTab, {
+        page: currentPage,
+        limit: PAGE_SIZE,
+        search: searchQuery,
       })
-      .then((data) => {
-        const items = data.data || data;
-        setInstitutions(Array.isArray(items) ? items : []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalCount(data.meta.total || 0);
-        } else {
-          setTotalPages(1);
-          setTotalCount(Array.isArray(items) ? items.length : 0);
-        }
+      .then(({ items, pagination }) => {
+        setInstitutions(items);
+        setTotalPages(pagination.totalPages);
+        setTotalCount(pagination.total);
       })
       .catch((err) => {
         console.error('Error fetching institutions:', err);
@@ -765,18 +671,7 @@ export default function InstitutionManagement() {
         }
       });
 
-      const endpoint = `${API_BASE_URL}/institutions/${form.sector}${editingId ? `/${editingId}` : ''}`;
-      const method = editingId ? 'PUT' : 'POST';
-
-      const res = await fetch(endpoint, {
-        method,
-        body: formData
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'Failed to save institution');
-      }
+      await institutionService.saveInstitution(form.sector, formData, editingId);
 
       if (!editingId) {
         clearDraft(form.sector);
@@ -802,10 +697,7 @@ export default function InstitutionManagement() {
     })) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/institutions/${activeTab}/${id}`, {
-        method: 'DELETE'
-      });
-      if (!res.ok) throw new Error('Failed to delete');
+      await institutionService.deleteInstitution(activeTab, id);
       fetchInstitutions();
     } catch (err) {
       console.error('Delete error:', err);

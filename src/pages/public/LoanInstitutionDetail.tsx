@@ -1,69 +1,18 @@
+import { loanService } from '../../services/loan.service';
+import type { PublicLoanInstitutionDetail as InstitutionDetail } from '../../services/loan.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Search,
-  Building2,
   Coins,
   Gift,
-  ShieldCheck,
-  X
+  ShieldCheck
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import PageHero from '../../components/public/PageHero';
 import Card from '../../components/ui/Card';
-
-interface LoanScheme {
-  id: string;
-  slug: string;
-  programNameSi: string | null;
-  programNameEn: string | null;
-  institutionName: string | null;
-  institutionNameSi: string | null;
-  institutionNameEn: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  maxLoanAmount: string | null;
-  annualInterestRate: string | null;
-  repaymentPeriod: string | null;
-  gracePeriod: string | null;
-  benefitOrValue?: string | null;
-  benefitOrValueSi?: string | null;
-  benefitOrValueEn?: string | null;
-  institutionContribution?: number | null;
-  farmerContribution?: number | null;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  closingDate: string | null;
-  isOngoing: boolean;
-  isActive: boolean;
-  sector?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  targetBeneficiary?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  mainBranch?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  subCategory?: { id: string; nameSi: string | null; nameEn: string | null } | null;
-  pdfAttachments?: any[];
-}
-
-interface InstitutionDetail {
-  name: string;
-  nameSi: string | null;
-  nameEn: string | null;
-  slug: string;
-  logoBadgeUrl: string | null;
-  coverBannerUrl: string | null;
-  ministryOrParentOrg: string | null;
-  ministryOrParentOrgSi: string | null;
-  ministryOrParentOrgEn: string | null;
-  authorityAddress: string | null;
-  hotline: string | null;
-  email: string | null;
-  website: string | null;
-  loanCount: number;
-  loans: LoanScheme[];
-}
 
 export default function LoanInstitutionDetail() {
   const { institutionSlug } = useParams<{ institutionSlug: string }>();
@@ -75,20 +24,12 @@ export default function LoanInstitutionDetail() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   useEffect(() => {
     const fetchInstitution = async () => {
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${API_BASE_URL}/loans/public/institutions/${institutionSlug}`);
-        if (!res.ok) {
-          throw new Error('Institution not found');
-        }
-        const json = await res.json();
-        const data = json.data || json.institution;
-        setInstitution(data);
+        setInstitution(await loanService.getPublicInstitution(institutionSlug!));
       } catch (err: any) {
         console.error('Failed to load institution loans:', err);
         setError(err.message || 'Failed to load details');
@@ -100,7 +41,7 @@ export default function LoanInstitutionDetail() {
     if (institutionSlug) {
       fetchInstitution();
     }
-  }, [API_BASE_URL, institutionSlug]);
+  }, [institutionSlug]);
 
   const filteredLoans = useMemo(() => {
     if (!institution?.loans) return [];
@@ -146,11 +87,6 @@ export default function LoanInstitutionDetail() {
   }
 
   const instTitle = isSinhala ? (institution.nameSi || institution.name) : (institution.nameEn || institution.name);
-  const ministryTitle = isSinhala
-    ? (institution.ministryOrParentOrgSi || institution.ministryOrParentOrg)
-    : (institution.ministryOrParentOrgEn || institution.ministryOrParentOrg);
-
-  const bannerImg = institution.coverBannerUrl || 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&q=80&w=1600';
 
   return (
     <div className="min-h-screen bg-[#fbfdfa] flex flex-col">
@@ -161,23 +97,16 @@ export default function LoanInstitutionDetail() {
 
       {/* ── Standard PageHero Section ── */}
       <PageHero
+        search={{
+          value: search,
+          onChange: (e) => setSearch(e.target.value),
+          placeholder: isSinhala ? 'ණය යෝජනා ක්‍රම සොයන්න...' : 'Search schemes...',
+        }}
         title={instTitle}
-        subtitle={ministryTitle || undefined}
-        image={bannerImg}
+        image={institution.coverBannerUrl}
         gradientColor="#054a29"
-        icon={institution.logoBadgeUrl ? undefined : Building2}
-        iconUrl={institution.logoBadgeUrl || undefined}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fbfdfa]"
-      >
-        <Link
-          to="/loans"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'සියලු ආයතන වෙත' : 'All Institutions'}</span>
-        </Link>
-      </PageHero>
+        backTo="/loans"
+      />
 
       {/* ── Search Bar Section ── */}
       <section className="animate-fade-smooth w-full py-4 sm:py-6 bg-[#fbfdfa] border-b border-gray-100">
@@ -193,27 +122,6 @@ export default function LoanInstitutionDetail() {
             </p>
           </div>
 
-          <div className="relative w-full sm:w-80 group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={isSinhala ? 'ණය යෝජනා ක්‍රම සොයන්න...' : 'Search schemes...'}
-              className="w-full pl-10 pr-10 py-2 sm:py-2.5 rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all duration-200 text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
         </div>
       </section>
 

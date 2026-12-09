@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { 
-  Building2, 
   Leaf, 
   Target, 
   Eye, 
@@ -144,13 +143,7 @@ export default function About() {
       {/* ── 1. Page Hero ── */}
       <PageHero
         title={t('aboutPage.title', 'Aswanna Ceylon Agro (PVT) LTD')}
-        subtitle={t('aboutPage.subtitle', 'අප ගැන | ABOUT US')}
-        description={t('aboutPage.desc', 'දශකයක ඩිජිටල් මෙහෙවරක සිට තිරසර කෘෂි පරිවර්තනයක් දක්වා')}
-        image="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80"
         gradientColor="#054a29"
-        icon={Building2}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#faf9f6]"
       />
 
       {/* ── 2. Open Executive Overview & Stats (Clean Flow, No Outer Box Card) ── */}

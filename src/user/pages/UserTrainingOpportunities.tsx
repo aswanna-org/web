@@ -1,3 +1,4 @@
+import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -35,7 +36,6 @@ import AgriOpportunityFormModal from '../../admin/components/agriTrainingOpportu
 import AgriOpportunityViewModal from '../../admin/components/agriTrainingOpportunity/AgriOpportunityViewModal';
 import AgriOpportunityApplicationViewModal from '../../admin/components/agriTrainingOpportunity/AgriOpportunityApplicationViewModal';
 import {
-  API_BASE_URL,
   type AgriOpportunityItem,
   type AgriOpportunityFormOptions,
   type AgriOpportunityApplicationItem,
@@ -73,7 +73,7 @@ const formatWhatsAppHref = (rawPhone: string) => {
 };
 
 export default function UserTrainingOpportunities() {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const { confirm } = useConfirm();
   const { l } = useLocalizedPath();
 
@@ -104,11 +104,6 @@ export default function UserTrainingOpportunities() {
   const [reviewingApp, setReviewingApp] = useState<AgriOpportunityApplicationItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const authHeaders = useCallback((): Record<string, string> => {
-    const t = token || localStorage.getItem('admin_token') || localStorage.getItem('token') || '';
-    return t ? { Authorization: `Bearer ${t}` } : {};
-  }, [token]);
-
   const showToast = (msg: string) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(null), 5000);
@@ -116,17 +111,7 @@ export default function UserTrainingOpportunities() {
 
   const fetchFormOptions = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/form-options`);
-      if (!res.ok) return;
-      const json = await res.json();
-      const data = json.data || json;
-      setOptions({
-        sectors: Array.isArray(data.sectors) ? data.sectors : [],
-        fields: Array.isArray(data.fields) ? data.fields : [],
-        durations: Array.isArray(data.durations) ? data.durations : [],
-        accommodations: Array.isArray(data.accommodations) ? data.accommodations : [],
-        qualifications: Array.isArray(data.qualifications) ? data.qualifications : [],
-      });
+      setOptions(await agriOpportunityService.getFormOptions());
     } catch {
       // ignore
     }
@@ -136,48 +121,31 @@ export default function UserTrainingOpportunities() {
     setLoadingPosts(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/my/listings?limit=100`, {
-        headers: authHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to load your posted training opportunities.');
-      const list = json.data || json.items || [];
-      setOpportunities(Array.isArray(list) ? list : []);
+      setOpportunities(await agriOpportunityService.getMyOpportunities());
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to load your posted opportunities.');
     } finally {
       setLoadingPosts(false);
     }
-  }, [authHeaders]);
+  }, []);
 
   const fetchReceivedApplications = useCallback(async () => {
     setLoadingReceived(true);
     setErrorMsg(null);
     try {
-      const params = new URLSearchParams();
-      if (receivedOppFilter !== 'all') params.append('opportunityId', receivedOppFilter);
-      if (receivedStatusFilter !== 'ALL') params.append('status', receivedStatusFilter);
-      if (receivedSearch.trim()) params.append('search', receivedSearch.trim());
-
-      const res = await fetch(
-        `${API_BASE_URL}/agri-training-opportunity-applications/received?${params.toString()}`,
-        {
-          headers: authHeaders(),
-        }
-      );
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to load received applications.');
-      const list = json.data || json.items || [];
-      setReceivedApps(Array.isArray(list) ? list : []);
-      if (json.stats) {
-        setReceivedStats(json.stats);
-      }
+      const { items, stats } = await agriOpportunityService.getReceivedApplications({
+        opportunityId: receivedOppFilter === 'all' ? undefined : receivedOppFilter,
+        status: receivedStatusFilter === 'ALL' ? undefined : receivedStatusFilter,
+        search: receivedSearch.trim(),
+      });
+      setReceivedApps(items);
+      if (stats) setReceivedStats(stats);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to load received applications.');
     } finally {
       setLoadingReceived(false);
     }
-  }, [authHeaders, receivedOppFilter, receivedStatusFilter, receivedSearch]);
+  }, [receivedOppFilter, receivedStatusFilter, receivedSearch]);
 
   useEffect(() => {
     fetchFormOptions();
@@ -200,12 +168,7 @@ export default function UserTrainingOpportunities() {
     setBusyId(opp.id);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunities/${opp.id}`, {
-        method: 'DELETE',
-        headers: authHeaders(),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to delete opportunity.');
+      await agriOpportunityService.deleteOpportunity(opp.id);
       showToast('Training opportunity deleted successfully.');
       fetchMyOpportunities();
       fetchReceivedApplications();
@@ -223,17 +186,8 @@ export default function UserTrainingOpportunities() {
     setBusyId(app.id);
     setErrorMsg(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/agri-training-opportunity-applications/${app.id}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authHeaders(),
-        },
-        body: JSON.stringify({ status }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to update application status.');
-      showToast(json.message || `Application marked as ${status.toLowerCase()}.`);
+      const { message } = await agriOpportunityService.updateApplicationStatus(app.id, status);
+      showToast(message || `Application marked as ${status.toLowerCase()}.`);
       fetchReceivedApplications();
       fetchMyOpportunities();
     } catch (err: any) {

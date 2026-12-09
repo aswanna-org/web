@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { apiInterceptor } from '../services/apiInterceptor';
+import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import { loadingBus } from '../services/loadingBus';
 import AgroLoader from '../components/common/AgroLoader';
 
 interface LoadingContextType {
@@ -16,23 +16,22 @@ export const LoadingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    // Initialize fetch interceptor
-    apiInterceptor.init();
-
-    // Subscribe to HTTP request lifecycle
-    const unsubscribe = apiInterceptor.subscribe((loading) => {
+    return loadingBus.subscribe((loading) => {
       setIsLoading(loading);
     });
-
-    return unsubscribe;
   }, []);
 
+  const value = useMemo<LoadingContextType>(
+    () => ({ isLoading, setIsLoading }),
+    [isLoading]
+  );
+
   return (
-    <LoadingContext.Provider value={{ isLoading, setIsLoading }}>
+    <LoadingContext.Provider value={value}>
       {children}
 
-      {/* Global Glassmorphic AgroLoader Overlay driven automatically by HTTP Interceptor */}
-      <div 
+      {/* Global Glassmorphic AgroLoader Overlay for opt-in blocking requests */}
+      <div
         className={`fixed inset-0 z-[9999] flex items-center justify-center bg-white/50 backdrop-blur-xl transition-opacity duration-300 ${
           isLoading ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
@@ -51,5 +50,6 @@ export const LoadingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useLoading = () => useContext(LoadingContext);
 export default LoadingProvider;

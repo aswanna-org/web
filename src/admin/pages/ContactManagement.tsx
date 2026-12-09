@@ -16,20 +16,10 @@ import {
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface ContactInquiry {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  service: string | null;
-  message: string;
-  status: 'PENDING' | 'READ' | 'RESPONDED' | 'ARCHIVED';
-  createdAt: string;
-  updatedAt: string;
-}
+import {
+  contactService,
+  type ContactInquiry,
+} from '../../services/contact.service';
 
 const SERVICE_LABELS: Record<string, string> = {
   crop: 'Crop Farming Advisory',
@@ -76,30 +66,24 @@ export default function ContactManagement() {
   const [pendingCount, setPendingCount] = useState(0);
   const pageSize = 12;
 
-  const token = localStorage.getItem('admin_token');
-  const headers = { 
-    'Content-Type': 'application/json', 
-    Authorization: `Bearer ${token}` 
-  };
-
   const fetchInquiries = async (page = currentPage) => {
     setIsLoading(true);
     try {
-      let query = `${API_BASE_URL}/contacts?page=${page}&limit=${pageSize}`;
-      if (search.trim()) query += `&search=${encodeURIComponent(search.trim())}`;
-      if (statusFilter !== 'ALL') query += `&status=${encodeURIComponent(statusFilter)}`;
-
-      const res = await fetch(query, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setInquiries(data.data || []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalItems(data.meta.total || 0);
-          if (data.meta.pendingCount !== undefined) {
-            setPendingCount(data.meta.pendingCount);
-          }
-        }
+      const {
+        items,
+        pagination,
+        pendingCount: nextPendingCount,
+      } = await contactService.getInquiries({
+        page,
+        limit: pageSize,
+        search,
+        status: statusFilter,
+      });
+      setInquiries(items);
+      setTotalPages(pagination.totalPages);
+      setTotalItems(pagination.total);
+      if (nextPendingCount !== undefined) {
+        setPendingCount(nextPendingCount);
       }
     } catch (err) {
       console.error('Failed to fetch inquiries:', err);
@@ -120,22 +104,14 @@ export default function ContactManagement() {
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/contacts/${id}/status`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({ status: newStatus })
-      });
-
-      if (res.ok) {
-        const updated = await res.json();
-        setInquiries(prev => prev.map(item => item.id === id ? { ...item, status: updated.status } : item));
-        if (selectedInquiry && selectedInquiry.id === id) {
-          setSelectedInquiry({ ...selectedInquiry, status: updated.status });
-        }
-        // Update pending count if transitioning to/from PENDING
-        if (newStatus !== 'PENDING' && inquiries.find(i => i.id === id)?.status === 'PENDING') {
-          setPendingCount(prev => Math.max(0, prev - 1));
-        }
+      const updated = await contactService.updateStatus(id, newStatus);
+      setInquiries(prev => prev.map(item => item.id === id ? { ...item, status: updated.status } : item));
+      if (selectedInquiry && selectedInquiry.id === id) {
+        setSelectedInquiry({ ...selectedInquiry, status: updated.status });
+      }
+      // Update pending count if transitioning to/from PENDING
+      if (newStatus !== 'PENDING' && inquiries.find(i => i.id === id)?.status === 'PENDING') {
+        setPendingCount(prev => Math.max(0, prev - 1));
       }
     } catch (err) {
       console.error('Failed to update status:', err);
@@ -150,14 +126,9 @@ export default function ContactManagement() {
       confirmText: 'Delete Inquiry'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/contacts/${id}`, {
-        method: 'DELETE',
-        headers
-      });
-      if (res.ok) {
-        if (selectedInquiry?.id === id) setSelectedInquiry(null);
-        fetchInquiries(currentPage);
-      }
+      await contactService.deleteInquiry(id);
+      if (selectedInquiry?.id === id) setSelectedInquiry(null);
+      fetchInquiries(currentPage);
     } catch (err) {
       console.error('Failed to delete inquiry:', err);
     }
@@ -168,13 +139,10 @@ export default function ContactManagement() {
     // If pending, mark as READ automatically
     if (inquiry.status === 'PENDING') {
       try {
-        const res = await fetch(`${API_BASE_URL}/contacts/${inquiry.id}`, { headers });
-        if (res.ok) {
-          const updated = await res.json();
-          setSelectedInquiry(updated);
-          setInquiries(prev => prev.map(item => item.id === inquiry.id ? { ...item, status: 'READ' } : item));
-          setPendingCount(prev => Math.max(0, prev - 1));
-        }
+        const updated = await contactService.getById(inquiry.id);
+        setSelectedInquiry(updated);
+        setInquiries(prev => prev.map(item => item.id === inquiry.id ? { ...item, status: 'READ' } : item));
+        setPendingCount(prev => Math.max(0, prev - 1));
       } catch (err) {
         console.error('Failed to mark inquiry as read:', err);
       }

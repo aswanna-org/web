@@ -21,51 +21,14 @@ import {
 import { useConfirm } from '../components/ConfirmDialog';
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
+import {
+  socialLinkService,
+  type Platform,
+  type PlatformSubType,
+  type SocialLink,
+} from '../../services/socialLink.service';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-// ─── Types ──────────────────────────────────────────────────────────────────
-
-export interface PlatformSubType {
-  id: string;
-  name: string;
-  slug: string;
-  platformId: string;
-  platform?: { id: string; name: string; slug: string; icon?: string | null; imageUrl?: string | null };
-  _count?: { socialLinks: number };
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Platform {
-  id: string;
-  name: string;
-  slug: string;
-  icon?: string | null;
-  imageUrl?: string | null;
-  subTypes?: PlatformSubType[];
-  _count?: { subTypes: number; socialLinks: number };
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface SocialLink {
-  id: string;
-  title: string;
-  slug: string;
-  hyperlink: string;
-  imageUrl?: string | null;
-  icon?: string | null;
-  description?: string | null;
-  activeState: boolean;
-  order: number;
-  platformId: string;
-  platform?: { id: string; name: string; slug: string; icon?: string | null; imageUrl?: string | null };
-  subTypeId?: string | null;
-  subType?: { id: string; name: string; slug: string } | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type { Platform, PlatformSubType, SocialLink };
 
 type TabKey = 'links' | 'platforms' | 'subtypes';
 
@@ -116,8 +79,6 @@ const formatDisplayDate = (dateStr?: string | null) => {
   const d = new Date(dateStr);
   return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-CA');
 };
-
-const extractList = (json: any): any[] => json?.data || json?.items || (Array.isArray(json) ? json : []);
 
 // ─── Shared UI classes ──────────────────────────────────────────────────────
 
@@ -344,28 +305,17 @@ export default function SocialLinkManagement() {
   const [editingSubTypeId, setEditingSubTypeId] = useState<string | null>(null);
   const [subTypeForm, setSubTypeForm] = useState<SubTypeFormState>(emptySubTypeForm);
 
-  const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-  const authHeaders = { Authorization: token ? `Bearer ${token}` : '' };
-
   // ─── Fetching ─────────────────────────────────────────────────────────────
 
   const fetchAll = async () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const [linksRes, platformsRes, subTypesRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/social-links`, { headers: authHeaders }),
-        fetch(`${API_BASE_URL}/platforms?includeSubTypes=true`, { headers: authHeaders }),
-        fetch(`${API_BASE_URL}/platform-sub-types`, { headers: authHeaders })
-      ]);
-      const [linksJson, platformsJson, subTypesJson] = await Promise.all([
-        linksRes.json(),
-        platformsRes.json(),
-        subTypesRes.json()
-      ]);
-      setLinks(extractList(linksJson));
-      setPlatforms(extractList(platformsJson));
-      setSubTypes(extractList(subTypesJson));
+      const { links: fetchedLinks, platforms: fetchedPlatforms, subTypes: fetchedSubTypes } =
+        await socialLinkService.getAll();
+      setLinks(fetchedLinks);
+      setPlatforms(fetchedPlatforms);
+      setSubTypes(fetchedSubTypes);
     } catch (err: any) {
       console.error('Failed to load social link data:', err);
       setErrorMessage(err.message || 'Failed to load social link data');
@@ -510,14 +460,7 @@ export default function SocialLinkManagement() {
         formData.append('icon', linkForm.icon.trim());
       }
 
-      const url = editingLinkId ? `${API_BASE_URL}/social-links/${editingLinkId}` : `${API_BASE_URL}/social-links`;
-      const res = await fetch(url, {
-        method: editingLinkId ? 'PUT' : 'POST',
-        headers: authHeaders,
-        body: formData
-      });
-      const resData = await res.json();
-      if (!res.ok) throw new Error(resData?.error || 'Failed to save social link');
+      await socialLinkService.saveLink(formData, editingLinkId);
 
       setIsLinkModalOpen(false);
       await fetchAll();
@@ -531,12 +474,7 @@ export default function SocialLinkManagement() {
 
   const handleToggleLinkStatus = async (item: SocialLink) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/social-links/${item.id}/status`, {
-        method: 'PATCH',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' }
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Failed to toggle status');
+      await socialLinkService.toggleLinkStatus(item.id);
       setLinks(prev => prev.map(l => (l.id === item.id ? { ...l, activeState: !l.activeState } : l)));
     } catch (err: any) {
       alert(err.message || 'Failed to update status');
@@ -553,11 +491,7 @@ export default function SocialLinkManagement() {
     if (!ok) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/social-links/${item.id}`, { method: 'DELETE', headers: authHeaders });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data?.error || 'Failed to delete social link');
-      }
+      await socialLinkService.deleteLink(item.id);
       setLinks(prev => prev.filter(l => l.id !== item.id));
       setPlatforms(prev =>
         prev.map(p =>
@@ -622,14 +556,7 @@ export default function SocialLinkManagement() {
         formData.append('icon', platformForm.icon.trim());
       }
 
-      const url = editingPlatformId ? `${API_BASE_URL}/platforms/${editingPlatformId}` : `${API_BASE_URL}/platforms`;
-      const res = await fetch(url, {
-        method: editingPlatformId ? 'PUT' : 'POST',
-        headers: authHeaders,
-        body: formData
-      });
-      const resData = await res.json();
-      if (!res.ok) throw new Error(resData?.error || 'Failed to save platform');
+      await socialLinkService.savePlatform(formData, editingPlatformId);
 
       setIsPlatformModalOpen(false);
       await fetchAll();
@@ -656,11 +583,7 @@ export default function SocialLinkManagement() {
     if (!ok) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/platforms/${item.id}`, { method: 'DELETE', headers: authHeaders });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data?.error || 'Failed to delete platform');
-      }
+      await socialLinkService.deletePlatform(item.id);
       if (platformFilter === item.id) {
         setPlatformFilter('');
         setSubTypeFilter('');
@@ -694,22 +617,13 @@ export default function SocialLinkManagement() {
 
     setIsSaving(true);
     try {
-      const payload: Record<string, string> = {
+      const payload = {
         name: subTypeForm.name.trim(),
-        platformId: subTypeForm.platformId
+        platformId: subTypeForm.platformId,
+        ...(subTypeForm.slug.trim() ? { slug: subTypeForm.slug.trim() } : {})
       };
-      if (subTypeForm.slug.trim()) payload.slug = subTypeForm.slug.trim();
 
-      const url = editingSubTypeId
-        ? `${API_BASE_URL}/platform-sub-types/${editingSubTypeId}`
-        : `${API_BASE_URL}/platform-sub-types`;
-      const res = await fetch(url, {
-        method: editingSubTypeId ? 'PUT' : 'POST',
-        headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const resData = await res.json();
-      if (!res.ok) throw new Error(resData?.error || 'Failed to save sub type');
+      await socialLinkService.saveSubType(payload, editingSubTypeId);
 
       setIsSubTypeModalOpen(false);
       await fetchAll();
@@ -734,14 +648,7 @@ export default function SocialLinkManagement() {
     if (!ok) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/platform-sub-types/${item.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data?.error || 'Failed to delete sub type');
-      }
+      await socialLinkService.deleteSubType(item.id);
       if (subTypeFilter === item.id) setSubTypeFilter('');
       await fetchAll();
     } catch (err: any) {

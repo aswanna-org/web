@@ -1,11 +1,19 @@
+import { nurseryService } from '../../services/nursery.service';
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../../components/public/PageHero';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Sprout, MapPin, X, Plus,
-  ShieldCheck, Truck, MessageSquare,
-  CheckCircle2, RotateCcw, ArrowUpRight
+  Sprout,
+  MapPin,
+  X,
+  Plus,
+  ShieldCheck,
+  Truck,
+  MessageSquare,
+  CheckCircle2,
+  RotateCcw,
+  ArrowUpRight
 } from 'lucide-react';
 import { CardWaveDivider, AswannaLeafBadge } from '../../components/ui/Card';
 import Pagination from '../../components/admin/Pagination';
@@ -13,6 +21,8 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
+import { buildWhatsAppUrl } from '../../utils/phone';
 import PublicNurseryPostModal from '../../components/public/PublicNurseryPostModal';
 import type { NurseryItem, FormDropdownOptions } from '../../admin/components/nursery/types';
 import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
@@ -20,7 +30,8 @@ import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
 export default function PlantFinder() {
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { isAuthenticated, openLoginModal } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   // Nurseries State
   const [nurseries, setNurseries] = useState<NurseryItem[]>([]);
@@ -56,14 +67,11 @@ export default function PlantFinder() {
   const [isNurseryModalOpen, setIsNurseryModalOpen] = useState(false);
   const [showSubmitNotice, setShowSubmitNotice] = useState(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   // Load dropdown options
   useEffect(() => {
-    fetch(`${API_BASE_URL}/nurseries/form-options`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.data) setOptions(json.data);
+    nurseryService.getFormOptions()
+      .then((options) => {
+        if (options) setOptions(options);
       })
       .catch((err) => console.error('Failed to load nursery options:', err));
   }, []);
@@ -84,44 +92,23 @@ export default function PlantFinder() {
   const fetchNurseries = async (page = 1) => {
     try {
       setIsLoading(true);
-      const q = new URLSearchParams();
-      q.append('page', page.toString());
-      q.append('limit', '16');
-      q.append('publicOnly', 'true');
-      q.append('approvalStatus', 'APPROVED');
-      if (debouncedSearch.trim()) q.append('search', debouncedSearch.trim());
-      if (selectedDistrict && selectedDistrict !== 'all') q.append('district', selectedDistrict);
-      if (selectedDsd && selectedDsd !== 'all') q.append('dsd', selectedDsd);
-      if (selectedCategory && selectedCategory !== 'all') q.append('categoryId', selectedCategory);
-      if (selectedCrop && selectedCrop !== 'all') q.append('cropId', selectedCrop);
-      if (selectedVariety && selectedVariety !== 'all') q.append('varietyId', selectedVariety);
-      if (selectedGrade && selectedGrade !== 'all') {
-        if (selectedGrade === 'gov_only') {
-          q.append('isGovRegistered', 'true');
-        } else {
-          q.append('gradeId', selectedGrade);
-        }
-      }
-
-      const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch(`${API_BASE_URL}/nurseries?${q.toString()}`, { headers });
-      if (res.ok) {
-        const json = await res.json();
-        const rawItems = json.data?.items || json.items || json.data || [];
-        const items = Array.isArray(rawItems)
-          ? rawItems.filter((item: any) => item.approvalStatus === 'APPROVED')
-          : [];
-        setNurseries(items);
-        if (json.data?.totalPages || json.meta?.totalPages) {
-          setTotalPages(json.data?.totalPages || json.meta?.totalPages || 1);
-        }
-        if (json.data?.total !== undefined || json.meta?.total !== undefined) {
-          setTotalCount(json.data?.total ?? json.meta?.total ?? items.length);
-        }
-      }
+      const { items, pagination } = await nurseryService.getNurseries({
+        page: page,
+        limit: 16,
+        search: debouncedSearch.trim(),
+        district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+        dsd: selectedDsd === 'all' ? undefined : selectedDsd,
+        categoryId: selectedCategory === 'all' ? undefined : selectedCategory,
+        publicOnly: true,
+        approvalStatus: 'APPROVED',
+        cropId: selectedCrop === 'all' ? undefined : selectedCrop,
+        varietyId: selectedVariety === 'all' ? undefined : selectedVariety,
+        gradeId: selectedGrade === 'all' || selectedGrade === 'gov_only' ? undefined : selectedGrade,
+        isGovRegistered: selectedGrade === 'gov_only' ? 'true' : undefined,
+      });
+      setNurseries(items.filter((item) => item.approvalStatus === 'APPROVED'));
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Failed to fetch plant nurseries:', err);
     } finally {
@@ -245,22 +232,11 @@ export default function PlantFinder() {
     setCurrentPage(1);
   };
 
-  // Contact helpers
-  const cleanPhone = (phone?: string | null) => {
-    if (!phone) return '';
-    return phone.replace(/[^0-9+]/g, '');
-  };
-
-  const getWhatsAppLink = (number?: string | null, name?: string) => {
-    const raw = cleanPhone(number);
-    if (!raw) return '#';
-    let formatted = raw.replace('+', '');
-    if (formatted.startsWith('0')) {
-      formatted = '94' + formatted.slice(1);
-    }
-    const message = encodeURIComponent(`ආයුබෝවන්, මම අස්වැන්න (Aswanna) මගින් ${name || 'ඔබගේ පැළ තවාන'} දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`);
-    return `https://wa.me/${formatted}?text=${message}`;
-  };
+  const getWhatsAppLink = (number?: string | null, name?: string) =>
+    buildWhatsAppUrl(
+      number,
+      `ආයුබෝවන්, මම අස්වැන්න (Aswanna) මගින් ${name || 'ඔබගේ පැළ තවාන'} දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`
+    );
 
   // SEO details
   const pageTitle = isSinhala
@@ -280,17 +256,15 @@ export default function PlantFinder() {
       />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                  ? 'බෝගය, ප්‍රවර්ගය, ප්‍රභේදය, විශේෂතා හෝ තවාන් නම සොයන්න...'
+                  : 'Search by crop, category, variety, specialty, or nursery name...',
+        }}
         title={isSinhala ? 'බෝග සහ පැළ තවාන් සොයන්නා' : 'Plant & Nursery Finder'}
-        description={
-          isSinhala
-            ? 'ඔබේ දේශගුණයට ගැළපෙන බෝග සහ ශ්‍රී ලංකාවේ ලියාපදිංචි ප්‍රමුඛ පැළ තවාන් එකම තැනකින් සොයාගන්න.'
-            : 'Find the best crops and discover verified plant nurseries across Sri Lanka.'
-        }
-        image="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=1600&q=80"
         gradientColor="#006837"
-        icon={Sprout}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">
@@ -323,32 +297,6 @@ export default function PlantFinder() {
         <div className="space-y-3 mb-8">
           
           {/* Top: Spacious, Clean Search Bar */}
-          <div className="relative group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              placeholder={
-                isSinhala
-                  ? 'බෝගය, ප්‍රවර්ගය, ප්‍රභේදය, විශේෂතා හෝ තවාන් නම සොයන්න...'
-                  : 'Search by crop, category, variety, specialty, or nursery name...'
-              }
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                title={isSinhala ? 'සෙවීම ඉවත් කරන්න' : 'Clear search'}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
 
           {/* Bottom: Seamless 6-Dropdown Grid (2 per row on mobile, 3 on tablet, 6 on desktop) */}
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3">

@@ -26,8 +26,8 @@ import type {
 import NurseryFormModal from '../components/nursery/NurseryFormModal';
 import NurseryViewModal from '../components/nursery/NurseryViewModal';
 import NurseryMasterDataTable from '../components/nursery/NurseryMasterDataTable';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { nurseryService } from '../../services/nursery.service';
+import { ApiError } from '../../services/apiClient';
 
 const defaultOptions: FormDropdownOptions = {
   grades: [],
@@ -80,11 +80,9 @@ export default function NurseryManagement() {
   // Fetch form dropdown options
   const fetchFormOptions = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/nurseries/form-options`);
-      if (!res.ok) return;
-      const json = await res.json();
-      if (json.data) {
-        setOptions(json.data);
+      const data = await nurseryService.getFormOptions();
+      if (data) {
+        setOptions(data);
       }
     } catch (err) {
       console.error('Failed to load form options:', err);
@@ -95,27 +93,19 @@ export default function NurseryManagement() {
   const fetchNurseries = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      params.append('page', String(page));
-      params.append('limit', String(limit));
-      if (searchQuery.trim()) params.append('search', searchQuery.trim());
-      if (selectedGrade) params.append('gradeId', selectedGrade);
-      if (selectedReg !== '') params.append('isGovRegistered', selectedReg);
-      if (selectedStatus !== '') params.append('activeOnly', selectedStatus === 'active' ? 'true' : 'false');
-      if (selectedApproval) {
-        params.append('approvalStatus', selectedApproval);
-      } else {
-        params.append('approvalStatus', 'ALL');
-      }
+      const { items, pagination } = await nurseryService.getNurseries({
+        page,
+        limit,
+        search: searchQuery.trim() || undefined,
+        gradeId: selectedGrade || undefined,
+        isGovRegistered: selectedReg !== '' ? selectedReg : undefined,
+        activeOnly: selectedStatus !== '' ? (selectedStatus === 'active' ? 'true' : 'false') : undefined,
+        approvalStatus: selectedApproval || 'ALL'
+      });
 
-      const res = await fetch(`${API_BASE_URL}/nurseries?${params.toString()}`);
-      if (!res.ok) return;
-      const json = await res.json();
-
-      const items = json?.data || json?.items || [];
-      setNurseries(Array.isArray(items) ? items : []);
-      setTotalPages(json?.meta?.totalPages || 1);
-      setTotalCount(json?.meta?.total || items.length || 0);
+      setNurseries(items);
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Failed to load nurseries:', err);
     } finally {
@@ -136,16 +126,8 @@ export default function NurseryManagement() {
   // Handle Nursery Status Toggle
   const handleToggleStatus = async (item: NurseryItem) => {
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/nurseries/${item.id}/toggle-status`, {
-        method: 'PATCH',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
-      if (res.ok) {
-        fetchNurseries();
-      }
+      await nurseryService.toggleNurseryStatus(item.id);
+      fetchNurseries();
     } catch (err) {
       console.error('Failed to toggle status:', err);
     }
@@ -156,22 +138,13 @@ export default function NurseryManagement() {
     if (!window.confirm('Are you sure you want to delete this nursery and its associated data?')) return;
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/nurseries/${id}`, {
-        method: 'DELETE',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        alert(json.error || 'Failed to delete nursery.');
-        return;
-      }
-
+      await nurseryService.deleteNursery(id);
       fetchNurseries();
     } catch (err) {
+      if (err instanceof ApiError) {
+        alert(err.message || 'Failed to delete nursery.');
+        return;
+      }
       console.error('Failed to delete nursery:', err);
     }
   };
@@ -191,48 +164,25 @@ export default function NurseryManagement() {
     }
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      let url = `${API_BASE_URL}/nurseries/${item.id}`;
-      let body: any = { approvalStatus: newStatus };
-
-      if (newStatus === 'APPROVED') {
-        url = `${API_BASE_URL}/nurseries/${item.id}/approve`;
-        body = {};
-      } else if (newStatus === 'REJECTED') {
-        url = `${API_BASE_URL}/nurseries/${item.id}/reject`;
-        body = { rejectionReason };
-      } else {
-        body = { approvalStatus: 'PENDING', rejectionReason: null };
-      }
-
-      const res = await fetch(url, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(body)
-      });
-
-      if (res.ok) {
-        setNurseries((prev) =>
-          prev.map((n) =>
-            n.id === item.id
-              ? {
-                  ...n,
-                  approvalStatus: newStatus,
-                  rejectionReason: newStatus === 'REJECTED' ? rejectionReason : null
-                }
-              : n
-          )
-        );
-      } else {
-        const json = await res.json().catch(() => ({}));
-        alert(json.error || 'Failed to update approval status.');
-      }
+      await nurseryService.updateApprovalStatus(item.id, newStatus, rejectionReason);
+      setNurseries((prev) =>
+        prev.map((n) =>
+          n.id === item.id
+            ? {
+                ...n,
+                approvalStatus: newStatus,
+                rejectionReason: newStatus === 'REJECTED' ? rejectionReason : null
+              }
+            : n
+        )
+      );
     } catch (err) {
-      console.error('Failed to update approval status:', err);
-      alert('An error occurred while updating approval status.');
+      if (err instanceof ApiError) {
+        alert(err.message || 'Failed to update approval status.');
+      } else {
+        console.error('Failed to update approval status:', err);
+        alert('An error occurred while updating approval status.');
+      }
     }
   };
 

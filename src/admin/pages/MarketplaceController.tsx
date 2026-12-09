@@ -24,64 +24,11 @@ import { getDistricts, type District } from 'sl-gnd-dsd-districts';
 import MarketplaceCategoryModal from '../components/marketplace/MarketplaceCategoryModal';
 import MarketplaceFormModal from '../components/marketplace/MarketplaceFormModal';
 import MarketplaceViewModal from '../components/marketplace/MarketplaceViewModal';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface MarketplaceImage {
-  id: string;
-  imageUrl: string;
-  isPrimary: boolean;
-  slug: string;
-  activeState: boolean;
-}
-
-interface MarketplaceCategory {
-  id: string;
-  nameEn: string;
-  nameSi: string;
-  slug: string;
-  imageUrl?: string | null;
-  activeState: boolean;
-  _count?: { marketplaces: number };
-}
-
-interface Marketplace {
-  id: string;
-  slug: string;
-  titleEn: string;
-  titleSi: string;
-  districtEn: string;
-  districtSi: string;
-  locationEn?: string | null;
-  locationSi?: string | null;
-  priceEn?: string | null;
-  priceSi?: string | null;
-  phoneNumber?: string | null;
-  ownerNameEn?: string | null;
-  ownerNameSi?: string | null;
-  descriptionEn?: string | null;
-  descriptionSi?: string | null;
-  activeState: boolean;
-  isPublished: boolean;
-  categoryId: string;
-  createdAt: string;
-  updatedAt?: string;
-  category?: {
-    id: string;
-    nameEn: string;
-    nameSi: string;
-    slug: string;
-    imageUrl?: string | null;
-  };
-  user?: {
-    id: string;
-    name: string;
-    email: string;
-    avatar?: string | null;
-    role: string;
-  } | null;
-  images?: MarketplaceImage[];
-}
+import {
+  marketplaceService,
+  type Marketplace,
+  type MarketplaceCategory,
+} from '../../services/marketplace.service';
 
 export default function MarketplaceController() {
   const { confirm } = useConfirm();
@@ -160,27 +107,13 @@ export default function MarketplaceController() {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  const getAuthHeaders = () => {
-    const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-    return {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}` } : {})
-    };
-  };
-
   // Fetch Categories
   const fetchCategories = useCallback(async () => {
     setIsLoadingCategories(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/categories`, {
-        headers: getAuthHeaders()
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const data: MarketplaceCategory[] = json.data || [];
-        setCategories(data);
-        setStats((prev) => ({ ...prev, categoriesCount: data.length }));
-      }
+      const data = await marketplaceService.getCategories();
+      setCategories(data);
+      setStats((prev) => ({ ...prev, categoriesCount: data.length }));
     } catch (err) {
       console.error('Failed to fetch categories:', err);
     } finally {
@@ -192,56 +125,33 @@ export default function MarketplaceController() {
   const fetchListings = useCallback(async () => {
     setIsLoadingListings(true);
     try {
-      const params = new URLSearchParams();
-      params.append('page', String(currentPage));
-      params.append('limit', String(itemsPerPage));
-      params.append('activeOnly', 'false');
-
-      if (debouncedSearch.trim()) {
-        params.append('search', debouncedSearch.trim());
-      }
-      if (selectedCategory !== 'ALL') {
-        params.append('categoryId', selectedCategory);
-      }
-      if (selectedDistrict !== 'ALL') {
-        params.append('districtEn', selectedDistrict);
-      }
-
-      if (activeTab === 'pending') {
-        params.append('isPublished', 'false');
-      }
-
-      const res = await fetch(`${API_BASE_URL}/marketplace?${params.toString()}`, {
-        headers: getAuthHeaders()
+      const { items: rawItems, pagination } = await marketplaceService.getListings({
+        page: currentPage,
+        limit: itemsPerPage,
+        activeOnly: false,
+        search: debouncedSearch.trim() || undefined,
+        categoryId: selectedCategory !== 'ALL' ? selectedCategory : undefined,
+        districtEn: selectedDistrict !== 'ALL' ? selectedDistrict : undefined,
+        isPublished: activeTab === 'pending' ? false : undefined,
       });
 
-      if (res.ok) {
-        const json = await res.json();
-        let items: Marketplace[] = Array.isArray(json.data)
-          ? json.data
-          : Array.isArray(json.items)
-          ? json.items
-          : Array.isArray(json)
-          ? json
-          : [];
-
-        if (statusFilter === 'ACTIVE') {
-          items = items.filter((i) => i.activeState);
-        } else if (statusFilter === 'INACTIVE') {
-          items = items.filter((i) => !i.activeState);
-        }
-
-        setListings(items);
-        const total = json.meta?.total ?? json.pagination?.total ?? items.length;
-        const totalP = json.meta?.totalPages ?? json.pagination?.totalPages ?? 1;
-        setTotalListings(total);
-        setTotalPages(totalP);
-      } else {
-        showError('Failed to load listings from server');
+      let items = rawItems;
+      if (statusFilter === 'ACTIVE') {
+        items = items.filter((i) => i.activeState);
+      } else if (statusFilter === 'INACTIVE') {
+        items = items.filter((i) => !i.activeState);
       }
+
+      setListings(items);
+      setTotalListings(pagination.total);
+      setTotalPages(pagination.totalPages);
     } catch (err) {
       console.error('Failed to fetch listings:', err);
-      showError('Could not reach server to load listings.');
+      showError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not reach server to load listings.'
+      );
     } finally {
       setIsLoadingListings(false);
     }
@@ -250,23 +160,12 @@ export default function MarketplaceController() {
   // Overall Stats
   const fetchOverallStats = useCallback(async () => {
     try {
-      const [allRes, pendingRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/marketplace?limit=1&activeOnly=false`, { headers: getAuthHeaders() }),
-        fetch(`${API_BASE_URL}/marketplace?limit=1&activeOnly=false&isPublished=false`, { headers: getAuthHeaders() })
-      ]);
-
-      const allData = allRes.ok ? await allRes.json() : null;
-      const pendingData = pendingRes.ok ? await pendingRes.json() : null;
-
-      const total = allData?.meta?.total ?? allData?.pagination?.total ?? (allData?.data?.length || allData?.items?.length || 0);
-      const pending = pendingData?.meta?.total ?? pendingData?.pagination?.total ?? (pendingData?.data?.length || pendingData?.items?.length || 0);
-      const published = Math.max(0, total - pending);
-
+      const { total, published, pending } = await marketplaceService.getOverallStats();
       setStats((prev) => ({
         ...prev,
         total,
         published,
-        pending
+        pending,
       }));
     } catch (err) {
       console.error('Failed to fetch stats:', err);
@@ -288,32 +187,22 @@ export default function MarketplaceController() {
   const handleTogglePublish = async (id: string, currentPublished: boolean) => {
     setActionLoadingId(id);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/${id}/publish`, {
-        method: 'PATCH',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ isPublished: !currentPublished })
-      });
-
-      if (res.ok) {
-        setListings((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, isPublished: !currentPublished } : item))
-        );
-        if (viewingItem && viewingItem.id === id) {
-          setViewingItem({ ...viewingItem, isPublished: !currentPublished });
-        }
-        showSuccess(
-          !currentPublished
-            ? 'Listing approved & published successfully!'
-            : 'Listing unpublished successfully.'
-        );
-        fetchOverallStats();
-      } else {
-        const data = await res.json();
-        showError(data.error || 'Failed to update approval status');
+      await marketplaceService.togglePublish(id, !currentPublished);
+      setListings((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, isPublished: !currentPublished } : item))
+      );
+      if (viewingItem && viewingItem.id === id) {
+        setViewingItem({ ...viewingItem, isPublished: !currentPublished });
       }
+      showSuccess(
+        !currentPublished
+          ? 'Listing approved & published successfully!'
+          : 'Listing unpublished successfully.'
+      );
+      fetchOverallStats();
     } catch (err) {
       console.error('Error toggling publish status:', err);
-      showError('Network error while updating approval status');
+      showError(err instanceof Error && err.message ? err.message : 'Failed to update approval status');
     } finally {
       setActionLoadingId(null);
     }
@@ -323,23 +212,14 @@ export default function MarketplaceController() {
   const handleToggleActive = async (id: string, currentActive: boolean) => {
     setActionLoadingId(id);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/${id}/status`, {
-        method: 'PATCH',
-        headers: getAuthHeaders()
-      });
-
-      if (res.ok) {
-        setListings((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, activeState: !currentActive } : item))
-        );
-        showSuccess(`Listing status updated to ${!currentActive ? 'Active' : 'Inactive'}.`);
-      } else {
-        const data = await res.json();
-        showError(data.error || 'Failed to update active state');
-      }
+      await marketplaceService.toggleStatus(id);
+      setListings((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, activeState: !currentActive } : item))
+      );
+      showSuccess(`Listing status updated to ${!currentActive ? 'Active' : 'Inactive'}.`);
     } catch (err) {
       console.error('Error toggling active status:', err);
-      showError('Network error while updating active state');
+      showError(err instanceof Error && err.message ? err.message : 'Failed to update active state');
     } finally {
       setActionLoadingId(null);
     }
@@ -359,26 +239,17 @@ export default function MarketplaceController() {
 
     setActionLoadingId(item.id);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/${item.id}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders()
-      });
-
-      if (res.ok) {
-        setListings((prev) => prev.filter((i) => i.id !== item.id));
-        showSuccess('Listing deleted successfully.');
-        fetchOverallStats();
-        if (viewingItem?.id === item.id) {
-          setIsViewModalOpen(false);
-          setViewingItem(null);
-        }
-      } else {
-        const data = await res.json();
-        showError(data.error || 'Failed to delete listing');
+      await marketplaceService.deleteListing(item.id);
+      setListings((prev) => prev.filter((i) => i.id !== item.id));
+      showSuccess('Listing deleted successfully.');
+      fetchOverallStats();
+      if (viewingItem?.id === item.id) {
+        setIsViewModalOpen(false);
+        setViewingItem(null);
       }
     } catch (err) {
       console.error('Error deleting listing:', err);
-      showError('Network error while deleting listing');
+      showError(err instanceof Error && err.message ? err.message : 'Failed to delete listing');
     } finally {
       setActionLoadingId(null);
     }
@@ -388,22 +259,14 @@ export default function MarketplaceController() {
   const handleToggleCategoryActive = async (cat: MarketplaceCategory) => {
     setActionLoadingId(cat.id);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/categories/${cat.id}/status`, {
-        method: 'PATCH',
-        headers: getAuthHeaders()
-      });
-
-      if (res.ok) {
-        setCategories((prev) =>
-          prev.map((c) => (c.id === cat.id ? { ...c, activeState: !cat.activeState } : c))
-        );
-        showSuccess(`Category status updated to ${!cat.activeState ? 'Active' : 'Inactive'}.`);
-      } else {
-        const data = await res.json();
-        showError(data.error || 'Failed to update category status');
-      }
+      await marketplaceService.toggleCategoryStatus(cat.id);
+      setCategories((prev) =>
+        prev.map((c) => (c.id === cat.id ? { ...c, activeState: !cat.activeState } : c))
+      );
+      showSuccess(`Category status updated to ${!cat.activeState ? 'Active' : 'Inactive'}.`);
     } catch (err) {
       console.error('Error toggling category status:', err);
+      showError(err instanceof Error && err.message ? err.message : 'Failed to update category status');
     } finally {
       setActionLoadingId(null);
     }
@@ -423,21 +286,13 @@ export default function MarketplaceController() {
 
     setActionLoadingId(cat.id);
     try {
-      const res = await fetch(`${API_BASE_URL}/marketplace/categories/${cat.id}`, {
-        method: 'DELETE',
-        headers: getAuthHeaders()
-      });
-
-      if (res.ok) {
-        setCategories((prev) => prev.filter((c) => c.id !== cat.id));
-        showSuccess('Category deleted successfully.');
-        fetchOverallStats();
-      } else {
-        const data = await res.json();
-        showError(data.error || 'Failed to delete category');
-      }
+      await marketplaceService.deleteCategory(cat.id);
+      setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+      showSuccess('Category deleted successfully.');
+      fetchOverallStats();
     } catch (err) {
       console.error('Error deleting category:', err);
+      showError(err instanceof Error && err.message ? err.message : 'Failed to delete category');
     } finally {
       setActionLoadingId(null);
     }

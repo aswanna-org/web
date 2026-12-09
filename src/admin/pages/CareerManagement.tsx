@@ -12,158 +12,17 @@ import { useConfirm } from '../components/ConfirmDialog';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { formatExternalUrl } from '../../utils/urlHelper';
 import { SRI_LANKA_PROVINCES, getDistrictsForProvince, getDSDsForDistrict, getGNDsForDSD } from '../../data/sriLankaLocations';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-// --- Interfaces ---
-interface DailyWageSkill {
-  id: string;
-  name: string;
-  nameSi: string;
-  order: number;
-  isActive: boolean;
-  createdAt?: string;
-  _count?: { workers: number };
-}
-
-interface DailyWageWorker {
-  id: string;
-  fullName: string;
-  phone: string;
-  province: string;
-  district: string;
-  dsDivision: string;
-  gnDivision: string;
-  expectedWage?: string | null;
-  experience?: string | null;
-  notes?: string | null;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  isActive: boolean;
-  createdAt: string;
-  skills: { skill: DailyWageSkill }[];
-}
-
-interface Ministry {
-  id: string;
-  name: string;
-  nameSi?: string | null;
-  institutions?: Institution[];
-  _count?: { institutions: number };
-}
-
-interface Institution {
-  id: string;
-  name: string;
-  nameSi?: string | null;
-  ministryId?: string | null;
-  ministry?: Ministry;
-  _count?: { jobs: number };
-}
-
-interface JobCategory {
-  id: string;
-  slug?: string;
-  name: string;
-  nameSi?: string | null;
-  image?: string | null;
-  _count?: { jobs: number };
-}
-
-interface SalaryDetail {
-  id?: string;
-  jobPostId?: string;
-  salaryCode?: string | null;
-  basicSalary?: string | null;
-  basicSalarySi?: string | null;
-  salaryScale?: string | null;
-  salaryScaleSi?: string | null;
-  allowances?: string | null;
-  allowancesSi?: string | null;
-  salaryDisplay?: string | null;
-  salaryDisplaySi?: string | null;
-}
-
-interface EligibilityCriteria {
-  id?: string;
-  jobPostId?: string;
-  ageLimit?: string | null;
-  ageLimitSi?: string | null;
-  ageRelaxation?: string | null;
-  ageRelaxationSi?: string | null;
-  qualifications?: string | null;
-  qualificationsSi?: string | null;
-  basicExperience?: string | null;
-  basicExperienceSi?: string | null;
-}
-
-interface SelectionProcedure {
-  id?: string;
-  jobPostId?: string;
-  method?: string | null;
-  methodSi?: string | null;
-  examDetails?: string | null;
-  examDetailsSi?: string | null;
-}
-
-interface ApplicationDetail {
-  id?: string;
-  jobPostId?: string;
-  gazetteNo?: string | null;
-  gazetteDate?: string | null;
-  examFee?: string | null;
-  examFeeSi?: string | null;
-  gazetteUrl?: string | null;
-  gazetteUrlSi?: string | null;
-  specimenAppUrl?: string | null;
-  specimenAppUrlSi?: string | null;
-  postalAddress?: string | null;
-  postalAddressSi?: string | null;
-  envelopeMarking?: string | null;
-  envelopeMarkingSi?: string | null;
-  submissionDetails?: string | null;
-  submissionDetailsSi?: string | null;
-  applyLink?: string | null;
-}
-
-interface JobPost {
-  id: string;
-  slug: string;
-  designation: string;
-  designationSi?: string | null;
-  userId?: string | null;
-  user?: { id: string; name: string; email: string; role: string } | null;
-  jobCategoryId: string;
-  jobCategory?: JobCategory;
-  institutionId?: string | null;
-  institution?: Institution | null;
-  serviceCategory?: string | null;
-  serviceCategorySi?: string | null;
-  jobNature?: string | null;
-  jobNatureSi?: string | null;
-  serviceConditions?: string | null;
-  serviceConditionsSi?: string | null;
-  recruitmentType?: string | null;
-  recruitmentTypeSi?: string | null;
-  companyName?: string | null;
-  companyNameSi?: string | null;
-  governingMinistry?: string | null;
-  governingMinistrySi?: string | null;
-  agency?: string | null;
-  agencySi?: string | null;
-  country?: string | null;
-  countrySi?: string | null;
-  applyLink?: string | null;
-  bannerImage?: string | null;
-  expiryDate: string;
-  approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  salaryDetails?: SalaryDetail | null;
-  eligibility?: EligibilityCriteria | null;
-  selectionProcedure?: SelectionProcedure | null;
-  applicationInfo?: ApplicationDetail | null;
-}
+import { API_BASE_URL } from '../../services/apiClient';
+import { generateSlug } from '../../utils/slug';
+import {
+  careerService,
+  type DailyWageSkill,
+  type DailyWageWorker,
+  type Institution,
+  type JobCategory,
+  type JobPost,
+  type Ministry,
+} from '../../services/career.service';
 
 const JOB_NATURE_OPTIONS = [
   { label: 'ස්ථිර (Permanent)', en: 'Permanent', si: 'ස්ථිර' },
@@ -381,23 +240,13 @@ export default function CareerManagement() {
   const [institutionNameSi, setInstitutionNameSi] = useState('');
   const [institutionMinistryId, setInstitutionMinistryId] = useState<string>('');
 
-  const token = localStorage.getItem('admin_token');
-  const authHeaders = useMemo(() => ({
-    Authorization: `Bearer ${token}`
-  }), [token]);
-
   // --- Fetch Lookups ---
   const fetchLookups = async () => {
     try {
-      const [catsRes, minsRes, instsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/careers/categories`),
-        fetch(`${API_BASE_URL}/careers/ministries`),
-        fetch(`${API_BASE_URL}/careers/institutions`)
-      ]);
-
-      if (catsRes.ok) setCategories(await catsRes.json());
-      if (minsRes.ok) setMinistries(await minsRes.json());
-      if (instsRes.ok) setInstitutions(await instsRes.json());
+      const lookups = await careerService.getLookups();
+      setCategories(lookups.categories);
+      setMinistries(lookups.ministries);
+      setInstitutions(lookups.institutions);
     } catch (err) {
       console.error('Failed to fetch lookups:', err);
     }
@@ -407,11 +256,8 @@ export default function CareerManagement() {
   const fetchSkills = async () => {
     setIsLoadingSkills(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-skills`);
-      if (res.ok) {
-        const data = await res.json();
-        setSkillsList(data || []);
-      }
+      const data = await careerService.getSkills();
+      setSkillsList(data);
     } catch (err) {
       console.error('Failed to fetch skills:', err);
     } finally {
@@ -423,17 +269,15 @@ export default function CareerManagement() {
   const fetchWorkers = async (page = 1) => {
     setIsLoadingWorkers(true);
     try {
-      let url = `${API_BASE_URL}/careers/daily-wage-workers?page=${page}&limit=12&status=${workersStatusFilter}`;
-      if (workersSearch.trim()) url += `&search=${encodeURIComponent(workersSearch.trim())}`;
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setWorkers(data.data || []);
-        if (data.meta) {
-          setWorkersTotalPages(data.meta.totalPages || 1);
-          setWorkersTotalItems(data.meta.total || 0);
-        }
-      }
+      const { items, pagination } = await careerService.getWorkers({
+        page,
+        limit: 12,
+        status: workersStatusFilter,
+        search: workersSearch,
+      });
+      setWorkers(items);
+      setWorkersTotalPages(pagination.totalPages);
+      setWorkersTotalItems(pagination.total);
     } catch (err) {
       console.error('Failed to fetch workers:', err);
     } finally {
@@ -445,20 +289,16 @@ export default function CareerManagement() {
   const fetchJobs = async (page = 1) => {
     setIsLoadingJobs(true);
     try {
-      let url = `${API_BASE_URL}/careers/jobs?page=${page}&limit=12`;
-      if (filterApproval !== 'ALL') url += `&approvalStatus=${filterApproval}`;
-      if (filterCategory !== 'ALL') url += `&jobCategoryId=${filterCategory}`;
-      if (search.trim()) url += `&search=${encodeURIComponent(search.trim())}`;
-
-      const res = await fetch(url, { headers: authHeaders });
-      if (res.ok) {
-        const data = await res.json();
-        setJobs(data.data || []);
-        if (data.meta) {
-          setTotalPages(data.meta.totalPages || 1);
-          setTotalJobs(data.meta.total || 0);
-        }
-      }
+      const { items, pagination } = await careerService.getJobs({
+        page,
+        limit: 12,
+        approvalStatus: filterApproval,
+        jobCategoryId: filterCategory,
+        search,
+      });
+      setJobs(items);
+      setTotalPages(pagination.totalPages);
+      setTotalJobs(pagination.total);
     } catch (err) {
       console.error('Failed to fetch jobs:', err);
     } finally {
@@ -662,25 +502,12 @@ export default function CareerManagement() {
     }
     setIsSavingWorker(true);
     try {
-      const method = editingWorkerId ? 'PUT' : 'POST';
-      const url = editingWorkerId
-        ? `${API_BASE_URL}/careers/daily-wage-workers/${editingWorkerId}`
-        : `${API_BASE_URL}/careers/daily-wage-workers`;
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify(workerForm)
-      });
-      if (res.ok) {
-        setIsWorkerModalOpen(false);
-        fetchWorkers(workersPage);
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to save worker');
-      }
+      await careerService.saveWorker(workerForm, editingWorkerId);
+      setIsWorkerModalOpen(false);
+      fetchWorkers(workersPage);
     } catch (err) {
       console.error('Error saving worker:', err);
+      alert(err instanceof Error ? err.message : 'Failed to save worker');
     } finally {
       setIsSavingWorker(false);
     }
@@ -689,14 +516,8 @@ export default function CareerManagement() {
 
   const handleToggleWorkerActive = async (worker: DailyWageWorker) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-workers/${worker.id}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ isActive: !worker.isActive })
-      });
-      if (res.ok) {
-        setWorkers(workers.map(w => w.id === worker.id ? { ...w, isActive: !w.isActive } : w));
-      }
+      await careerService.toggleWorkerActive(worker.id, !worker.isActive);
+      setWorkers(workers.map(w => w.id === worker.id ? { ...w, isActive: !w.isActive } : w));
     } catch (err) {
       console.error('Error toggling worker status:', err);
     }
@@ -710,18 +531,11 @@ export default function CareerManagement() {
       confirmText: 'Delete Worker'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-workers/${worker.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        fetchWorkers(workersPage);
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete worker');
-      }
+      await careerService.deleteWorker(worker.id);
+      fetchWorkers(workersPage);
     } catch (err) {
       console.error('Error deleting worker:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete worker');
     }
   };
 
@@ -751,25 +565,12 @@ export default function CareerManagement() {
     }
     setIsSavingSkill(true);
     try {
-      const method = editingSkillId ? 'PUT' : 'POST';
-      const url = editingSkillId
-        ? `${API_BASE_URL}/careers/daily-wage-skills/${editingSkillId}`
-        : `${API_BASE_URL}/careers/daily-wage-skills`;
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify(skillForm)
-      });
-      if (res.ok) {
-        setIsSkillModalOpen(false);
-        fetchSkills();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to save skill');
-      }
+      await careerService.saveSkill(skillForm, editingSkillId);
+      setIsSkillModalOpen(false);
+      fetchSkills();
     } catch (err) {
       console.error('Error saving skill:', err);
+      alert(err instanceof Error ? err.message : 'Failed to save skill');
     } finally {
       setIsSavingSkill(false);
     }
@@ -783,28 +584,12 @@ export default function CareerManagement() {
       confirmText: 'Delete Skill'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/daily-wage-skills/${skill.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        fetchSkills();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete skill');
-      }
+      await careerService.deleteSkill(skill.id);
+      fetchSkills();
     } catch (err) {
       console.error('Error deleting skill:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete skill');
     }
-  };
-
-  const generateSlug = (val: string) => {
-    return (val || '')
-      .toString()
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)+/g, '');
   };
 
   // --- Job Form Handlers ---
@@ -1021,27 +806,12 @@ export default function CareerManagement() {
       if (specimenAppFile) formData.append('specimenAppFile', specimenAppFile);
       if (specimenAppFileSi) formData.append('specimenAppFileSi', specimenAppFileSi);
 
-      const method = editingJobId ? 'PUT' : 'POST';
-      const url = editingJobId
-        ? `${API_BASE_URL}/careers/jobs/${editingJobId}`
-        : `${API_BASE_URL}/careers/jobs`;
-
-      const res = await fetch(url, {
-        method,
-        headers: authHeaders,
-        body: formData
-      });
-
-      if (res.ok) {
-        setIsJobModalOpen(false);
-        fetchJobs(currentPage);
-      } else {
-        const errorData = await res.json();
-        alert(errorData.error || 'Failed to save job post');
-      }
+      await careerService.saveJob(formData, editingJobId);
+      setIsJobModalOpen(false);
+      fetchJobs(currentPage);
     } catch (err) {
       console.error('Error saving job:', err);
-      alert('An unexpected error occurred while saving the job.');
+      alert(err instanceof Error ? err.message : 'An unexpected error occurred while saving the job.');
     } finally {
       setIsSavingJob(false);
     }
@@ -1049,14 +819,8 @@ export default function CareerManagement() {
 
   const handleToggleActive = async (job: JobPost) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/jobs/${job.id}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ isActive: !job.isActive })
-      });
-      if (res.ok) {
-        setJobs(jobs.map(j => (j.id === job.id ? { ...j, isActive: !j.isActive } : j)));
-      }
+      await careerService.toggleJobActive(job.id, !job.isActive);
+      setJobs(jobs.map(j => (j.id === job.id ? { ...j, isActive: !j.isActive } : j)));
     } catch (err) {
       console.error('Failed to toggle job status:', err);
     }
@@ -1071,13 +835,8 @@ export default function CareerManagement() {
       confirmText: 'Delete Job'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/jobs/${jobId}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        fetchJobs(currentPage);
-      }
+      await careerService.deleteJob(jobId);
+      fetchJobs(currentPage);
     } catch (err) {
       console.error('Failed to delete job:', err);
     }
@@ -1088,53 +847,36 @@ export default function CareerManagement() {
     e.preventDefault();
     if (!categoryName.trim() && !categoryNameSi.trim()) return;
     try {
-      const method = editingCategoryId ? 'PUT' : 'POST';
-      const url = editingCategoryId ? `${API_BASE_URL}/careers/categories/${editingCategoryId}` : `${API_BASE_URL}/careers/categories`;
-      
-      let res;
       if (categoryImageFile) {
         const formData = new FormData();
         formData.append('name', (categoryName || categoryNameSi).trim());
         if (categoryNameSi.trim()) formData.append('nameSi', categoryNameSi.trim());
         if (categorySlug.trim()) formData.append('slug', categorySlug.trim());
         formData.append('image', categoryImageFile);
-        
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-
-        res = await fetch(url, {
-          method,
-          headers,
-          body: formData
-        });
+        await careerService.saveCategory(formData, editingCategoryId);
       } else {
-        res = await fetch(url, {
-          method,
-          headers: { 'Content-Type': 'application/json', ...authHeaders },
-          body: JSON.stringify({
+        await careerService.saveCategory(
+          {
             name: (categoryName || categoryNameSi).trim(),
             nameSi: categoryNameSi.trim() || null,
             slug: categorySlug.trim() || undefined,
-            image: categoryImage.trim() || null
-          })
-        });
+            image: categoryImage.trim() || null,
+          },
+          editingCategoryId
+        );
       }
-      if (res.ok) {
-        setIsCategoryModalOpen(false);
-        setCategoryName('');
-        setCategoryNameSi('');
-        setCategorySlug('');
-        setIsCategorySlugCustomized(false);
-        setCategoryImage('');
-        setCategoryImageFile(null);
-        setEditingCategoryId(null);
-        fetchLookups();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to save category');
-      }
+      setIsCategoryModalOpen(false);
+      setCategoryName('');
+      setCategoryNameSi('');
+      setCategorySlug('');
+      setIsCategorySlugCustomized(false);
+      setCategoryImage('');
+      setCategoryImageFile(null);
+      setEditingCategoryId(null);
+      fetchLookups();
     } catch (err) {
       console.error('Error saving category:', err);
+      alert(err instanceof Error ? err.message : 'Failed to save category');
     }
   };
 
@@ -1146,18 +888,11 @@ export default function CareerManagement() {
       confirmText: 'Delete Category'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/categories/${cat.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        fetchLookups();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete category');
-      }
+      await careerService.deleteCategory(cat.id);
+      fetchLookups();
     } catch (err) {
       console.error('Error deleting category:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete category');
     }
   };
 
@@ -1166,23 +901,18 @@ export default function CareerManagement() {
     e.preventDefault();
     if (!ministryName.trim() && !ministryNameSi.trim()) return;
     try {
-      const method = editingMinistryId ? 'PUT' : 'POST';
-      const url = editingMinistryId ? `${API_BASE_URL}/careers/ministries/${editingMinistryId}` : `${API_BASE_URL}/careers/ministries`;
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({
+      await careerService.saveMinistry(
+        {
           name: (ministryName || ministryNameSi).trim(),
-          nameSi: ministryNameSi.trim() || null
-        })
-      });
-      if (res.ok) {
-        setIsMinistryModalOpen(false);
-        setMinistryName('');
-        setMinistryNameSi('');
-        setEditingMinistryId(null);
-        fetchLookups();
-      }
+          nameSi: ministryNameSi.trim() || null,
+        },
+        editingMinistryId
+      );
+      setIsMinistryModalOpen(false);
+      setMinistryName('');
+      setMinistryNameSi('');
+      setEditingMinistryId(null);
+      fetchLookups();
     } catch (err) {
       console.error('Error saving ministry:', err);
     }
@@ -1196,18 +926,11 @@ export default function CareerManagement() {
       confirmText: 'Delete Ministry'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/ministries/${min.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        fetchLookups();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete ministry');
-      }
+      await careerService.deleteMinistry(min.id);
+      fetchLookups();
     } catch (err) {
       console.error('Error deleting ministry:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete ministry');
     }
   };
 
@@ -1216,25 +939,20 @@ export default function CareerManagement() {
     e.preventDefault();
     if (!institutionName.trim() && !institutionNameSi.trim()) return;
     try {
-      const method = editingInstitutionId ? 'PUT' : 'POST';
-      const url = editingInstitutionId ? `${API_BASE_URL}/careers/institutions/${editingInstitutionId}` : `${API_BASE_URL}/careers/institutions`;
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({
+      await careerService.saveInstitution(
+        {
           name: (institutionName || institutionNameSi).trim(),
           nameSi: institutionNameSi.trim() || null,
-          ministryId: institutionMinistryId ? String(institutionMinistryId) : null
-        })
-      });
-      if (res.ok) {
-        setIsInstitutionModalOpen(false);
-        setInstitutionName('');
-        setInstitutionNameSi('');
-        setInstitutionMinistryId('');
-        setEditingInstitutionId(null);
-        fetchLookups();
-      }
+          ministryId: institutionMinistryId ? String(institutionMinistryId) : null,
+        },
+        editingInstitutionId
+      );
+      setIsInstitutionModalOpen(false);
+      setInstitutionName('');
+      setInstitutionNameSi('');
+      setInstitutionMinistryId('');
+      setEditingInstitutionId(null);
+      fetchLookups();
     } catch (err) {
       console.error('Error saving institution:', err);
     }
@@ -1248,18 +966,11 @@ export default function CareerManagement() {
       confirmText: 'Delete Institution'
     })) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/careers/institutions/${inst.id}`, {
-        method: 'DELETE',
-        headers: authHeaders
-      });
-      if (res.ok) {
-        fetchLookups();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Failed to delete institution');
-      }
+      await careerService.deleteInstitution(inst.id);
+      fetchLookups();
     } catch (err) {
       console.error('Error deleting institution:', err);
+      alert(err instanceof Error ? err.message : 'Failed to delete institution');
     }
   };
 

@@ -3,22 +3,14 @@ import { Plus, Edit, Trash2, X, Search, Sprout, Eye } from 'lucide-react';
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useConfirm } from '../components/ConfirmDialog';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-interface Lookup { id: string; name: string; nameSi?: string; }
-interface Plant {
-  id: string; name: string; sinhalaName?: string; slug: string; description?: string;
-  sinhalaDescription?: string; climaticZoneId?: string; soilTypeId?: string; harvestTimeId?: string; image?: string;
-  climaticZone?: Lookup; soilType?: Lookup; harvestTime?: Lookup;
-}
+import { plantService, type Plant, type PlantFilters } from '../../services/plant.service';
 
 const defaultForm = { name: '', sinhalaName: '', description: '', sinhalaDescription: '', climaticZoneId: '', soilTypeId: '', harvestTimeId: '', image: '' };
 
 export default function PlantManagement() {
   const { confirm } = useConfirm();
   const [plants, setPlants] = useState<Plant[]>([]);
-  const [filters, setFilters] = useState<{ climaticZones: Lookup[]; soilTypes: Lookup[]; harvestTimes: Lookup[] }>({ climaticZones: [], soilTypes: [], harvestTimes: [] });
+  const [filters, setFilters] = useState<PlantFilters>({ climaticZones: [], soilTypes: [], harvestTimes: [] });
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -28,19 +20,15 @@ export default function PlantManagement() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  const token = localStorage.getItem('admin_token');
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-
   const fetchPlants = async (page = 1) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/plants?page=${page}&limit=15&search=${search}`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setPlants(data.data || []);
-        if (data.filters) setFilters(data.filters);
-        if (data.meta) setTotalPages(data.meta.totalPages);
-      }
+      const { items, pagination, filters: nextFilters } = await plantService.getPlants({ page, limit: 15, search });
+      setPlants(items);
+      if (nextFilters) setFilters(nextFilters);
+      setTotalPages(pagination.totalPages);
+    } catch (err) {
+      console.error(err);
     } finally { setIsLoading(false); }
   };
 
@@ -54,10 +42,13 @@ export default function PlantManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const method = editingId ? 'PUT' : 'POST';
-    const url = editingId ? `${API_BASE_URL}/plants/${editingId}` : `${API_BASE_URL}/plants`;
-    const res = await fetch(url, { method, headers, body: JSON.stringify(form) });
-    if (res.ok) { setIsModalOpen(false); fetchPlants(currentPage); }
+    try {
+      await plantService.savePlant(form, editingId);
+      setIsModalOpen(false);
+      fetchPlants(currentPage);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -67,8 +58,12 @@ export default function PlantManagement() {
       message: 'Are you sure you want to delete this plant? This action cannot be undone.',
       confirmText: 'Delete Plant'
     })) return;
-    await fetch(`${API_BASE_URL}/plants/${id}`, { method: 'DELETE', headers });
-    fetchPlants(currentPage);
+    try {
+      await plantService.deletePlant(id);
+      fetchPlants(currentPage);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (

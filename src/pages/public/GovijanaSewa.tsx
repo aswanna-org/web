@@ -1,12 +1,10 @@
+import { ascService, type ASC, type AscOfficerItem } from '../../services/asc.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getDistricts } from 'sl-gnd-dsd-districts';
 import type { District } from 'sl-gnd-dsd-districts';
 import {
-  Search,
-  X,
-  Building,
   ArrowUpRight,
   RotateCcw
 } from 'lucide-react';
@@ -14,51 +12,12 @@ import PageHero from '../../components/public/PageHero';
 import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
-import ManIcon from '@mui/icons-material/Man';
-import WomanIcon from '@mui/icons-material/Woman';
-
-export interface AscOfficerItem {
-  id?: string;
-  name: string;
-  nameSi?: string | null;
-  position: string;
-  positionSi?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  avatar?: string | null;
-  gender?: string | null;
-  isPrimary?: boolean;
-  order?: number;
-}
-
-interface ASC {
-  id: string;
-  ascId: string;
-  name: string;
-  nameSi: string | null;
-  province: string;
-  district: string;
-  officePhone: string | null;
-  mobilePhone: string | null;
-  email: string | null;
-  address: string | null;
-  addressSi: string | null;
-  googleMapsUrl: string | null;
-  officerInCharge: string | null;
-  officerInChargeSi: string | null;
-  officerDesignation: string | null;
-  officerDesignationSi: string | null;
-  officers?: AscOfficerItem[] | null;
-  additionalOfficers?: AscOfficerItem[] | string | null;
-  specialNote?: string | null;
-  specialNoteSi?: string | null;
-}
+import { ManIcon, WomanIcon } from '../../components/icons/GenderIcons';
 
 export default function GovijanaSewa() {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   const [stats, setStats] = useState<Record<string, number>>({});
   const [districts, setDistricts] = useState<District[]>([]);
@@ -82,14 +41,9 @@ export default function GovijanaSewa() {
     }
   }, []);
 
-
   const fetchStats = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/asc/stats`);
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data);
-      }
+      setStats(await ascService.getStats());
     } catch (err) {
       console.error('Failed to fetch stats:', err);
     }
@@ -98,18 +52,8 @@ export default function GovijanaSewa() {
   const fetchCentersForDistrict = async (districtName: string) => {
     setIsLoading(true);
     try {
-      const url = districtName
-        ? `${API_BASE_URL}/asc?district=${encodeURIComponent(districtName)}&limit=200`
-        : `${API_BASE_URL}/asc?limit=200`;
-      
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        const items = Array.isArray(data) ? data : (data.data || []);
-        setCenters(items);
-      } else {
-        setCenters([]);
-      }
+      const { items } = await ascService.getAscs({ district: districtName, limit: 200, auth: false });
+      setCenters(items);
     } catch (err) {
       console.error('Failed to fetch centers:', err);
       setCenters([]);
@@ -235,14 +179,14 @@ export default function GovijanaSewa() {
         keywords={pageKeywords}
       />
       {/* ── Page Hero ── */}
-      <PageHero 
-        title={isSinhala ? "ගොවිජන සේවා තොරතුරු පද්ධතිය" : "Agrarian Services Information System"} 
-        description={isSinhala ? "දිවයින පුරා පිහිටි සියලුම ගොවිජන සේවා මධ්‍යස්ථාන සහ නිලධාරීන්ගේ තොරතුරු එකම තැනකින්" : "Directory of Agrarian Service Centers (ASC), appointed officers, and agricultural support contacts across Sri Lanka"} 
-        image="https://images.unsplash.com/photo-1592982537447-6f232490287b?w=1600&q=80"
+      <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala ? 'මධ්‍යස්ථානය, නගරය, නිලධාරී සොයන්න...' : 'Search center, town, officer, ASC ID...',
+        }}
+        title={isSinhala ? "ගොවිජන සේවා තොරතුරු පද්ධතිය" : "Agrarian Services Information System"}
         gradientColor="#854d0e"
-        icon={Building}
-        badgeBg="bg-[#a16207]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-8 mt-8">
@@ -264,28 +208,6 @@ export default function GovijanaSewa() {
           <div className="grid grid-cols-2 lg:grid-cols-12 gap-2 sm:gap-3">
             
             {/* 1. Search Bar */}
-            <div className="col-span-2 lg:col-span-6 relative group">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={isSinhala ? 'මධ්‍යස්ථානය, නගරය, නිලධාරී සොයන්න...' : 'Search center, town, officer, ASC ID...'}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                  title={isSinhala ? 'සෙවීම ඉවත් කරන්න' : 'Clear search'}
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* 2. Province Dropdown */}
             <div className="col-span-1 lg:col-span-3">

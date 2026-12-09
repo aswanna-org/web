@@ -1,9 +1,15 @@
+import { shortCourseService, type ShortCourse as ShortCourseListItem, type ShortCourseSubject as ShortCourseSubjectItem, type ShortCourseCenter as ShortCourseCenterItem, type ShortCourseTrainer as ShortCourseTrainerItem } from '../../services/shortCourse.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Clock, DollarSign, Search, X, Sparkles,
-  ArrowLeft, MapPin, Calendar, RotateCcw
+  Clock,
+  DollarSign,
+  X,
+  Sparkles,
+  MapPin,
+  Calendar,
+  RotateCcw
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Card from '../../components/ui/Card';
@@ -12,53 +18,6 @@ import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import { getDistricts } from 'sl-gnd-dsd-districts';
-
-interface ShortCourseSubjectItem {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseCenterItem {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  district?: string;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseTrainerItem {
-  id: string;
-  slug: string;
-  nameSi: string;
-  nameEn: string;
-  positionSi?: string;
-  positionEn?: string;
-  _count?: { shortCourses: number };
-}
-
-interface ShortCourseListItem {
-  id: string;
-  slug: string;
-  titleSi: string;
-  titleEn: string;
-  overviewSi?: string | null;
-  overviewEn?: string | null;
-  duration?: string | null;
-  fee?: string | null;
-  district?: string | null;
-  schedule?: string | null;
-  imageUrl?: string | null;
-  closingDate?: string | null;
-  expiryDate?: string | null;
-  activeState: boolean;
-  shortCourseSubject?: ShortCourseSubjectItem | null;
-  shortCourseCenter?: ShortCourseCenterItem | null;
-  shortCourseTrainer?: ShortCourseTrainerItem | null;
-}
 
 export const formatFee = (fee?: string | null, isSinhala = false): string => {
   if (!fee || !fee.trim() || fee === '0' || fee.toLowerCase() === 'free' || fee === 'නොමිලේ') {
@@ -110,11 +69,9 @@ export const formatSchedule = (schedule?: string | null): string => {
 
 export default function ShortCourses() {
   const { i18n } = useTranslation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const isSinhala = i18n.language === 'si';
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   // Filters state from URL or defaults
   const initialSubject = searchParams.get('subject') || 'all';
@@ -138,6 +95,7 @@ export default function ShortCourses() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [nowMs] = useState(() => Date.now());
   const [totalCount, setTotalCount] = useState(0);
 
   // Sri Lanka districts list
@@ -159,29 +117,20 @@ export default function ShortCourses() {
   // Fetch Filter Master Data (Subjects, Centers, Trainers)
   useEffect(() => {
     // 1. Subjects
-    fetch(`${API_BASE_URL}/short-courses/subjects?limit=100`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json && Array.isArray(json.data)) setSubjects(json.data);
-      })
+    shortCourseService.getPublicSubjects()
+      .then(setSubjects)
       .catch((err) => console.error('Error fetching subjects:', err));
 
     // 2. Centers
-    fetch(`${API_BASE_URL}/short-courses/centers?limit=100`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json && Array.isArray(json.data)) setCenters(json.data);
-      })
+    shortCourseService.getPublicCenters()
+      .then(setCenters)
       .catch((err) => console.error('Error fetching centers:', err));
 
     // 3. Trainers
-    fetch(`${API_BASE_URL}/short-courses/trainers?limit=100`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (json && Array.isArray(json.data)) setTrainers(json.data);
-      })
+    shortCourseService.getPublicTrainers()
+      .then(setTrainers)
       .catch((err) => console.error('Error fetching trainers:', err));
-  }, [API_BASE_URL]);
+  }, []);
 
   // Debounce search
   useEffect(() => {
@@ -215,42 +164,20 @@ export default function ShortCourses() {
 
   // Fetch Short Courses with all 4 filters + search
   useEffect(() => {
-    const query = new URLSearchParams();
-    query.set('page', String(currentPage));
-    query.set('limit', '12');
-
-    if (selectedSubject && selectedSubject !== 'all') {
-      query.set('subject', selectedSubject);
-    }
-    if (selectedDistrict && selectedDistrict !== 'all') {
-      query.set('district', selectedDistrict);
-    }
-    if (selectedCenter && selectedCenter !== 'all') {
-      query.set('center', selectedCenter);
-    }
-    if (selectedTrainer && selectedTrainer !== 'all') {
-      query.set('trainer', selectedTrainer);
-    }
-    if (debouncedSearch.trim()) {
-      query.set('search', debouncedSearch.trim());
-    }
-
     setLoading(true);
-    fetch(`${API_BASE_URL}/short-courses?${query.toString()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to fetch short courses');
-        return res.json();
-      })
-      .then((json) => {
-        if (json && Array.isArray(json.data)) {
-          setCourses(json.data);
-          setTotalCount(json.meta?.total || 0);
-          setTotalPages(json.meta?.totalPages || 1);
-        } else {
-          setCourses([]);
-          setTotalCount(0);
-          setTotalPages(1);
-        }
+    shortCourseService.getPublicCourses({
+      page: currentPage,
+      limit: 12,
+      subject: selectedSubject === 'all' ? undefined : selectedSubject,
+      district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+      center: selectedCenter === 'all' ? undefined : selectedCenter,
+      trainer: selectedTrainer === 'all' ? undefined : selectedTrainer,
+      search: debouncedSearch.trim(),
+    })
+      .then(({ items, pagination }) => {
+        setCourses(items);
+        setTotalCount(pagination.total);
+        setTotalPages(pagination.totalPages);
       })
       .catch((err) => {
         console.error('Error fetching short courses:', err);
@@ -260,7 +187,6 @@ export default function ShortCourses() {
         setLoading(false);
       });
   }, [
-    API_BASE_URL,
     currentPage,
     selectedSubject,
     selectedDistrict,
@@ -343,30 +269,22 @@ export default function ShortCourses() {
 
       {/* Page Hero */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'පාඨමාලා නම, විෂය හෝ මධ්‍යස්ථානය සොයන්න...'
+                    : 'Search course title, subject or center...',
+        }}
+        backTo="/education"
         title={isSinhala ? 'කෙටිකාලීන හා ප්‍රායෝගික පුහුණු' : 'SHORT COURSES & WORKSHOPS'}
-        description={
-          isSinhala
-            ? 'කෘෂිකාර්මික ක්ෂේත්‍රයේ ප්‍රායෝගික කුසලතා, නවීන වගා ක්‍රමවේද සහ ව්‍යවසායකත්ව දැනුම ලබාදෙන කෙටිකාලීන වැඩසටහන්.'
-            : 'Hands-on practical training workshops and short vocational courses designed for modern farmers, youth, and agri-entrepreneurs.'
-        }
-        image="https://images.unsplash.com/photo-1592417817098-8f3d69109853?w=1600&q=80"
         gradientColor="#047857"
-        icon={Clock}
-        badgeBg="bg-emerald-600"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-2.5 sm:px-4 lg:px-12 py-6 sm:py-10">
         {/* Top Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-200/80">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/education')}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{isSinhala ? 'සියලු අධ්‍යාපන අංශ වෙත' : 'Back to Agro Education'}</span>
-            </button>
             <div className="flex items-center gap-2">
               <h2 className="text-sm sm:text-lg font-bold text-[#143d4d]">
                 {isSinhala ? 'කෙටිකාලීන පාඨමාලා' : 'Short Courses'}
@@ -394,31 +312,6 @@ export default function ShortCourses() {
           {/* Main Controls Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-12 gap-2.5 sm:gap-3">
             {/* 1. Search Bar */}
-            <div className="sm:col-span-2 md:col-span-4 lg:col-span-4 relative group">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'පාඨමාලා නම, විෂය හෝ මධ්‍යස්ථානය සොයන්න...'
-                    : 'Search course title, subject or center...'
-                }
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* 2. Subject Dropdown */}
             <div className="sm:col-span-1 md:col-span-1 lg:col-span-2">
@@ -545,7 +438,7 @@ export default function ShortCourses() {
                 let topRightBadge = null;
                 if (course.closingDate) {
                   const closingDateObj = new Date(course.closingDate);
-                  const isPast = closingDateObj.getTime() < Date.now();
+                  const isPast = closingDateObj.getTime() < nowMs;
                   if (!isPast) {
                     topRightBadge = (
                       <div className="h-6 sm:h-7 inline-flex items-center gap-1 sm:gap-1.5 bg-amber-500/90 backdrop-blur-md text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 rounded-full shadow-xs border border-amber-300/40 max-w-full">

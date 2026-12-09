@@ -1,10 +1,15 @@
+import { mushroomService } from '../../services/mushroom.service';
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import PageHero from '../../components/public/PageHero';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Sparkles, MapPin, X, Plus,
-  RotateCcw, ArrowUpRight
+  Sparkles,
+  MapPin,
+  X,
+  Plus,
+  RotateCcw,
+  ArrowUpRight
 } from 'lucide-react';
 import { CardWaveDivider, AswannaLeafBadge } from '../../components/ui/Card';
 import Pagination from '../../components/admin/Pagination';
@@ -17,12 +22,14 @@ import type {
 } from '../../admin/components/mushroom/types';
 import { getDistricts, getDSDsByDistrict } from 'sl-gnd-dsd-districts';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import MushroomFormModal from '../../admin/components/mushroom/MushroomFormModal';
 
 export default function MushroomFinder() {
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { isAuthenticated, openLoginModal } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   // Modal State for Public Supplier Registration
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
@@ -52,17 +59,14 @@ export default function MushroomFinder() {
     locations: []
   });
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
   // Load dropdown options
   useEffect(() => {
-    fetch(`${API_BASE_URL}/mushroom-suppliers/form-options`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.data) setOptions(json.data);
+    mushroomService.getFormOptions()
+      .then((options) => {
+        if (options) setOptions(options);
       })
       .catch((err) => console.error('Failed to load mushroom options:', err));
-  }, [API_BASE_URL]);
+  }, []);
 
   // Debounce search
   useEffect(() => {
@@ -80,24 +84,20 @@ export default function MushroomFinder() {
   const fetchSuppliers = async (page = 1) => {
     try {
       setIsLoading(true);
-      const q = new URLSearchParams();
-      q.append('page', page.toString());
-      q.append('limit', '16');
-      q.append('activeOnly', 'true');
-      if (debouncedSearch.trim()) q.append('search', debouncedSearch.trim());
-      if (selectedDistrict && selectedDistrict !== 'all') q.append('district', selectedDistrict);
-      if (selectedDsd && selectedDsd !== 'all') q.append('dsd', selectedDsd);
-      if (selectedCategory && selectedCategory !== 'all') q.append('categoryId', selectedCategory);
-      if (selectedDelivery && selectedDelivery !== 'all') q.append('deliveryId', selectedDelivery);
-
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers?${q.toString()}`);
-      if (!res.ok) throw new Error('Failed to fetch suppliers');
-      const json = await res.json();
-
-      const items = json.data || json.items || [];
-      setSuppliers(Array.isArray(items) ? items : []);
-      setTotalPages(json.totalPages || json.meta?.totalPages || 1);
-      setTotalCount(json.total || json.meta?.total || items.length || 0);
+      const { items, pagination } = await mushroomService.getSuppliers({
+        page: page,
+        limit: 16,
+        search: debouncedSearch.trim(),
+        district: selectedDistrict === 'all' ? undefined : selectedDistrict,
+        dsd: selectedDsd === 'all' ? undefined : selectedDsd,
+        categoryId: selectedCategory === 'all' ? undefined : selectedCategory,
+        activeOnly: 'true',
+        auth: false,
+        deliveryId: selectedDelivery === 'all' ? undefined : selectedDelivery,
+      });
+      setSuppliers(items);
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Error fetching mushroom suppliers:', err);
       setSuppliers([]);
@@ -178,7 +178,6 @@ export default function MushroomFinder() {
     setCurrentPage(1);
   };
 
-
   // SEO
   const pageTitle = isSinhala
     ? 'බිම්මල් වගාකරුවන් සහ බීජ නිෂ්පාදකයින් | Mushroom Suppliers - Aswanna'
@@ -197,17 +196,15 @@ export default function MushroomFinder() {
       />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                  ? 'ව්‍යාපාරයේ නම, හිමිකරු, බීජ වර්ග, දිස්ත්‍රික්කය හෝ දුරකථන අංකය සොයන්න...'
+                  : 'Search by business name, owner, spawn type, district, or phone...',
+        }}
         title={isSinhala ? 'බිම්මල් වගාකරුවන් සහ බීජ නිෂ්පාදකයින්' : 'Mushroom Growers & Spawn Centers'}
-        description={
-          isSinhala
-            ? 'ශ්‍රී ලංකාවේ ප්‍රමුඛ බිම්මල් වගාකරුවන්, ගුණාත්මක ඔයිස්ටර්/බටන් බීජ, වගා මලු සහ අමුද්‍රව්‍ය සපයන්නන් පහසුවෙන් සොයාගන්න.'
-            : 'Find verified mushroom suppliers, top-grade spawn bottles, bags, and cultivation equipment across Sri Lanka.'
-        }
-        image="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1600&q=80"
         gradientColor="#006837"
-        icon={Sparkles}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-8">
@@ -267,32 +264,6 @@ export default function MushroomFinder() {
         {/* Filter Bar */}
         <div className="space-y-3 mb-8">
           {/* Search Input */}
-          <div className="relative group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              placeholder={
-                isSinhala
-                  ? 'ව්‍යාපාරයේ නම, හිමිකරු, බීජ වර්ග, දිස්ත්‍රික්කය හෝ දුරකථන අංකය සොයන්න...'
-                  : 'Search by business name, owner, spawn type, district, or phone...'
-              }
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                title={isSinhala ? 'සෙවීම ඉවත් කරන්න' : 'Clear search'}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
 
           {/* Cascading Filter Dropdowns */}
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
@@ -538,10 +509,9 @@ export default function MushroomFinder() {
         editingItem={null}
         options={options}
         onOptionsRefresh={() => {
-          fetch(`${API_BASE_URL}/mushroom-suppliers/form-options`)
-            .then((res) => res.json())
-            .then((json) => {
-              if (json.data) setOptions(json.data);
+          mushroomService.getFormOptions()
+            .then((options) => {
+              if (options) setOptions(options);
             });
         }}
         isAdmin={false}

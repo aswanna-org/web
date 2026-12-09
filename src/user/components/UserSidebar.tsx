@@ -15,6 +15,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { isAdminRole } from '../../utils/roles';
 
 interface UserSidebarProps {
   isOpen: boolean;
@@ -164,7 +165,7 @@ export const UserSidebar = ({ isOpen, setIsOpen }: UserSidebarProps) => {
               )}
             </Link>
 
-            {user?.role === 'ADMIN' && (
+            {isAdminRole(user?.role) && (
               <Link
                 to="/admin"
                 title="Admin Control Panel"

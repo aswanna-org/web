@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { Scale, FileCheck2, AlertCircle, ArrowLeft, Mail, Phone, MapPin } from 'lucide-react';
+import { Scale, FileCheck2, AlertCircle, Mail, Phone, MapPin } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 
@@ -26,24 +25,8 @@ export default function TermsOfService() {
       {/* ── Page Hero ── */}
       <PageHero
         title={isSinhala ? 'සේවා කොන්දේසි හා නියමයන්' : 'Terms of Service'}
-        subtitle={isSinhala ? 'භාවිත නීති හා නියමයන් | TERMS OF USE' : 'TERMS OF USE & GUIDELINES'}
-        description={isSinhala
-          ? 'අස්වැන්න (Aswanna.lk) ඩිජිටල් වේදිකාව භාවිතා කිරීමේදී අදාළ වන නීතිමය කොන්දේසි, බුද්ධිමය දේපළ අයිතීන් හා වගකීම් ප්‍රකාශනය'
-          : 'These Terms of Service govern your access to and use of the Aswanna.lk website, services, agricultural directories, marketplace, and educational resources.'}
-        image="/images/hero/aswanna.lk-hero-image-02.jpg"
         gradientColor="#054a29"
-        icon={Scale}
-        badgeBg="bg-[#054a29]"
-        waveColor="text-[#fafbfc]"
-      >
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mt-3 transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          <span>{isSinhala ? 'මුල් පිටුව වෙත' : 'Back to Home'}</span>
-        </Link>
-      </PageHero>
+      />
 
       {/* ── Page Content ── */}
       <div className="w-full py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex-1">

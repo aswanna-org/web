@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageSquare, Send, Trash2, ShieldCheck, LogIn, AlertCircle, Calendar, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 
 export interface CommentUser {
   id: string;
@@ -37,7 +38,8 @@ export default function CommentSection({
 }: CommentSectionProps) {
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
-  const { user, token, isAuthenticated, openLoginModal } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [content, setContent] = useState('');

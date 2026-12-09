@@ -1,17 +1,35 @@
+import { nurseryService } from '../../services/nursery.service';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  MapPin, Phone, MessageSquare, ExternalLink, Share2, ArrowLeft,
-  ChevronLeft, ChevronRight, ShieldCheck, Truck,
-  Clock, Award, AlertCircle, Check, Sprout,
-  Store, User, Navigation, Sparkles, Tag, Info, ZoomIn
+  MapPin,
+  Phone,
+  MessageSquare,
+  ExternalLink,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Truck,
+  Clock,
+  Award,
+  AlertCircle,
+  Sprout,
+  Store,
+  User,
+  Navigation,
+  Sparkles,
+  Tag,
+  Info,
+  ZoomIn
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import ImageLightbox, { type LightboxImage } from '../../components/common/ImageLightbox';
 import { getShareUrl } from '../../utils/shareUrl';
+import { cleanPhone, buildWhatsAppUrl } from '../../utils/phone';
 import type { NurseryItem } from '../../admin/components/nursery/types';
 
 export default function NurseryDetail() {
@@ -29,9 +47,7 @@ export default function NurseryDetail() {
     images: [],
     index: 0
   });
-  const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
   const targetIdentifier = slug || id;
 
   useEffect(() => {
@@ -45,26 +61,7 @@ export default function NurseryDetail() {
       setError(null);
       setActiveImageIndex(0);
 
-      const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-      }
-
-      // Try fetching by slug endpoint first
-      let res = await fetch(`${API_BASE_URL}/nurseries/slug/${encodeURIComponent(targetIdentifier!)}`, { headers });
-      
-      // If not found or error, try by id
-      if (!res.ok) {
-        res = await fetch(`${API_BASE_URL}/nurseries/${encodeURIComponent(targetIdentifier!)}`, { headers });
-      }
-
-      if (!res.ok) {
-        throw new Error('පැළ තවාන සොයාගත නොහැක (Plant nursery not found)');
-      }
-
-      const json = await res.json();
-      const data = json.data || json;
+      const data = await nurseryService.getBySlugOrId(targetIdentifier!);
 
       if (!data) {
         throw new Error('පැළ තවාන සොයාගත නොහැක');
@@ -77,29 +74,6 @@ export default function NurseryDetail() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleShare = async () => {
-    const identifier = nursery?.slug || nursery?.id || targetIdentifier;
-    const url = identifier
-      ? getShareUrl('nurseries', identifier, isSinhala ? 'si' : 'en')
-      : window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: (nursery && (isSinhala ? nursery.nameSi || nursery.nameEn : nursery.nameEn || nursery.nameSi)) || 'Aswanna Plant Nursery',
-          text: (nursery && (nursery.nameEn || nursery.nameSi) ? `Check out ${nursery.nameEn || nursery.nameSi} on Aswanna!` : 'Aswanna Plant Nursery'),
-          url,
-        });
-        return;
-      } catch {
-        // Fallback to clipboard
-      }
-    }
-
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
   };
 
   if (loading) {
@@ -116,10 +90,8 @@ export default function NurseryDetail() {
   if (error || !nursery) {
     return (
       <div className="w-full min-h-screen bg-gray-50 py-16 px-4">
-        <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-          <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertCircle size={32} />
-          </div>
+        <div className="max-w-xl mx-auto py-12 text-center space-y-3">
+          <AgroLoader message="" className="scale-90 sm:scale-100" />
           <h2 className="text-xl font-bold text-gray-800 mb-2">
             {error || 'පැළ තවාන සොයාගත නොහැක'}
           </h2>
@@ -159,22 +131,11 @@ export default function NurseryDetail() {
 
   const activeImage = images[activeImageIndex] || images[0];
 
-  // Contact helpers
-  const cleanPhone = (phone?: string | null) => {
-    if (!phone) return '';
-    return phone.replace(/[^0-9+]/g, '');
-  };
-
-  const getWhatsAppLink = (number?: string | null) => {
-    const raw = cleanPhone(number);
-    if (!raw) return '#';
-    let formatted = raw.replace('+', '');
-    if (formatted.startsWith('0')) {
-      formatted = '94' + formatted.slice(1);
-    }
-    const message = encodeURIComponent(`ආයුබෝවන්, මම අස්වැන්න (Aswanna) හරහා ඔබේ ${primaryName} පැළ තවාන දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`);
-    return `https://wa.me/${formatted}?text=${message}`;
-  };
+  const getWhatsAppLink = (number?: string | null) =>
+    buildWhatsAppUrl(
+      number,
+      `ආයුබෝවන්, මම අස්වැන්න (Aswanna) හරහා ඔබේ ${primaryName} පැළ තවාන දුටුවෙමි. වැඩි විස්තර දැනගැනීමට කැමැත්තෙමි.`
+    );
 
   const districtDisplay = isSinhala
     ? nursery.location?.districtSi || nursery.location?.districtEn
@@ -251,75 +212,15 @@ export default function NurseryDetail() {
 
       {/* Page Hero Header */}
       <PageHero
+        shareUrl={getShareUrl('nurseries', nursery.slug || nursery.id)}
+        backTo="/plant-finder"
         title={primaryName}
-        subtitle={
-          nursery.grade
-            ? (isSinhala
-                ? `${nursery.grade.nameSi || nursery.grade.nameEn} • ${districtDisplay || 'ශ්‍රී ලංකාව'}`
-                : `${nursery.grade.nameEn} • ${districtDisplay || 'Sri Lanka'}`)
-            : (districtDisplay || (isSinhala ? 'ලියාපදිංචි පැළ තවාන' : 'Registered Plant Nursery'))
-        }
-        description={locationDisplay}
-        image={heroImage}
         gradientColor="#006837"
-        icon={Sprout}
-        badgeBg="bg-[#006837]"
-        waveColor="text-gray-50"
+        image={nursery.images?.[0]?.imageUrl}
       />
 
       {/* Main Container */}
       <div className="container mx-auto px-4 lg:px-12 pt-6 sm:pt-8 pb-12 space-y-6">
-        {/* Navigation & Action Bar */}
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-200/80 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                if (window.history.state && window.history.state.idx > 0) {
-                  navigate(-1);
-                } else {
-                  navigate('/plant-finder');
-                }
-              }}
-              className="inline-flex items-center gap-2 pl-2 sm:pl-2.5 pr-3.5 sm:pr-4 py-1 sm:py-1.5 rounded-full bg-white hover:bg-gray-50 border border-gray-200/80 hover:border-emerald-300 text-gray-800 font-bold text-xs sm:text-sm shadow-xs transition-all group cursor-pointer"
-            >
-              <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100/80 flex items-center justify-center group-hover:-translate-x-0.5 transition-transform shrink-0">
-                <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" />
-              </div>
-              <span>{isSinhala ? 'සියලු පැළ තවාන් වෙත' : 'Back to Plant Finder'}</span>
-            </button>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-gray-400 flex-wrap">
-              <Link to="/" className="hover:text-emerald-700 transition-colors">
-                {isSinhala ? 'මුල් පිටුව' : 'Home'}
-              </Link>
-              <ChevronRight size={13} className="text-gray-400" />
-              <Link to="/plant-finder" className="hover:text-emerald-700 transition-colors">
-                {isSinhala ? 'පැළ සොයන්නා' : 'Plant Finder'}
-              </Link>
-              {districtDisplay && (
-                <>
-                  <ChevronRight size={13} className="text-gray-400" />
-                  <span className="text-gray-500">{districtDisplay}</span>
-                </>
-              )}
-              <ChevronRight size={13} className="text-gray-400" />
-              <span className="text-gray-700 font-semibold truncate max-w-xs">{primaryName}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
-              title={isSinhala ? 'බෙදාගන්න' : 'Share listing'}
-            >
-              {copiedLink ? <Check size={14} className="text-emerald-600" /> : <Share2 size={14} />}
-              <span>{copiedLink ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : (isSinhala ? 'බෙදාගන්න' : 'Share')}</span>
-            </button>
-          </div>
-        </div>
-
         {/* Pending / Approval Notice for user/admin */}
         {nursery.approvalStatus !== 'APPROVED' && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between gap-4 text-xs sm:text-sm text-amber-800">
@@ -707,6 +608,13 @@ export default function NurseryDetail() {
                 {secondaryName && (
                   <p className="text-sm font-medium text-gray-500 mb-3">
                     {secondaryName}
+                  </p>
+                )}
+
+                {locationDisplay && (
+                  <p className="flex items-start gap-2 text-xs text-gray-600">
+                    <MapPin size={14} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                    {locationDisplay}
                   </p>
                 )}
 

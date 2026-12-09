@@ -1,3 +1,4 @@
+import AgroLoader from '../../components/common/AgroLoader';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
@@ -8,7 +9,6 @@ import {
   Newspaper, 
   Building, 
   ArrowLeft,
-  Compass
 } from 'lucide-react';
 import SEO from '../../components/common/SEO';
 
@@ -70,15 +70,7 @@ export default function NotFound() {
       />
 
       <div className="max-w-3xl w-full text-center space-y-8">
-        {/* Visual Badge */}
-        <div className="relative inline-flex items-center justify-center">
-          <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-3xl bg-emerald-100/70 text-emerald-800 flex items-center justify-center shadow-inner">
-            <Compass className="w-12 h-12 sm:w-16 sm:h-16 stroke-[1.8] animate-spin-slow" />
-          </div>
-          <span className="absolute -top-2 -right-3 bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full shadow-md">
-            404
-          </span>
-        </div>
+        <AgroLoader message="" />
 
         {/* Titles */}
         <div className="space-y-3">

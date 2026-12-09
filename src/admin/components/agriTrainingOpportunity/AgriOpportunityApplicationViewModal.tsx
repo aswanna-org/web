@@ -18,12 +18,14 @@ import {
   RotateCcw,
   ExternalLink,
 } from 'lucide-react';
-import {
-  API_BASE_URL,
-  getAdminAuthHeaders,
-  type AgriOpportunityApplicationItem,
-  type AgriOpportunityApplicationStatus,
+import type {
+  AgriOpportunityApplicationItem,
+  AgriOpportunityApplicationStatus,
 } from './types';
+import {
+  agriOpportunityService,
+  getAgriOpportunityErrorMessage,
+} from '../../../services/agriOpportunity.service';
 
 interface AgriOpportunityApplicationViewModalProps {
   application: AgriOpportunityApplicationItem | null;
@@ -78,30 +80,16 @@ export default function AgriOpportunityApplicationViewModal({
     setSavingStatus(status);
     setErrorMsg(null);
     try {
-      const res = await fetch(
-        `${API_BASE_URL}/agri-training-opportunity-applications/${application.id}/status`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            ...getAdminAuthHeaders(),
-          },
-          body: JSON.stringify({
-            status,
-            adminNote: adminNote.trim() || null,
-          }),
-        }
+      const { data, message } = await agriOpportunityService.updateApplicationStatus(
+        application.id,
+        status,
+        adminNote.trim() || null
       );
 
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'Failed to update application status.');
-      }
-
-      onUpdated(json.data || json, json.message || `Application marked as ${status.toLowerCase()}.`);
+      onUpdated(data, message || `Application marked as ${status.toLowerCase()}.`);
       onClose();
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to update application status.');
+    } catch (err) {
+      setErrorMsg(getAgriOpportunityErrorMessage(err, 'Failed to update application status.'));
     } finally {
       setSavingStatus(null);
     }

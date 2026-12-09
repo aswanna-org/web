@@ -10,10 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.4.0",
-    "@mui/material": "^9.4.0",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
     "@tiptap/extension-color": "^3.31.3",
@@ -46,8 +42,7 @@
     "react-simple-maps": "^5.0.5",
     "recharts": "^3.10.1",
     "sl-gnd-dsd-districts": "^2.0.1",
-    "world-countries": "^5.1.0",
-    "zod": "^4.6.7"
+    "world-countries": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

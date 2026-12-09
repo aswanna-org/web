@@ -22,8 +22,8 @@ import type {
 import MushroomFormModal from '../components/mushroom/MushroomFormModal';
 import MushroomViewModal from '../components/mushroom/MushroomViewModal';
 import MushroomMasterDataTable from '../components/mushroom/MushroomMasterDataTable';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { mushroomService } from '../../services/mushroom.service';
+import { ApiError } from '../../services/apiClient';
 
 const defaultOptions: MushroomFormDropdownOptions = {
   categories: [],
@@ -66,11 +66,9 @@ export default function MushroomManagement() {
   // Fetch form dropdown options
   const fetchFormOptions = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers/form-options`);
-      if (!res.ok) return;
-      const json = await res.json();
-      if (json.data) {
-        setOptions(json.data);
+      const data = await mushroomService.getFormOptions();
+      if (data) {
+        setOptions(data);
       }
     } catch (err) {
       console.error('Failed to load mushroom form options:', err);
@@ -81,23 +79,17 @@ export default function MushroomManagement() {
   const fetchSuppliers = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      params.append('page', String(page));
-      params.append('limit', String(limit));
-      if (searchQuery.trim()) params.append('search', searchQuery.trim());
-      if (selectedCategory) params.append('categoryId', selectedCategory);
-      if (selectedStatus !== '') {
-        params.append('activeOnly', selectedStatus === 'active' ? 'true' : 'false');
-      }
+      const { items, pagination } = await mushroomService.getSuppliers({
+        page,
+        limit,
+        search: searchQuery.trim() || undefined,
+        categoryId: selectedCategory || undefined,
+        activeOnly: selectedStatus !== '' ? (selectedStatus === 'active' ? 'true' : 'false') : undefined
+      });
 
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers?${params.toString()}`);
-      if (!res.ok) return;
-      const json = await res.json();
-
-      const items = json?.data || json?.items || [];
-      setSuppliers(Array.isArray(items) ? items : []);
-      setTotalPages(json?.meta?.totalPages || json?.totalPages || 1);
-      setTotalCount(json?.meta?.total || json?.total || items.length || 0);
+      setSuppliers(items);
+      setTotalPages(pagination.totalPages);
+      setTotalCount(pagination.total);
     } catch (err) {
       console.error('Failed to load mushroom suppliers:', err);
     } finally {
@@ -118,17 +110,8 @@ export default function MushroomManagement() {
   // Handle Supplier Status Toggle
   const handleToggleStatus = async (item: MushroomSupplierItem) => {
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers/${item.id}/toggle-status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
-      if (res.ok) {
-        fetchSuppliers();
-      }
+      await mushroomService.toggleSupplierStatus(item.id);
+      fetchSuppliers();
     } catch (err) {
       console.error('Failed to toggle mushroom supplier status:', err);
     }
@@ -140,20 +123,13 @@ export default function MushroomManagement() {
       return;
     }
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/mushroom-suppliers/${id}`, {
-        method: 'DELETE',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
-      if (!res.ok) {
-        const json = await res.json();
-        alert(json.error || 'Failed to delete mushroom supplier');
-        return;
-      }
+      await mushroomService.deleteSupplier(id);
       fetchSuppliers();
     } catch (err) {
+      if (err instanceof ApiError) {
+        alert(err.message || 'Failed to delete mushroom supplier');
+        return;
+      }
       console.error('Failed to delete mushroom supplier:', err);
     }
   };

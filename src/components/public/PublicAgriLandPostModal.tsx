@@ -1,7 +1,9 @@
+import { agriLandService } from '../../services/agriLand.service';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Upload, Trash2, Loader2, Star, Check, AlertCircle, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
 import {
   SRI_LANKA_PROVINCES,
   getDistrictsForProvince,
@@ -52,7 +54,6 @@ interface PublicAgriLandPostModalProps {
   accessRoads: AgriLandAccessRoad[];
   electricities: AgriLandElectricity[];
   waterSources: AgriLandWaterSource[];
-  apiBaseUrl: string;
   token: string | null;
 }
 
@@ -241,12 +242,12 @@ export default function PublicAgriLandPostModal({
   accessRoads = [],
   electricities = [],
   waterSources = [],
-  apiBaseUrl,
   token
 }: PublicAgriLandPostModalProps) {
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
-  const { user, isAuthenticated, openLoginModal } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const { openLoginModal } = useAuthModal();
 
   const [currentStep, setCurrentStep] = useState<StepKey>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -582,7 +583,12 @@ export default function PublicAgriLandPostModal({
   if (!isOpen) return null;
 
   // Step Navigation
-  const goToStep = (step: StepKey) => {
+  // Record timestamp whenever step changes or modal opens to guard against accidental submit clicks
+  useEffect(() => {
+    stepTransitionTimeRef.current = Date.now();
+  }, [currentStep, isOpen]);
+
+  const handleGoToStep = (step: StepKey) => {
     if (step > currentStep) {
       if (currentStep === 1) {
         if (!title.trim()) {
@@ -601,7 +607,6 @@ export default function PublicAgriLandPostModal({
     }
     setError(null);
     setCurrentStep(step);
-    stepTransitionTimeRef.current = Date.now();
   };
 
   const handleNextStep = () => {
@@ -654,20 +659,8 @@ export default function PublicAgriLandPostModal({
         const formData = new FormData();
         formData.append('image', file);
 
-        const res = await fetch(`${apiBaseUrl}/agri-land-images/upload`, {
-          method: 'POST',
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: formData
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || `Upload failed for ${file.name}`);
-        }
-
-        const uploadedUrl = data.url || data.imageUrl || data.data?.imageUrl;
+        const data = await agriLandService.uploadImage(formData);
+        const uploadedUrl = data.url || data.imageUrl || data.data?.imageUrl || data.data?.url;
         if (uploadedUrl) {
           const isFirst = imagesList.length === 0 && newUploaded.length === 0;
           newUploaded.push({ imageUrl: uploadedUrl, isPrimary: isFirst });
@@ -827,24 +820,7 @@ export default function PublicAgriLandPostModal({
         images: finalImages
       };
 
-      const url = landToEdit
-        ? `${apiBaseUrl}/agri-lands/${landToEdit.id}`
-        : `${apiBaseUrl}/agri-lands`;
-      const method = landToEdit ? 'PUT' : 'POST';
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || data.message || `Request failed with status ${res.status}`);
-      }
+      await agriLandService.saveLand(payload, landToEdit?.id);
 
       // Clear draft for user on successful submission
       localStorage.removeItem(getDraftKey(user?.id));
@@ -907,7 +883,7 @@ export default function PublicAgriLandPostModal({
                 <React.Fragment key={step.num}>
                   <button
                     type="button"
-                    onClick={() => goToStep(step.num)}
+                    onClick={() => handleGoToStep(step.num)}
                     className="flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer text-left shrink-0"
                   >
                     <span

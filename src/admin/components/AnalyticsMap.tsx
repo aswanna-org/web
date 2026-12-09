@@ -49,78 +49,28 @@ import {
   PieChart as PieChartIcon
 } from 'lucide-react';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import {
+  dashboardService,
+  type PageTrafficItem,
+  type CountryTrafficItem,
+  type ChannelItem,
+  type DeviceItem,
+  type CityItem,
+  type DailyTrendItem,
+  type GA4DashboardData,
+} from '../../services/dashboard.service';
+
+export type {
+  PageTrafficItem,
+  CountryTrafficItem,
+  ChannelItem,
+  DeviceItem,
+  CityItem,
+  DailyTrendItem,
+  GA4DashboardData,
+};
+
 const GEO_URL = '/data/countries-110m.json';
-
-export interface PageTrafficItem {
-  path: string;
-  title: string;
-  views: number;
-  users: number;
-  viewsPerUser: number;
-  percentage: number;
-}
-
-export interface CountryTrafficItem {
-  country: string;
-  countryCode: string;
-  activeUsers: number;
-  screenPageViews: number;
-  percentage: number;
-}
-
-export interface ChannelItem {
-  channel: string;
-  sessions: number;
-  users: number;
-  percentage: number;
-}
-
-export interface DeviceItem {
-  device: string;
-  users: number;
-  percentage: number;
-}
-
-export interface CityItem {
-  city: string;
-  country: string;
-  users: number;
-  percentage: number;
-}
-
-export interface DailyTrendItem {
-  date: string;
-  rawDate: string;
-  users: number;
-  views: number;
-}
-
-export interface GA4DashboardData {
-  success: boolean;
-  configured: boolean;
-  message?: string;
-  error?: string;
-  dateRange: {
-    startDate: string;
-    endDate: string;
-    days: number;
-  };
-  summary: {
-    realtimeActiveUsers: number;
-    totalActiveUsers: number;
-    totalScreenViews: number;
-    totalSessions: number;
-    totalCountries: number;
-    totalRoutes: number;
-  };
-  pages: PageTrafficItem[];
-  countries: CountryTrafficItem[];
-  channels: ChannelItem[];
-  devices: DeviceItem[];
-  cities: CityItem[];
-  dailyTrend?: DailyTrendItem[];
-}
 
 interface TooltipState {
   country: string;
@@ -221,26 +171,7 @@ export default function AnalyticsMap() {
     setError(null);
 
     try {
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json'
-      };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
-      const refreshParam = forceRefresh ? '&refresh=true' : '';
-      const response = await fetch(
-        `${API_BASE_URL}/analytics/ga4-dashboard?days=${selectedDays}${refreshParam}`,
-        { headers }
-      );
-
-      const json: GA4DashboardData = await response.json();
-
-      if (!response.ok && !json.configured) {
-        throw new Error(json.error || json.message || 'Failed to fetch GA4 dashboard data');
-      }
-
+      const json = await dashboardService.getGA4Dashboard(selectedDays, forceRefresh);
       setData(json);
     } catch (err: any) {
       setError(err?.message || 'Error connecting to analytics endpoint');

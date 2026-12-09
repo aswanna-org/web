@@ -1,77 +1,14 @@
+import { categoryService } from '../../services/category.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAgroTheme } from '../../utils/agroTheme';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 import PageHero from '../../components/public/PageHero';
 import { useLocalizedPath } from '../../utils/language';
-
-const CLOUD_PALETTE = [
-  { fill: '#e2f5dc' }, // 1. Soft Leaf Green
-  { fill: '#fff1d6' }, // 2. Warm Peach
-  { fill: '#daf0fc' }, // 3. Sky Blue
-  { fill: '#f0def8' }, // 4. Soft Lavender
-  { fill: '#fde2e6' }, // 5. Soft Rose Pink
-  { fill: '#fde8d4' }, // 6. Soft Apricot Orange
-  { fill: '#eef8ce' }, // 7. Fresh Lime
-  { fill: '#d5f3ed' }, // 8. Mint Aqua
-  { fill: '#fce4ec' }, // 9. Blush Rose
-  { fill: '#e8f5e9' }, // 10. Pale Meadow Green
-  { fill: '#ede7f6' }, // 11. Pale Lilac
-  { fill: '#e0f7fa' }, // 12. Soft Cyan Ice
-  { fill: '#fff8e1' }, // 13. Pale Amber Cream
-  { fill: '#fbe9e7' }, // 14. Soft Coral Mist
-  { fill: '#f3e5f5' }, // 15. Light Heather Purple
-  { fill: '#e8eaf6' }, // 16. Periwinkle Mist
-  { fill: '#e0f2f1' }, // 17. Seafoam Mint
-  { fill: '#f9fbe7' }, // 18. Pale Chartreuse
-  { fill: '#fff3e0' }, // 19. Honey Peach
-  { fill: '#f1f8e9' }, // 20. Spring Sprout Green
-  { fill: '#e1f5fe' }, // 21. Glacier Blue
-  { fill: '#ffe0b2' }, // 22. Golden Wheat
-  { fill: '#dcedc8' }, // 23. Pistachio Green
-  { fill: '#f8bbd0' }, // 24. Cherry Blossom Pink
-  { fill: '#e1bee7' }, // 25. Orchid Tint
-  { fill: '#c8e6c9' }, // 26. Clover Green
-  { fill: '#ffebee' }, // 27. Petal Pink
-  { fill: '#d1c4e9' }, // 28. Soft Violet
-  { fill: '#b2dfdb' }, // 29. Cool Sage Aqua
-  { fill: '#ffecb3' }, // 30. Sunlight Yellow
-  { fill: '#ffccbc' }, // 31. Papaya Tint
-  { fill: '#d7ccc8' }, // 32. Warm Sandstone
-  { fill: '#cfd8dc' }, // 33. Morning Mist
-  { fill: '#c5cae9' }, // 34. Twilight Blue
-  { fill: '#b3e5fc' }, // 35. Powder Blue
-  { fill: '#b2ebf2' }, // 36. Lagoon Tint
-  { fill: '#dcedc1' }, // 37. Olive Sprout
-  { fill: '#ffd3b6' }, // 38. Cantaloupe Tint
-  { fill: '#ffaaa5' }, // 39. Coral Tint
-  { fill: '#a8e6cf' }, // 40. Sweet Pea Green
-];
-
-const CLOUD_PATHS = [
-  "M 25,90 C 5,90 2,65 18,48 C 30,30 55,34 70,22 C 86,5 122,5 142,18 C 162,28 175,38 186,50 C 200,64 198,90 182,108 C 166,126 142,130 124,136 C 96,146 64,142 45,126 C 28,112 25,98 25,90 Z",
-  "M 20,82 C 2,82 0,55 16,38 C 30,22 58,26 72,16 C 90,4 128,4 146,18 C 164,30 178,36 190,52 C 202,68 198,95 180,114 C 162,130 138,132 120,138 C 96,148 62,145 42,126 C 24,108 20,92 20,82 Z",
-  "M 28,95 C 6,95 2,68 18,50 C 32,32 58,38 72,25 C 90,8 126,6 146,18 C 166,28 180,44 192,54 C 206,70 202,98 184,116 C 166,132 142,134 122,140 C 94,150 64,144 46,128 C 30,114 26,102 28,95 Z",
-  "M 22,86 C 4,86 0,60 16,42 C 32,24 60,30 74,18 C 92,4 130,4 148,18 C 166,30 182,40 192,58 C 204,78 198,104 178,122 C 158,134 134,134 116,140 C 90,150 60,144 42,124 C 26,106 22,94 22,86 Z",
-];
-
-function CloudBackground({ index }: { index: number }) {
-  const color = CLOUD_PALETTE[index % CLOUD_PALETTE.length];
-  const path = CLOUD_PATHS[index % CLOUD_PATHS.length];
-
-  return (
-    <svg
-      viewBox="0 0 200 150"
-      className="absolute inset-0 w-full h-full -z-0 transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-      preserveAspectRatio="none"
-    >
-      <path d={path} fill={color.fill} />
-    </svg>
-  );
-}
+import CloudBackground from '../../components/ui/CloudBackground';
 
 export default function AgroCategoryDetail() {
   const { mainSlug, subSlug } = useParams<{ mainSlug: string; subSlug: string }>();
@@ -82,19 +19,13 @@ export default function AgroCategoryDetail() {
   const [category, setCategory] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   
-  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
   useEffect(() => {
+    if (!mainSlug || !subSlug) return;
     setLoading(true);
     Promise.all([
-      fetch(`${API_BASE_URL}/categories/${mainSlug}`).then(res => {
-        if (!res.ok) throw new Error('Main category not found');
-        return res.json();
-      }),
-      fetch(`${API_BASE_URL}/categories/${subSlug}`).then(res => {
-        if (!res.ok) throw new Error('Sub category not found');
-        return res.json();
-      })
+      categoryService.getBySlug(mainSlug),
+      categoryService.getBySlug(subSlug),
     ])
       .then(([mainData, subData]) => {
         setMainCategory(mainData);
@@ -102,7 +33,7 @@ export default function AgroCategoryDetail() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [mainSlug, subSlug, API_BASE_URL]);
+  }, [mainSlug, subSlug]);
 
   const isSinhala = i18n.language === 'si';
   const catName = isSinhala ? (category?.sinhalaName || category?.name) : (category?.name || category?.sinhalaName);
@@ -130,7 +61,7 @@ export default function AgroCategoryDetail() {
     return Array.from(words).filter(Boolean).slice(0, 50).join(', ');
   }, [catName, mainName, category]);
 
-  if (loading) {
+  if (loading && mainSlug && subSlug) {
     return (
       <div className="w-full min-h-screen flex items-center justify-center bg-gray-50">
         <AgroLoader message={i18n.language === 'si' ? 'කාණ්ඩ විස්තර පූරණය වෙමින් පවතී...' : 'Loading category details...'} />
@@ -144,8 +75,12 @@ export default function AgroCategoryDetail() {
   const theme = getAgroTheme(category.slug || subSlug, category.name);
   const itemNames = items.slice(0, 15).map((it: any) => isSinhala ? (it.sinhalaName || it.name) : it.name).filter(Boolean).join(', ');
   
-  const pageTitle = `${catName} (${mainName}) - වගා තොරතුරු හා ප්‍රභේද | Aswanna`;
-  const pageDesc = `ශ්‍රී ලංකාවේ ${catName} වර්ග, වගා උපදෙස් සහ තොරතුරු. ${itemNames ? `අඩංගු බෝග: ${itemNames}.` : ''} Aswanna Agro.`;
+  const pageTitle = isSinhala
+    ? `${catName} (${mainName}) - වගා තොරතුරු හා ප්‍රභේද | Aswanna`
+    : `${catName} (${mainName}) Cultivation and Varieties | Aswanna`;
+  const pageDesc = isSinhala
+    ? `ශ්‍රී ලංකාවේ ${catName} වර්ග, වගා උපදෙස් සහ තොරතුරු. ${itemNames}`
+    : `Explore ${catName} varieties and cultivation guidance for Sri Lanka. ${itemNames}`;
 
   return (
     <div className="w-full min-h-screen bg-gray-50">
@@ -160,23 +95,9 @@ export default function AgroCategoryDetail() {
       <PageHero
         title={isSinhala ? (category.sinhalaName || category.name) : category.name}
         titleClassName="text-white text-lg sm:text-2xl md:text-4xl lg:text-5xl font-black uppercase tracking-tight drop-shadow-xl"
-        image={category.headerImage || category.image || 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80'}
+        image={category.headerImage || category.image}
         gradientColor={theme.primary}
-        iconUrl={category.image || undefined}
-        icon={
-          !category.image ? (
-            <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full" style={{ backgroundColor: theme.secondary }} />
-          ) : undefined
-        }
-        badgeBg="bg-white"
-        topContent={
-          <Link
-            to={l(`/agro/${mainCategory.slug}`)}
-            className="inline-flex items-center gap-1.5 sm:gap-2 text-white/80 hover:text-white text-xs sm:text-sm mb-1 sm:mb-2 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {isSinhala ? (mainCategory.sinhalaName || mainCategory.name) : mainCategory.name}
-          </Link>
-        }
+        backTo={`/agro/${mainCategory.slug}`}
       />
 
       {/* ── Products Grid ── */}
@@ -266,6 +187,7 @@ export default function AgroCategoryDetail() {
             
             {items.length === 0 && (
               <div className="col-span-full py-10 text-center text-gray-400">
+                <AgroLoader message="" className="scale-90 sm:scale-100" />
                 <p>{t('agro.noItemsFound', 'No items found in this category.')}</p>
               </div>
             )}
