@@ -1,10 +1,13 @@
 import { publicationService } from '../../services/publication.service';
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  BookOpen, ArrowLeft, Search, X, FileText,
-  Eye, User, RotateCcw
+  BookOpen,
+  FileText,
+  Eye,
+  User,
+  RotateCcw
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Pagination from '../../components/admin/Pagination';
@@ -44,7 +47,6 @@ interface PublicPublication {
 }
 
 export default function PublicationsManuals() {
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const isSinhala = i18n.language === 'si';
@@ -163,6 +165,14 @@ export default function PublicationsManuals() {
       />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: e => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'ප්‍රකාශන නම, කතුවරයා හෝ මාතෘකාව සොයන්න...'
+                    : 'Search publication title, author, publisher...',
+        }}
+        backTo="/education"
         title={isSinhala ? 'කෘෂි ප්‍රකාශන සහ අත්පොත්' : 'PUBLICATIONS & MANUALS'}
         gradientColor="#854d0e"
       />
@@ -170,13 +180,6 @@ export default function PublicationsManuals() {
       <div className="container mx-auto px-4 lg:px-12 py-8">
         {/* Navigation Bar */}
         <div className="flex items-center justify-between gap-3 mb-6 pb-4">
-          <button
-            onClick={() => navigate('/education')}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border-0 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු අධ්‍යාපන අංශ වෙත' : 'Back to Agro Education'}</span>
-          </button>
 
           <span className="text-xs font-semibold text-gray-500 hidden sm:inline-block">
             {isSinhala ? `ප්‍රකාශන ${totalCount} ක් හමු විය` : `${totalCount} publications available`}
@@ -187,31 +190,6 @@ export default function PublicationsManuals() {
         <div className="space-y-3 mb-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
             {/* Search Input */}
-            <div className="sm:col-span-2 lg:col-span-6 relative">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'ප්‍රකාශන නම, කතුවරයා හෝ මාතෘකාව සොයන්න...'
-                    : 'Search publication title, author, publisher...'
-                }
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border-0 bg-white shadow-xs focus:ring-2 focus:ring-emerald-700/20 outline-none transition-all text-xs sm:text-sm text-gray-800"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* Type Dropdown */}
             <div className="sm:col-span-1 lg:col-span-3">

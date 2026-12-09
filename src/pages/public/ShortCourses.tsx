@@ -1,10 +1,15 @@
 import { shortCourseService, type ShortCourse as ShortCourseListItem, type ShortCourseSubject as ShortCourseSubjectItem, type ShortCourseCenter as ShortCourseCenterItem, type ShortCourseTrainer as ShortCourseTrainerItem } from '../../services/shortCourse.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Clock, DollarSign, Search, X, Sparkles,
-  ArrowLeft, MapPin, Calendar, RotateCcw
+  Clock,
+  DollarSign,
+  X,
+  Sparkles,
+  MapPin,
+  Calendar,
+  RotateCcw
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Card from '../../components/ui/Card';
@@ -64,7 +69,6 @@ export const formatSchedule = (schedule?: string | null): string => {
 
 export default function ShortCourses() {
   const { i18n } = useTranslation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const isSinhala = i18n.language === 'si';
@@ -265,6 +269,14 @@ export default function ShortCourses() {
 
       {/* Page Hero */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'පාඨමාලා නම, විෂය හෝ මධ්‍යස්ථානය සොයන්න...'
+                    : 'Search course title, subject or center...',
+        }}
+        backTo="/education"
         title={isSinhala ? 'කෙටිකාලීන හා ප්‍රායෝගික පුහුණු' : 'SHORT COURSES & WORKSHOPS'}
         gradientColor="#047857"
       />
@@ -273,13 +285,6 @@ export default function ShortCourses() {
         {/* Top Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-200/80">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/education')}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{isSinhala ? 'සියලු අධ්‍යාපන අංශ වෙත' : 'Back to Agro Education'}</span>
-            </button>
             <div className="flex items-center gap-2">
               <h2 className="text-sm sm:text-lg font-bold text-[#143d4d]">
                 {isSinhala ? 'කෙටිකාලීන පාඨමාලා' : 'Short Courses'}
@@ -307,31 +312,6 @@ export default function ShortCourses() {
           {/* Main Controls Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-12 gap-2.5 sm:gap-3">
             {/* 1. Search Bar */}
-            <div className="sm:col-span-2 md:col-span-4 lg:col-span-4 relative group">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'පාඨමාලා නම, විෂය හෝ මධ්‍යස්ථානය සොයන්න...'
-                    : 'Search course title, subject or center...'
-                }
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* 2. Subject Dropdown */}
             <div className="sm:col-span-1 md:col-span-1 lg:col-span-2">

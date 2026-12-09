@@ -1,12 +1,9 @@
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
 
 export default function AgriExtensionMaterials() {
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
 
@@ -19,20 +16,12 @@ export default function AgriExtensionMaterials() {
       />
 
       <PageHero
+        backTo="/education"
         title={isSinhala ? 'කෘෂි ව්‍යාප්ති ඉගෙනුම් ද්‍රව්‍ය' : 'AGRI EXTENSION & LEARNING MATERIALS'}
         gradientColor="#0f766e"
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-10">
-        <div className="flex items-center gap-3 mb-8 pb-4 border-b border-gray-200">
-          <button
-            onClick={() => navigate('/education')}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-teal-900 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු අධ්‍යාපන අංශ වෙත' : 'Back to Agro Education'}</span>
-          </button>
-        </div>
 
         {/* Coming Soon & AgroLoader Container - Direct without background card */}
         <div className="py-12 sm:py-16 text-center max-w-3xl mx-auto space-y-6">

@@ -3,13 +3,10 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Search,
-  X,
   Store,
   MapPin,
   Phone,
   ArrowUpRight,
-  ArrowLeft,
   RotateCcw,
   Tag,
   ChevronRight,
@@ -292,6 +289,18 @@ export default function Marketplace() {
 
       {/* Page Hero Header */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  },
+          placeholder: isSi ? 'මෙම ප්‍රවර්ගයේ සොයන්න...' : 'Search in this category...',
+        }}
+        onBack={categorySlug ? () => {
+          navigate(l('/marketplace'));
+          setCurrentPage(1);
+        } : undefined}
         title={
           activeCategoryTitle
             ? activeCategoryTitle
@@ -395,19 +404,8 @@ export default function Marketplace() {
       {categorySlug && (
         <section className="w-full py-8 sm:py-12 bg-[#fbfdfa]">
           <div className="container mx-auto px-4 lg:px-12">
-            {/* Simple Back button & Post Ad button */}
-            <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
-              <button
-                onClick={() => {
-                  navigate(l('/marketplace'));
-                  setCurrentPage(1);
-                }}
-                className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4 text-emerald-700" />
-                <span>{isSi ? 'සියලු ප්‍රවර්ග වෙත ආපසු' : 'Back to All Categories'}</span>
-              </button>
-
+            {/* Post Ad button */}
+            <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
               <button
                 type="button"
                 onClick={handleOpenPostModal}
@@ -423,27 +421,6 @@ export default function Marketplace() {
             {/* Direct filters row (NO card wrapper) */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               {/* Search input */}
-              <div className="relative flex-1 min-w-[220px]">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                <input
-                  type="text"
-                  placeholder={isSi ? 'මෙම ප්‍රවර්ගයේ සොයන්න...' : 'Search in this category...'}
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-full bg-white text-xs sm:text-sm focus:outline-emerald-600 shadow-xs"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
 
               {/* District Filter */}
               <select

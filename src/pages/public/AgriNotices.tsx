@@ -8,12 +8,11 @@ import {
   Image as ImageIcon,
   ArrowRight,
   ChevronDown,
-  Search,
   Calendar,
   Clock,
   FileText,
   Landmark,
-  MapPin,
+  MapPin
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -237,13 +236,21 @@ export default function AgriNotices() {
 
       {/* Hero Banner (Same PageHero style as News.tsx) */}
       <PageHero
+        search={{
+          value: searchInput,
+          onSubmit: handleSearchSubmit,
+          onChange: (e) => setSearchInput(e.target.value),
+          placeholder: isSinhala
+                  ? 'අංකය, ශීර්ෂය හෝ ආයතනය සොයන්න...'
+                  : 'Search ref no, title, ministry...',
+        }}
         title={isSinhala ? 'කෘෂි දැන්වීම් හා ටෙන්ඩර්' : 'AGRI NOTICES & TENDERS'}
         gradientColor="#064e3b"
       />
 
       {/* Main Container */}
       <div className="container mx-auto px-4 lg:px-12 py-8 lg:py-12">
-        {/* Top Header Row with Notices Count, Search & Clear Filter */}
+        {/* Notice count and clear filters */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-3 border-b border-gray-100">
           <div className="flex items-center flex-wrap gap-2">
             <p className="text-xs sm:text-sm font-medium text-gray-500 tracking-wide">
@@ -270,35 +277,6 @@ export default function AgriNotices() {
             )}
           </div>
 
-          <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={
-                isSinhala
-                  ? 'අංකය, ශීර්ෂය හෝ ආයතනය සොයන්න...'
-                  : 'Search ref no, title, ministry...'
-              }
-              className="w-full pl-9 pr-8 py-1.5 bg-gray-50 border border-gray-200 rounded-full text-xs text-gray-800 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none transition"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchInput('');
-                  const newParams = new URLSearchParams(searchParams);
-                  newParams.delete('q');
-                  newParams.set('page', '1');
-                  setSearchParams(newParams);
-                }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </form>
         </div>
 
         {/* Mobile Categories Dropdown (Visible on Mobile/Tablet, Hidden on Desktop lg) */}

@@ -1,3 +1,5 @@
+import PageToolbar from '../../components/public/PageToolbar';
+import { useLocalizedPath } from '../../utils/language';
 import HeroCarousel from '../../components/public/HeroCarousel';
 import ProductsSection from '../../components/public/ProductsSection';
 import FeaturesSection from '../../components/public/FeaturesSection';
@@ -20,17 +22,21 @@ import SEO from '../../components/common/SEO';
 
 export default function Home() {
   useScrollReveal();
+  const { currentLang } = useLocalizedPath();
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <SEO
-        title="Aswanna - Digital Hub for Sri Lankan Agriculture | අස්වැන්න"
-        description="ශ්‍රී ලාංකේය කෘෂිකර්මාන්තයට නවීන තාක්ෂණයේ සවිය එක් කරමින්, බිම් මට්ටමේ ගොවියාගේ සිට වාණිජ ව්‍යවසායකයා දක්වා නිවැරදි දැනුමෙන් සන්නද්ධ කරන පුරෝගාමී ඩිජිටල් කේන්ද්‍රස්ථානය - Aswanna Ceylon Agro."
+        title={currentLang === 'si' ? 'අස්වැන්න | ශ්‍රී ලංකාවේ කෘෂි තොරතුරු' : 'Aswanna | Sri Lankan Agriculture'}
+        description={currentLang === 'si'
+          ? 'ශ්‍රී ලාංකේය කෘෂිකර්මාන්තයට නවීන තාක්ෂණයේ සවිය එක් කරමින්, බිම් මට්ටමේ ගොවියාගේ සිට වාණිජ ව්‍යවසායකයා දක්වා නිවැරදි දැනුමෙන් සන්නද්ධ කරන පුරෝගාමී ඩිජිටල් කේන්ද්‍රස්ථානය - Aswanna Ceylon Agro.'
+          : 'Explore Sri Lankan agricultural services, training, research, and marketplace listings on Aswanna.'}
         keywords="Aswanna, අස්වැන්න, Sri Lanka Agriculture, කෘෂිකර්මාන්තය, ගොවිතැන, Govijana Sewa, Modern Farming, Crop Advisory, Agro Marketplace"
         canonical="/"
       />
       <main className="flex-grow">
         <HeroCarousel />
+        <PageToolbar />
         <FeaturesSection />
         <GovijanaSewaPromo />
         <NewsSection />

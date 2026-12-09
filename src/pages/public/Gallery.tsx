@@ -1,10 +1,12 @@
+import { PageShare } from '../../components/public/PageToolbar';
+import { useLocalizedPath } from '../../utils/language';
 import { galleryService } from '../../services/gallery.service';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   Image as ImageIcon, Video, PlayCircle, X, 
-  ChevronLeft, ChevronRight, Share2, Check, Download,
+  ChevronLeft, ChevronRight, Download,
   Maximize2, Sparkles 
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
@@ -27,6 +29,7 @@ interface GalleryItem {
 export default function Gallery() {
   const { slug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
+  const { l } = useLocalizedPath();
   const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<'IMAGE' | 'VIDEO'>('IMAGE');
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -37,7 +40,6 @@ export default function Gallery() {
   // Lightbox / Album Modal state
   const [selectedAlbum, setSelectedAlbum] = useState<GalleryItem | null>(null);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [isCurvedMode, setIsCurvedMode] = useState(true);
   const [dragStartX, setDragStartX] = useState<number | null>(null);
 
@@ -143,14 +145,6 @@ export default function Gallery() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedAlbum, nextPhoto, prevPhoto]);
-
-  const handleCopyLink = () => {
-    if (!selectedAlbum) return;
-    const url = `${window.location.origin}/gallery/${selectedAlbum.slug || selectedAlbum.id}`;
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-  };
 
   // 3D Curved calculation for each photo in the album
   const getCardStyle = useCallback((diff: number): React.CSSProperties => {
@@ -496,13 +490,10 @@ export default function Gallery() {
                   {isCurvedMode ? <Sparkles size={18} /> : <Maximize2 size={18} />}
                 </button>
               )}
-              <button
-                onClick={handleCopyLink}
-                title="Copy share link"
-                className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
-              >
-                {copiedLink ? <Check size={18} className="text-green-400" /> : <Share2 size={18} />}
-              </button>
+              <PageShare
+                shareUrl={new URL(l(`/gallery/${selectedAlbum.slug || selectedAlbum.id}`), window.location.origin).href}
+                copyUrl={new URL(l(`/gallery/${selectedAlbum.slug || selectedAlbum.id}`), window.location.origin).href}
+              />
               <a
                 href={currentAlbumPhotos[activePhotoIndex]}
                 target="_blank"

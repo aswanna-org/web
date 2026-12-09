@@ -6,7 +6,7 @@ import {
   Calendar, BookOpen, Layers, Globe, Check,
   Send, DollarSign,
   GraduationCap, X, ExternalLink, FileText,
-  Briefcase, Sparkles, Download, ArrowLeft
+  Briefcase, Sparkles, Download
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
@@ -244,26 +244,6 @@ export default function EducationDetail() {
 
       {/* ── MAIN CONTENT: FULL-WIDTH STRUCTURED SPECIFICATION FORM & BOTTOM ACTION BAR ── */}
       <div className="container mx-auto px-4 lg:px-12 py-8 max-w-9xl space-y-6">
-
-        {/* ── Top Navigation & Back Bar ── */}
-        <div className="flex items-center justify-between gap-3 pb-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.history.state && window.history.state.idx > 0) {
-                navigate(-1);
-              } else {
-                navigate('/education');
-              }
-            }}
-            className="inline-flex items-center gap-2 pl-2.5 pr-4 py-1.5 rounded-full bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm shadow-xs transition-all cursor-pointer"
-          >
-            <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 flex items-center justify-center">
-              <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" />
-            </div>
-            <span>{isSinhala ? 'සියලු පාඨමාලා වෙත' : 'Back to Courses'}</span>
-          </button>
-        </div>
 
         {/* ── 1. COURSE SPECIFICATION FORM ── */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">

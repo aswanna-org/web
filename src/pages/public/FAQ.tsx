@@ -1,7 +1,8 @@
+import AgroLoader from '../../components/common/AgroLoader';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Search, MessageSquareQuote } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
 
@@ -72,6 +73,11 @@ export default function FAQ() {
 
       {/* ── Page Hero ── */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: e => setSearchQuery(e.target.value),
+          placeholder: isSinhala ? 'ඔබට අවශ්‍ය ප්‍රශ්නය හෝ මාතෘකාව මෙහි සොයන්න...' : 'Search questions, keywords, or topics...',
+        }}
         title={isSinhala ? 'නිතර අසන පැන' : 'Frequently Asked Questions'}
         gradientColor="#054a29"
       />
@@ -79,29 +85,6 @@ export default function FAQ() {
       {/* ── Page Content ── */}
       <div className="w-full py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex-1">
         <div className="max-w-4xl mx-auto space-y-6">
-
-          {/* Search Card */}
-          <div className="bg-white border border-gray-200/80 rounded-2xl p-4 sm:p-6 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-bold tracking-wider uppercase text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100 flex items-center gap-1.5">
-                <MessageSquareQuote size={13} />
-                Knowledge Base Search
-              </span>
-              <span className="text-xs text-gray-400 font-mono">
-                {filteredFaqs.length} {isSinhala ? 'ප්‍රශ්න සොයාගන්නා ලදී' : 'questions found'}
-              </span>
-            </div>
-            <div className="relative">
-              <Search className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder={isSinhala ? 'ඔබට අවශ්‍ය ප්‍රශ්නය හෝ මාතෘකාව මෙහි සොයන්න...' : 'Search questions, keywords, or topics...'}
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all"
-              />
-            </div>
-          </div>
 
           {/* FAQ Accordion List */}
           <div className="space-y-3">
@@ -134,7 +117,8 @@ export default function FAQ() {
             })}
 
             {filteredFaqs.length === 0 && (
-              <div className="bg-white border border-gray-200/80 rounded-2xl p-10 text-center">
+              <div className="py-10 text-center">
+                <AgroLoader message="" />
                 <p className="text-sm text-gray-500">
                   {isSinhala ? 'ඔබ සෙවූ ප්‍රශ්නය හමු නොවීය. කරුණාකර වෙනත් වචනයක් භාවිතා කරන්න.' : 'No matching questions found. Please try different keywords.'}
                 </p>

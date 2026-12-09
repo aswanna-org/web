@@ -8,9 +8,7 @@ import {
   Building2,
   Coins,
   Gift,
-  Search,
-  ShieldCheck,
-  X
+  ShieldCheck
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -120,6 +118,11 @@ export default function LoanSubCategoryInstitutions() {
       />
 
       <PageHero
+        search={{
+          value: search,
+          onChange: (e) => setSearch(e.target.value),
+          placeholder: isSinhala ? 'සොයන්න...' : 'Search...',
+        }}
         title={subCatTitle}
         image={subCategory?.imageUrl}
         gradientColor={isFinancial ? '#054a29' : '#8a4b08'}
@@ -169,27 +172,6 @@ export default function LoanSubCategoryInstitutions() {
               </div>
 
               {/* Search Box */}
-              <div className="relative flex-1 md:w-60">
-                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                  <Search className="w-3.5 h-3.5" />
-                </div>
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={isSinhala ? 'සොයන්න...' : 'Search...'}
-                  className="w-full pl-9 pr-8 py-1.5 rounded-full border border-gray-200 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs text-gray-800 shadow-2xs"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center cursor-pointer"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                )}
-              </div>
             </div>
           </div>
 

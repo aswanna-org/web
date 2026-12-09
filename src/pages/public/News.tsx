@@ -321,6 +321,11 @@ export default function News() {
 
       {/* Hero Banner */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (event) => { const params = new URLSearchParams(searchParams); if (event.target.value) params.set('q', event.target.value); else params.delete('q'); params.delete('page'); setSearchParams(params, { replace: true }); },
+          placeholder: isSinhala ? 'පුවත් සොයන්න...' : 'Search news...',
+        }}
         title={t('newsPage.title', 'NEWS')}
         gradientColor="#064e3b"
       />

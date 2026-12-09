@@ -1,11 +1,20 @@
 import { careerService } from '../../services/career.service';
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Calendar, DollarSign, GraduationCap, CheckCircle2,
-  Building2, ExternalLink, Globe, Landmark, Download,
-  FileText, ArrowLeft, Briefcase, Share2, Check
+  Calendar,
+  DollarSign,
+  GraduationCap,
+  CheckCircle2,
+  Building2,
+  ExternalLink,
+  Globe,
+  Landmark,
+  Download,
+  FileText,
+  ArrowLeft,
+  Briefcase
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -115,14 +124,12 @@ const formatImageUrl = (url?: string | null): string | null => {
 export default function JobDetail() {
   const { id, slug, categorySlug } = useParams<{ id?: string; slug?: string; categorySlug?: string }>();
   const jobIdentifier = slug || id;
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSi = i18n.language === 'si';
 
   const [job, setJob] = useState<Job | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     if (!jobIdentifier) return;
@@ -141,34 +148,7 @@ export default function JobDetail() {
     fetchJob();
   }, [jobIdentifier]);
 
-  const handleShare = () => {
-    const jobSlugOrId = job?.slug || job?.id || jobIdentifier;
-    const jobUrl = jobSlugOrId
-      ? getShareUrl('careers', jobSlugOrId)
-      : window.location.href;
-
-    if (navigator.share) {
-      navigator.share({
-        title: job?.designationSi || job?.designation || 'Aswanna Careers',
-        url: jobUrl
-      }).catch(() => { });
-    } else {
-      navigator.clipboard.writeText(jobUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
-    }
-  };
-
-  const handleBack = () => {
-    const targetCategory = job?.jobCategory?.slug || categorySlug;
-    if (targetCategory) {
-      navigate(`/careers/category/${targetCategory}`);
-    } else if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate('/careers');
-    }
-  };
+  const targetCategory = job?.jobCategory?.slug || categorySlug;
 
   if (isLoading) {
     return (
@@ -268,7 +248,8 @@ export default function JobDetail() {
 
       {/* Hero Header */}
       <PageHero
-        backTo="/careers"
+        shareUrl={getShareUrl('careers', job.slug || job.id)}
+        backTo={targetCategory ? `/careers/category/${targetCategory}` : '/careers'}
         title={displayTitle}
         titleClassName="text-white text-base sm:text-xl md:text-2xl lg:text-3xl font-bold leading-snug drop-shadow-md mb-1 sm:mb-2 max-w-3xl line-clamp-2"
         image={formatImageUrl(job.bannerImage)}
@@ -276,31 +257,6 @@ export default function JobDetail() {
       />
 
       <div className="container mx-auto px-4 lg:px-12 py-8 sm:py-12">
-
-        {/* Breadcrumb & Navigation */}
-        <div className="flex items-center justify-between gap-2 sm:gap-4 mb-6">
-          <button
-            onClick={handleBack}
-            className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-950 bg-white hover:bg-emerald-50 border border-gray-200 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full transition-all cursor-pointer shadow-xs min-w-0"
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" />
-            <span className="truncate">
-              {job?.jobCategory
-                ? (isSi ? `ආපසු ${displayCategory} වෙත` : `Back to ${displayCategory}`)
-                : (isSi ? 'සියලු රැකියා වෙත' : 'Back to Careers')}
-            </span>
-          </button>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 transition-colors shadow-xs cursor-pointer shrink-0"
-            >
-              {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
-              <span>{copiedLink ? (isSi ? 'ලින්ක් එක කොපි විය' : 'Link Copied') : (isSi ? 'බෙදාහරින්න' : 'Share')}</span>
-            </button>
-          </div>
-        </div>
 
         {/* Job Header Card */}
         <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_6px_24px_rgba(0,0,0,0.05)] p-6 sm:p-10 mb-8 relative overflow-hidden">

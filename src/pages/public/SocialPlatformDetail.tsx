@@ -1,15 +1,11 @@
 import { socialLinkService } from '../../services/socialLink.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Search,
   CheckCircle,
   Copy,
   ChevronRight,
-  ArrowLeft,
-  Share2,
-  Check,
   X,
   ExternalLink
 } from 'lucide-react';
@@ -58,7 +54,6 @@ interface PlatformData {
 
 export default function SocialPlatformDetail() {
   const { platformSlug } = useParams<{ platformSlug: string }>();
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
 
@@ -67,7 +62,6 @@ export default function SocialPlatformDetail() {
   const [selectedSubType, setSelectedSubType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [copiedShare, setCopiedShare] = useState<boolean>(false);
 
   // Fetch platform details & its social links
   useEffect(() => {
@@ -145,19 +139,6 @@ export default function SocialPlatformDetail() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: `${brand.name} Groups & Communities | Aswanna`,
-        url: window.location.href,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2000);
-    }
-  };
-
   const totalGroupsCount = platform?.socialLinks?.length || 0;
 
   const subTypeOptions = useMemo<DropdownOption[]>(() => {
@@ -198,6 +179,13 @@ export default function SocialPlatformDetail() {
 
       {/* Page Hero Header - Standardized across Aswanna Detail Pages */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'සමූහ හෝ ප්‍රජාවන් සොයන්න...'
+                    : 'Search groups or topics...',
+        }}
         title={`${brand.name} ${isSinhala ? 'සමූහ සහ ප්‍රජාවන්' : 'Communities & Groups'}`}
         gradientColor={brand.color || '#047857'}
         image={platform?.imageUrl}
@@ -205,78 +193,11 @@ export default function SocialPlatformDetail() {
 
       {/* Main Container */}
       <main className="container mx-auto px-3 sm:px-4 lg:px-12 py-6 sm:py-8 space-y-6 flex-grow">
-        {/* Navigation & Breadcrumb Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-500 flex-wrap">
-            <Link to="/" className="hover:text-emerald-800 transition-colors">
-              {isSinhala ? 'මුල් පිටුව' : 'Home'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <Link to="/" className="hover:text-emerald-800 transition-colors">
-              {isSinhala ? 'සමාජ මාධ්‍ය ජාල' : 'Social Platforms'}
-            </Link>
-            <ChevronRight size={14} className="text-gray-400 shrink-0" />
-            <span className="text-gray-900 font-bold truncate max-w-[200px] sm:max-w-[320px]">
-              {brand.name}
-            </span>
-            <span className="ml-1 text-[11px] font-bold text-emerald-800 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded-full shadow-2xs">
-              {filteredLinks.length}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={() => {
-                if (window.history.state && window.history.state.idx > 0) {
-                  navigate(-1);
-                } else {
-                  navigate('/');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all cursor-pointer shadow-2xs"
-            >
-              <ArrowLeft size={14} />
-              <span>{isSinhala ? 'ආපසු' : 'Back'}</span>
-            </button>
-            <button
-              onClick={handleShare}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 transition-all cursor-pointer shadow-2xs"
-            >
-              {copiedShare ? <Check size={14} className="text-emerald-600" /> : <Share2 size={14} />}
-              <span>{copiedShare ? (isSinhala ? 'පිටපත් විය' : 'Copied!') : (isSinhala ? 'බෙදාහරින්න' : 'Share')}</span>
-            </button>
-          </div>
-        </div>
 
         {/* ── Seamless Filters Area (Standardized across Aswanna Public Pages) ── */}
         <div className="space-y-3 mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3 items-center">
             {/* 1. Search Bar - LEFT SIDE */}
-            <div className={`relative group ${hasActiveFilters ? 'sm:col-span-7 lg:col-span-8' : 'sm:col-span-8 lg:col-span-8'}`}>
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'සමූහ හෝ ප්‍රජාවන් සොයන්න...'
-                    : 'Search groups or topics...'
-                }
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* 2. SubType Filter Dropdown (CustomDropdown matching ShortCourses & site standard) */}
             <div className={hasActiveFilters ? 'sm:col-span-3 lg:col-span-3' : 'sm:col-span-4 lg:col-span-4'}>

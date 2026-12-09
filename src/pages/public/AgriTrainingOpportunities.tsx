@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getDistricts } from 'sl-gnd-dsd-districts';
 import {
-  Search,
   X,
   RotateCcw,
   MapPin,
@@ -19,7 +18,7 @@ import {
   GraduationCap,
   Plus,
   CheckCircle2,
-  ArrowRight,
+  ArrowRight
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
@@ -228,6 +227,13 @@ export default function AgriTrainingOpportunities() {
       <SEO title={pageTitle} description={pageDesc} canonical="/agri-training-opportunities" />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                  ? 'ආයතනයේ නම, තනතුර, දිස්ත්‍රික්කය හෝ ලිපිනය අනුව සොයන්න...'
+                  : 'Search by institute, training title, district, or location...',
+        }}
         title={isSinhala ? 'කෘෂිකාර්මික පුහුණු අවස්ථා' : 'Agri Training Opportunities'}
         gradientColor="#006837"
       />
@@ -333,32 +339,6 @@ export default function AgriTrainingOpportunities() {
 
         {/* Search & Filter Bar */}
         <div className="space-y-3 mb-8">
-          <div className="relative group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              placeholder={
-                isSinhala
-                  ? 'ආයතනයේ නම, තනතුර, දිස්ත්‍රික්කය හෝ ලිපිනය අනුව සොයන්න...'
-                  : 'Search by institute, training title, district, or location...'
-              }
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                title={isSinhala ? 'සෙවීම ඉවත් කරන්න' : 'Clear search'}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
             <CustomDropdown

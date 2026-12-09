@@ -4,8 +4,13 @@ import { useSearchParams } from 'react-router-dom';
 import PageHero from '../../components/public/PageHero';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, MapPin, Maximize, Tag, X, Plus, CheckCircle2,
-  Clock, RotateCcw
+  MapPin,
+  Maximize,
+  Tag,
+  Plus,
+  CheckCircle2,
+  Clock,
+  RotateCcw
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Pagination from '../../components/admin/Pagination';
@@ -525,6 +530,13 @@ export default function AgroLands() {
       />
 
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => setSearchQuery(e.target.value),
+          placeholder: isSinhala
+                    ? 'ඉඩමේ නම, ප්‍රදේශය හෝ විස්තර සොයන්න...'
+                    : 'Search land name, location or details...',
+        }}
         title={t('agroLands.title', 'AGRO LANDS')}
         gradientColor="#006837"
       />
@@ -559,31 +571,6 @@ export default function AgroLands() {
           <div className="grid grid-cols-2 md:grid-cols-12 lg:grid-cols-12 gap-2 sm:gap-3">
             
             {/* 1. Search Bar */}
-            <div className="col-span-2 md:col-span-12 lg:col-span-4 relative group">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                placeholder={
-                  isSinhala
-                    ? 'ඉඩමේ නම, ප්‍රදේශය හෝ විස්තර සොයන්න...'
-                    : 'Search land name, location or details...'
-                }
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-2 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
             {/* 2. Deal Type Dropdown */}
             <div className="col-span-1 md:col-span-3 lg:col-span-2">

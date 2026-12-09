@@ -1,10 +1,17 @@
+import PageHero from '../../components/public/PageHero';
 import { publicationService } from '../../services/publication.service';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  BookOpen, ArrowLeft, FileText, Download, ExternalLink,
-  Calendar, Building2, User, Share2, Check
+  BookOpen,
+  ArrowLeft,
+  FileText,
+  Download,
+  ExternalLink,
+  Calendar,
+  Building2,
+  User
 } from 'lucide-react';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -51,7 +58,6 @@ export default function PublicationDetail() {
   const [publication, setPublication] = useState<PublicPublication | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isCopied, setIsCopied] = useState(false);
   const [showPdfReader, setShowPdfReader] = useState(false);
 
   useEffect(() => {
@@ -76,16 +82,6 @@ export default function PublicationDetail() {
         setLoading(false);
       });
   }, [slug]);
-
-  const handleCopyLink = () => {
-    const pubSlug = publication?.slug || slug;
-    const shareUrl = pubSlug
-      ? getShareUrl('publications-manuals', pubSlug)
-      : window.location.href;
-    navigator.clipboard.writeText(shareUrl);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
-  };
 
   if (loading) {
     return (
@@ -149,39 +145,21 @@ export default function PublicationDetail() {
     : (publication.publisherEn || publication.publisherSi);
 
   return (
-    <div className="w-full min-h-screen bg-gray-50/50 pb-20 pt-6">
+    <div className="w-full min-h-screen bg-gray-50/50 pb-20">
       <SEO
         title={pageTitle}
         description={metaDesc}
         canonical={`/publications-manuals/${publication.slug}`}
       />
 
-      <div className="container mx-auto px-4 lg:px-12">
-        {/* Navigation Bar */}
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <button
-            onClick={() => {
-              if (window.history.state && window.history.state.idx > 0) {
-                navigate(-1);
-              } else {
-                navigate('/publications-manuals');
-              }
-            }}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-4 py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු කෘෂි ප්‍රකාශන වෙත' : 'Back to Publications'}</span>
-          </button>
+      <PageHero
+        title={isSinhala ? publication.titleSi || publication.titleEn : publication.titleEn || publication.titleSi}
+        backTo="/publications-manuals"
+        shareUrl={getShareUrl('publications-manuals', publication.slug || publication.id)}
+      />
 
-          <button
-            onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-white hover:bg-gray-100 border border-gray-200 px-3.5 py-1.5 rounded-full transition-all cursor-pointer shadow-2xs"
-            title="Copy page link"
-          >
-            {isCopied ? <Check size={14} className="text-emerald-600" /> : <Share2 size={14} />}
-            <span>{isCopied ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : (isSinhala ? 'බෙදාගන්න' : 'Share')}</span>
-          </button>
-        </div>
+      <div className="container mx-auto px-4 lg:px-12 pt-6">
+        {/* Navigation Bar */}
 
         {/* Main Content Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -283,9 +261,9 @@ export default function PublicationDetail() {
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-snug">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight leading-snug">
                   {publication.titleEn}
-                </h1>
+                </h2>
                 {publication.titleSi && (
                   <h2 className="text-lg sm:text-xl font-bold text-emerald-800 mt-2 leading-relaxed">
                     {publication.titleSi}

@@ -1,8 +1,7 @@
 import { loanService } from '../../services/loan.service';
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Coins,
   Gift,
   Building2,
@@ -202,13 +201,6 @@ export default function LoanBranchSubCategories() {
               </h2>
             </div>
 
-            <Link
-              to="/loans"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-emerald-800 bg-white border border-gray-200 px-3.5 py-1.5 rounded-full transition-all cursor-pointer shadow-2xs hover:bg-gray-50"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{isSinhala ? 'ප්‍රධාන අංශ වෙත' : 'Back to Branches'}</span>
-            </Link>
           </div>
 
           {/* Sub-Categories Cards Grid */}

@@ -1,6 +1,6 @@
 import { ascService } from '../../services/asc.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   MapPin,
@@ -9,12 +9,8 @@ import {
   MessageSquare,
   Copy,
   Check,
-  Search,
-  X,
   PhoneCall,
   ChevronRight,
-  Home,
-  ArrowLeft,
   Hash
 } from 'lucide-react';
 import { ManIcon, WomanIcon } from '../../components/icons/GenderIcons';
@@ -115,22 +111,6 @@ export default function GovijanaSewaDetail() {
     navigator.clipboard.writeText(text);
     setCopiedField(fieldName);
     setTimeout(() => setCopiedField(null), 2500);
-  };
-
-  const handleShare = () => {
-    const identifier = center?.ascId || center?.id || id;
-    const shareUrl = identifier
-      ? getShareUrl('govijana-sewa', identifier, isSinhala ? 'si' : 'en')
-      : window.location.href;
-
-    if (navigator.share) {
-      navigator.share({
-        title: center ? (isSinhala ? (center.nameSi || center.name) : center.name) : 'Govijana Sewa Center',
-        url: shareUrl
-      }).catch(() => {});
-    } else {
-      copyToClipboard(shareUrl, 'share');
-    }
   };
 
   // Extract Officers list
@@ -292,57 +272,16 @@ export default function GovijanaSewaDetail() {
       />
       {/* ── Page Hero ── */}
       <PageHero
+        search={{
+          value: officerSearch,
+          onChange: e => setOfficerSearch(e.target.value),
+          placeholder: isSinhala ? "නිලධාරී නම, තනතුර සොයන්න..." : "Search officer or position...",
+        }}
+        shareUrl={getShareUrl('govijana-sewa', center.ascId || center.id)}
         backTo="/govijana-sewa"
         title={centerName}
         gradientColor="#854d0e"
       />
-
-      {/* ── Breadcrumb & Quick Actions Bar ── */}
-      <div className="bg-white border-b border-gray-200/80 sticky top-0 z-20 shadow-2xs">
-        <div className="container mx-auto px-4 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-3">
-          {/* Breadcrumb Links */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-500 font-medium overflow-x-auto hide-scrollbar whitespace-nowrap py-0.5 min-w-0">
-            <Link to="/" className="inline-flex items-center gap-1 hover:text-emerald-800 transition-colors shrink-0 group">
-              <Home className="w-3.5 h-3.5 text-gray-400 group-hover:text-emerald-800 transition-colors shrink-0" />
-              <span>{isSinhala ? 'මුල් පිටුව' : 'Home'}</span>
-            </Link>
-            <ChevronRight className="w-3 h-3 text-gray-300 shrink-0" />
-            <Link to="/govijana-sewa" className="hover:text-emerald-800 transition-colors shrink-0">
-              {isSinhala ? 'ගොවිජන සේවා' : 'Agrarian Services'}
-            </Link>
-            <ChevronRight className="w-3 h-3 text-gray-300 shrink-0" />
-            <span className="text-emerald-900 font-bold truncate max-w-[160px] sm:max-w-[280px] lg:max-w-none shrink-0">
-              {centerName}
-            </span>
-          </nav>
-
-          {/* Action Buttons */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleShare}
-              className="glass-btn-light px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-              title="Share Center Details"
-            >
-              {copiedField === 'share' ? (
-                <span className="text-emerald-800 font-bold">{isSinhala ? 'පිටපත් විය' : 'Link Copied'}</span>
-              ) : (
-                <span>{isSinhala ? 'බෙදාගන්න' : 'Share'}</span>
-              )}
-            </button>
-
-            <Link
-              to="/govijana-sewa"
-              className="inline-flex items-center gap-2 pl-3.5 pr-1.5 py-1 rounded-full bg-white/70 hover:bg-white/95 backdrop-blur-xl border border-gray-200/80 hover:border-emerald-300 text-gray-800 font-bold text-xs shadow-2xs hover:shadow-xs transition-all duration-300 group"
-            >
-              <span>{isSinhala ? 'නැවත නාමාවලියට' : 'Back to Directory'}</span>
-              <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 flex items-center justify-center shadow-2xs shrink-0 group-hover:-translate-x-0.5 transition-transform">
-                <ArrowLeft className="w-3 h-3 stroke-[2.5]" />
-              </div>
-            </Link>
-          </div>
-        </div>
-      </div>
 
       {/* ── Main Content Container ── */}
       <div className="container mx-auto px-4 lg:px-8 mt-8">
@@ -534,29 +473,6 @@ export default function GovijanaSewaDetail() {
                   </p>
                 </div>
 
-                {allOfficers.length > 3 && (
-                  <div className="relative w-full sm:w-72 group">
-                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-                      <Search className="w-4 h-4" />
-                    </div>
-                    <input
-                      type="text"
-                      placeholder={isSinhala ? "නිලධාරී නම, තනතුර සොයන්න..." : "Search officer or position..."}
-                      value={officerSearch}
-                      onChange={e => setOfficerSearch(e.target.value)}
-                      className="w-full pl-10 pr-10 py-2 sm:py-2.5 rounded-xl sm:rounded-full border border-gray-200/90 bg-gray-50/70 hover:bg-white focus:bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all duration-200 text-xs text-gray-800 shadow-xs"
-                    />
-                    {officerSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setOfficerSearch('')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer hover:scale-105"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                )}
               </div>
 
               {filteredStaff.length === 0 ? (

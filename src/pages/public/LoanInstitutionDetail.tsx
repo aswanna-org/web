@@ -4,11 +4,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Search,
   Coins,
   Gift,
-  ShieldCheck,
-  X
+  ShieldCheck
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -99,6 +97,11 @@ export default function LoanInstitutionDetail() {
 
       {/* ── Standard PageHero Section ── */}
       <PageHero
+        search={{
+          value: search,
+          onChange: (e) => setSearch(e.target.value),
+          placeholder: isSinhala ? 'ණය යෝජනා ක්‍රම සොයන්න...' : 'Search schemes...',
+        }}
         title={instTitle}
         image={institution.coverBannerUrl}
         gradientColor="#054a29"
@@ -119,27 +122,6 @@ export default function LoanInstitutionDetail() {
             </p>
           </div>
 
-          <div className="relative w-full sm:w-80 group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={isSinhala ? 'ණය යෝජනා ක්‍රම සොයන්න...' : 'Search schemes...'}
-              className="w-full pl-10 pr-10 py-2 sm:py-2.5 rounded-full border border-gray-200/90 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all duration-200 text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
         </div>
       </section>
 

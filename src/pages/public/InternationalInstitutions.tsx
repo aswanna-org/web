@@ -3,7 +3,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-  Search,
   ExternalLink,
   Phone,
   Mail,
@@ -177,6 +176,16 @@ export default function InternationalInstitutions() {
       />
       {/* ── Page Hero ── */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              },
+          placeholder: isSinhala
+                  ? 'නම, සංවිධානය (FAO, IFAD) සොයන්න...'
+                  : 'Search organization (FAO, IFAD), service...',
+        }}
         title={pageTitle}
         gradientColor="#0e4f5a"
       />
@@ -200,36 +209,6 @@ export default function InternationalInstitutions() {
           </div>
 
           {/* Search Input Box */}
-          <div className="relative w-full sm:w-72 md:w-80 group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              placeholder={
-                isSinhala
-                  ? 'නම, සංවිධානය (FAO, IFAD) සොයන්න...'
-                  : 'Search organization (FAO, IFAD), service...'
-              }
-              className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-gray-50/70 hover:bg-white focus:bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all duration-200 text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setCurrentPage(1);
-                }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer hover:scale-105"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
         </div>
       </section>
 

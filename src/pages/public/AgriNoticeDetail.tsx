@@ -1,14 +1,8 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft,
   Clock,
-  Share2,
-  Link as LinkIcon,
-  Check,
-  MessageCircle,
-  ChevronRight,
   Calendar,
   Landmark,
   Building2,
@@ -20,7 +14,7 @@ import {
   FileText,
   Download,
   ExternalLink,
-  ZoomIn,
+  ZoomIn
 } from 'lucide-react';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -29,7 +23,6 @@ import ImageLightbox from '../../components/common/ImageLightbox';
 import PageHero from '../../components/public/PageHero';
 import { getShareUrl } from '../../utils/shareUrl';
 import { sanitizeHtml } from '../../utils/sanitize';
-import { useLocalizedPath } from '../../utils/language';
 import { agriNoticeService } from '../../services/agriNotice.service';
 import type { AgriNoticeItem } from '../../admin/components/agriNotice/types';
 
@@ -40,33 +33,18 @@ const stripHtml = (html?: string | null): string => {
 
 export default function AgriNoticeDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
-  const { l } = useLocalizedPath();
   const isSinhala = i18n.language === 'si';
 
   const [notice, setNotice] = useState<AgriNoticeItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [showShareMenu, setShowShareMenu] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [nowMs] = useState(() => Date.now());
-  const shareMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [slug]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (shareMenuRef.current && !shareMenuRef.current.contains(event.target as Node)) {
-        setShowShareMenu(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   useEffect(() => {
     if (!slug) return;
@@ -218,34 +196,6 @@ export default function AgriNoticeDetail() {
     return new Date(notice.autoRemoveDate).getTime() < nowMs;
   }, [notice, nowMs]);
 
-  const handleShare = (type: 'copy' | 'whatsapp' | 'facebook') => {
-    if (!notice) return;
-    const directUrl = window.location.href;
-    const shareUrl = getShareUrl('agri-notices', notice.slug || notice.id);
-    const targetUrl = shareUrl || directUrl;
-
-    if (type === 'copy') {
-      navigator.clipboard.writeText(directUrl);
-      setCopied(true);
-      setTimeout(() => {
-        setCopied(false);
-        setShowShareMenu(false);
-      }, 2000);
-    } else if (type === 'whatsapp') {
-      window.open(
-        `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} - ${targetUrl}`)}`,
-        '_blank'
-      );
-      setShowShareMenu(false);
-    } else if (type === 'facebook') {
-      window.open(
-        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`,
-        '_blank'
-      );
-      setShowShareMenu(false);
-    }
-  };
-
   return (
     <div className="w-full min-h-screen bg-white pb-20">
       <SEO
@@ -263,6 +213,7 @@ export default function AgriNoticeDetail() {
 
       {/* Page Hero Banner (Exact same style as NewsDetail.tsx) */}
       <PageHero
+        shareUrl={notice ? getShareUrl('agri-notices', notice.slug || notice.id) : undefined}
         backTo="/agri-notices"
         title={notice ? title : isSinhala ? 'කෘෂි දැන්වීම් විස්තරය' : 'Agri Notice Detail'}
         titleClassName="text-white text-xs sm:text-sm md:text-lg lg:text-xl font-bold normal-case leading-snug drop-shadow-md max-w-4xl"
@@ -271,116 +222,6 @@ export default function AgriNoticeDetail() {
       />
 
       <div className="container mx-auto px-4 lg:px-12 pt-6 sm:pt-8">
-        {/* Breadcrumbs Bar */}
-        <nav className="flex items-center gap-2 text-xs text-gray-500 mb-6 flex-wrap">
-          <Link to={l('/')} className="hover:text-emerald-700 transition-colors font-medium">
-            {isSinhala ? 'මුල් පිටුව' : 'Home'}
-          </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          <Link
-            to={l('/agri-notices')}
-            className="hover:text-emerald-700 transition-colors font-medium"
-          >
-            {isSinhala ? 'කෘෂි දැන්වීම්' : 'Agri Notices'}
-          </Link>
-          {categoryLabel && notice?.category && (
-            <>
-              <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-              <Link
-                to={l(`/agri-notices?category=${encodeURIComponent(notice.category.slug)}`)}
-                className="hover:text-emerald-700 transition-colors font-medium text-emerald-800"
-              >
-                {categoryLabel}
-              </Link>
-            </>
-          )}
-          <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
-          <span className="text-gray-700 font-semibold truncate max-w-xs sm:max-w-md">
-            {title}
-          </span>
-        </nav>
-
-        {/* Top Back Navigation & Share Button Bar */}
-        <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-200">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.history.state && window.history.state.idx > 0) {
-                navigate(-1);
-              } else {
-                navigate(l('/agri-notices'));
-              }
-            }}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full transition-all cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු දැන්වීම් වෙත ආපසු' : 'Back to All Notices'}</span>
-          </button>
-
-          {/* Share Dropdown */}
-          <div className="relative" ref={shareMenuRef}>
-            <button
-              type="button"
-              onClick={() => setShowShareMenu(!showShareMenu)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-[#14532d] hover:bg-[#0e432a] text-white rounded-full text-xs sm:text-sm font-bold transition-colors shadow-2xs cursor-pointer"
-            >
-              <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>{isSinhala ? 'බෙදාගන්න' : 'Share'}</span>
-            </button>
-
-            {showShareMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-20">
-                <button
-                  type="button"
-                  onClick={() => handleShare('copy')}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors cursor-pointer"
-                >
-                  {copied ? (
-                    <Check className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <LinkIcon className="w-4 h-4 text-gray-500" />
-                  )}
-                  {copied
-                    ? isSinhala
-                      ? 'කොපි විය!'
-                      : 'Copied!'
-                    : isSinhala
-                    ? 'ලින්ක් එක කොපි කරන්න'
-                    : 'Copy Link'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleShare('whatsapp')}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors cursor-pointer"
-                >
-                  <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                  <span>WhatsApp</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleShare('facebook')}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors cursor-pointer"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="text-[#1877F2]"
-                  >
-                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-                  </svg>
-                  <span>Facebook</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
 
         {/* Content Area */}
         {isLoading ? (
@@ -405,15 +246,6 @@ export default function AgriNoticeDetail() {
                   ? 'මෙම කෘෂි දැන්වීම ඉවත් කර හෝ කල් ඉකුත් වී තිබිය හැක.'
                   : 'The requested agricultural notice could not be found or may have been removed.'}
               </p>
-            </div>
-            <div className="pt-2">
-              <Link
-                to={l('/agri-notices')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#14532d] text-white font-bold text-xs sm:text-sm rounded-full hover:bg-[#0f3f22] transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>{isSinhala ? 'සියලු දැන්වීම් වෙත' : 'Return to Agri Notices'}</span>
-              </Link>
             </div>
           </div>
         ) : (
@@ -683,61 +515,6 @@ export default function AgriNoticeDetail() {
             />
 
             {/* Bottom Social Share Bar */}
-            <div className="mt-10 pt-6 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-bold text-gray-600">
-                {isSinhala ? 'මෙම දැන්වීම බෙදාගන්න:' : 'Share this notice:'}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleShare('whatsapp')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#25D366] hover:bg-[#20ba59] text-white rounded text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>WhatsApp</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleShare('facebook')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1877F2] hover:bg-[#166fe5] text-white rounded text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-                  </svg>
-                  <span>Facebook</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleShare('copy')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-bold transition-colors cursor-pointer"
-                >
-                  {copied ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  ) : (
-                    <LinkIcon className="w-3.5 h-3.5" />
-                  )}
-                  <span>
-                    {copied
-                      ? isSinhala
-                        ? 'කොපි විය!'
-                        : 'Copied!'
-                      : isSinhala
-                      ? 'ලින්ක් එක'
-                      : 'Copy Link'}
-                  </span>
-                </button>
-              </div>
-            </div>
           </article>
         )}
       </div>

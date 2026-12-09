@@ -1,7 +1,7 @@
 import { categoryService, type Category } from '../../services/category.service';
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, ChevronRight, X } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLocalizedPath } from '../../utils/language';
 import PageHero from '../../components/public/PageHero';
@@ -68,36 +68,16 @@ export default function AgroCategories() {
       />
       {/* ── Hero ── */}
       <PageHero
+        search={{
+          value: search,
+          onChange: (e) => setSearch(e.target.value),
+          placeholder: t('agro.searchPlaceholder', 'Search categories... (e.g. Vegetable, Flower)'),
+        }}
         title={t('agro.title', 'Agro Technology')}
         gradientColor="#2E7D32"
       />
 
       {/* ── Search Bar (Sleek, Modern, Right-Aligned) ── */}
-      <section className="animate-fade-smooth w-full py-4 sm:py-6 bg-white border-b border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
-        <div className="container mx-auto px-4 lg:px-12 flex justify-end">
-          <div className="relative w-full sm:w-80 md:w-96 group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('agro.searchPlaceholder', 'Search categories... (e.g. Vegetable, Flower)')}
-              className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-xl sm:rounded-full border border-gray-200/90 bg-gray-50/70 hover:bg-white focus:bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all duration-200 text-xs sm:text-sm text-gray-800 shadow-xs"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200/80 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer hover:scale-105"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
 
       {/* ── Category Grid ── */}
       <section className="w-full py-16 bg-[#fbfdfa]">

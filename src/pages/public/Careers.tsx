@@ -1,3 +1,4 @@
+import { useLocalizedPath } from '../../utils/language';
 import { careerService } from '../../services/career.service';
 import type { PublicDailyWageSkill as DailyWageSkill } from '../../services/career.service';
 import type { PublicDailyWageWorker as DailyWageWorker } from '../../services/career.service';
@@ -6,9 +7,18 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, X, Briefcase, CheckCircle2, Building2,
-  Phone, LogIn, ArrowUpRight, ArrowLeft, Landmark, Users,
-  Tractor, Plane, RotateCcw
+  X,
+  Briefcase,
+  CheckCircle2,
+  Building2,
+  Phone,
+  LogIn,
+  ArrowUpRight,
+  Landmark,
+  Users,
+  Tractor,
+  Plane,
+  RotateCcw
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import Pagination from '../../components/admin/Pagination';
@@ -79,6 +89,7 @@ const formatImageUrl = (url?: string | null): string | null => {
 
 export default function Careers() {
   const navigate = useNavigate();
+  const { l } = useLocalizedPath();
   const { categorySlug, slug } = useParams<{ categorySlug?: string; slug?: string }>();
   const currentCategorySlug = categorySlug || slug;
   const { t, i18n } = useTranslation();
@@ -244,7 +255,7 @@ export default function Careers() {
     setSearchQuery('');
     setActiveCategoryView(null);
     setSelectedCategoryId('ALL');
-    navigate('/careers');
+    navigate(l('/careers'));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -705,79 +716,24 @@ export default function Careers() {
 
       {/* Hero Section */}
       <PageHero
+        search={{
+          value: searchQuery,
+          onChange: (e) => {
+                setSearchQuery(e.target.value);
+                if (activeCategoryView === null && e.target.value.trim().length > 0) {
+                  setActiveCategoryView('ALL');
+                  setSelectedCategoryId('ALL');
+                }
+              },
+          placeholder: isSi ? 'රැකියා සොයන්න...' : 'Search jobs...',
+        }}
+        onBack={activeCategoryView !== null || currentCategorySlug || searchQuery ? handleBackToCategories : undefined}
         title={t('careers.title', 'CAREERS')}
         gradientColor="#006837"
       />
 
       {/* Main Container */}
       <div className="container mx-auto px-3 sm:px-4 lg:px-12 pt-6 sm:pt-10 pb-28 sm:pb-32 lg:pb-16">
-
-        {/* Top Back Button & Breadcrumbs Navigation */}
-        <div className="flex items-center justify-between gap-3 mb-6 pb-3 border-b border-gray-100">
-          {activeCategoryView !== null || currentCategorySlug || searchQuery ? (
-            <button
-              onClick={handleBackToCategories}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full transition-all cursor-pointer shadow-xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>{isSi ? 'ආපසු සියලු කාණ්ඩ වෙත' : 'Back to Categories'}</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => navigate('/')}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 hover:text-emerald-900 bg-white hover:bg-emerald-50/60 border border-gray-200 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full transition-all cursor-pointer shadow-xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700" />
-              <span>{isSi ? 'ප්‍රධාන පිටුවට (Home)' : 'Back to Home'}</span>
-            </button>
-          )}
-
-          <div className="text-xs text-gray-400 font-medium">
-            <span
-              className="cursor-pointer hover:underline"
-              onClick={handleBackToCategories}
-            >
-              {isSi ? 'රැකියා අවස්ථා' : 'Careers'}
-            </span>
-            {(activeCategoryView || currentCategorySlug) && (
-              <>
-                <span className="mx-1.5">/</span>
-                <span className="text-emerald-800 font-bold">{activeCategoryTitle}</span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Top Controls: Search Bar & Daily Worker Button */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
-          <div className="w-full md:w-96 relative group">
-            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none text-emerald-700">
-              <Search className="w-4 h-4" />
-            </div>
-            <input
-              type="text"
-              className="w-full pl-10 pr-10 py-2.5 sm:py-3 rounded-full border border-gray-200 bg-white hover:border-emerald-500/60 focus:border-[#006837] focus:ring-3 focus:ring-[#006837]/15 outline-none transition-all text-xs sm:text-sm text-gray-800 shadow-xs"
-              placeholder={isSi ? 'රැකියා සොයන්න...' : 'Search jobs...'}
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (activeCategoryView === null && e.target.value.trim().length > 0) {
-                  setActiveCategoryView('ALL');
-                  setSelectedCategoryId('ALL');
-                }
-              }}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-all cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
 
         {/* VIEW 1: Categories Overview (The 4 Category Cards - Exact Match to UI Image, NO Extra Text!) */}
         {activeCategoryView === null && !searchQuery.trim() ? (

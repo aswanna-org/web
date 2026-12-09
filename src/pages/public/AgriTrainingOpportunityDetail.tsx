@@ -1,6 +1,6 @@
 import { agriOpportunityService } from '../../services/agriOpportunity.service';
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -20,7 +20,6 @@ import {
   Phone,
   Mail,
   MessageCircle,
-  Share2,
   Check,
   Building2,
   UserCheck,
@@ -28,7 +27,7 @@ import {
   Lock,
   CheckCircle2,
   XCircle,
-  ArrowRight,
+  ArrowRight
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import SEO from '../../components/common/SEO';
@@ -52,7 +51,6 @@ const formatWhatsAppHref = (rawPhone: string, text: string) => {
 
 export default function AgriTrainingOpportunityDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const { l } = useLocalizedPath();
   const { isAuthenticated, token } = useAuth();
@@ -62,7 +60,6 @@ export default function AgriTrainingOpportunityDetail() {
   const [item, setItem] = useState<AgriOpportunityItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [pendingApplyAfterAuth, setPendingApplyAfterAuth] = useState(false);
@@ -170,28 +167,6 @@ export default function AgriTrainingOpportunityDetail() {
     [descriptionHtml]
   );
 
-  const handleCopyLink = async () => {
-    const shareUrl = item?.slug
-      ? getShareUrl('agri-training-opportunities', item.slug, isSinhala ? 'si' : 'en')
-      : window.location.href;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title,
-          url: shareUrl,
-        });
-        return;
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return;
-      }
-    }
-
-    navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   if (loading) {
     return (
       <div className="w-full min-h-screen bg-gray-50 flex items-center justify-center py-28">
@@ -263,6 +238,7 @@ export default function AgriTrainingOpportunityDetail() {
       />
 
       <PageHero
+        shareUrl={item.slug ? getShareUrl('agri-training-opportunities', item.slug) : undefined}
         backTo="/agri-training-opportunities"
         title={title}
         image={item.coverPhotoUrl}
@@ -270,32 +246,6 @@ export default function AgriTrainingOpportunityDetail() {
       />
 
       <div className="container mx-auto px-4 lg:px-12 mt-6 sm:mt-8">
-        {/* Top Action Bar */}
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.history.state && window.history.state.idx > 0) {
-                navigate(-1);
-              } else {
-                navigate(l('/agri-training-opportunities'));
-              }
-            }}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-4 py-2 rounded-full transition cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{isSinhala ? 'සියලු පුහුණු අවස්ථා වෙත' : 'Back to All Opportunities'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-100 border border-gray-200 px-3.5 py-2 rounded-full transition cursor-pointer shadow-2xs"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-            <span>{copied ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : isSinhala ? 'බෙදාගන්න' : 'Share'}</span>
-          </button>
-        </div>
 
         {/* Main 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">

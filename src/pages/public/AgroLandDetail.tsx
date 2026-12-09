@@ -1,13 +1,31 @@
 import { agriLandService } from '../../services/agriLand.service';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  MapPin, Phone, User as UserIcon, Tag, ArrowLeft,
-  ChevronLeft, ChevronRight, Check, Share2,
-  Maximize, Layers, Mountain, Zap, Droplets, Compass,
-  Truck, Building2, Shield, AlertTriangle, Leaf, ExternalLink,
-  CheckCircle2, Copy, Edit3, Clock, ZoomIn
+  MapPin,
+  Phone,
+  User as UserIcon,
+  Tag,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Maximize,
+  Layers,
+  Mountain,
+  Zap,
+  Droplets,
+  Compass,
+  Truck,
+  Building2,
+  Shield,
+  AlertTriangle,
+  Leaf,
+  ExternalLink,
+  CheckCircle2,
+  Edit3,
+  Clock,
+  ZoomIn
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -120,7 +138,6 @@ const WhatsAppIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 
 export default function AgroLandDetail() {
   const { slug, id } = useParams<{ slug?: string; id?: string }>();
-  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
 
@@ -129,8 +146,6 @@ export default function AgroLandDetail() {
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [showShareMenu, setShowShareMenu] = useState(false);
 
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -274,52 +289,6 @@ export default function AgroLandDetail() {
     fetchLandDetail();
   };
 
-  const handleShare = async (type?: 'native' | 'copy' | 'whatsapp' | 'facebook') => {
-    if (!land) return;
-    const socialShareUrl = getShareUrl('agro-lands', land.slug || land.id);
-    const directPageUrl = window.location.href;
-    const shareTitle = `${isSinhala ? (land.titleSi || land.titleEn) : (land.titleEn || land.titleSi)} | Aswanna`;
-    const shareText = isSinhala
-      ? `${shareTitle} - Aswanna හි පළ කර ඇති කෘෂිකාර්මික ඉඩමේ විස්තර බලන්න:`
-      : `Check out this agricultural land on Aswanna: ${shareTitle}`;
-
-    if (!type || type === 'native') {
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: shareTitle,
-            text: shareText,
-            url: socialShareUrl
-          });
-          return;
-        } catch (err: any) {
-          if (err.name === 'AbortError') return;
-        }
-      }
-      setShowShareMenu((prev) => !prev);
-      return;
-    }
-
-    if (type === 'copy') {
-      try {
-        await navigator.clipboard.writeText(socialShareUrl);
-      } catch {
-        await navigator.clipboard.writeText(directPageUrl);
-      }
-      setCopiedLink(true);
-      setTimeout(() => {
-        setCopiedLink(false);
-        setShowShareMenu(false);
-      }, 2500);
-    } else if (type === 'whatsapp') {
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareTitle + '\n' + socialShareUrl)}`, '_blank');
-      setShowShareMenu(false);
-    } else if (type === 'facebook') {
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(socialShareUrl)}`, '_blank');
-      setShowShareMenu(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center py-24">
@@ -453,6 +422,7 @@ export default function AgroLandDetail() {
       />
 
       <PageHero
+        shareUrl={getShareUrl('agro-lands', land.slug || land.id)}
         backTo="/agro-lands"
         title={title}
         image={images.find((image) => image.isPrimary)?.imageUrl || images[0]?.imageUrl}
@@ -461,102 +431,22 @@ export default function AgroLandDetail() {
 
       <div className="container mx-auto px-4 lg:px-12 pt-10 sm:pt-14 pb-8 relative z-20">
         
-        {/* Navigation & Action Bar */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                if (window.history.state && window.history.state.idx > 0) {
-                  navigate(-1);
-                } else {
-                  navigate('/agro-lands');
-                }
-              }}
-              className="inline-flex items-center gap-2 pl-2 sm:pl-2.5 pr-3.5 sm:pr-4 py-1 sm:py-1.5 rounded-full bg-white/70 hover:bg-white/95 backdrop-blur-xl border border-gray-200/80 hover:border-emerald-300 text-gray-900 font-bold text-xs sm:text-sm shadow-xs hover:shadow transition-all group cursor-pointer"
-            >
-              <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100/80 flex items-center justify-center group-hover:-translate-x-0.5 transition-transform shrink-0">
-                <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" />
-              </div>
-              <span>{isSinhala ? 'සියලු ඉඩම් වෙත' : 'Back to Agri Lands'}</span>
-            </button>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-gray-400">
-              <span>/</span>
-              <span>{districtName || 'Sri Lanka'}</span>
-              <span>/</span>
-              <span className="text-gray-700 font-medium truncate max-w-xs">{title}</span>
-            </div>
+        {canEdit && (
+          <div className="mb-6 flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              fetchMasterLookups();
+              setIsEditModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold text-xs sm:text-sm shadow-xs transition hover:scale-[1.02] cursor-pointer"
+            title={isSinhala ? 'දැන්වීම සංස්කරණය කරන්න' : 'Edit Listing'}
+          >
+            <Edit3 size={14} className="stroke-[2.5]" />
+            <span>{isSinhala ? 'සංස්කරණය' : 'Edit'}</span>
+          </button>
           </div>
-
-          <div className="flex items-center gap-2">
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => {
-                  fetchMasterLookups();
-                  setIsEditModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-[#006837] border border-emerald-300 font-bold text-xs sm:text-sm shadow-xs transition hover:scale-[1.02] cursor-pointer"
-                title={isSinhala ? 'දැන්වීම සංස්කරණය කරන්න' : 'Edit Listing'}
-              >
-                <Edit3 size={14} className="stroke-[2.5]" />
-                <span>{isSinhala ? 'සංස්කරණය' : 'Edit'}</span>
-              </button>
-            )}
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => handleShare('native')}
-                className="inline-flex items-center justify-between gap-2 sm:gap-2.5 pl-3.5 sm:pl-4 pr-1.5 py-1.5 rounded-full bg-white/70 hover:bg-white/95 backdrop-blur-xl border border-gray-200/80 hover:border-emerald-300 text-gray-900 font-bold text-xs sm:text-sm shadow-xs hover:shadow transition-all group cursor-pointer"
-                title={isSinhala ? 'බෙදාගන්න' : 'Share listing'}
-              >
-              <span>{copiedLink ? (isSinhala ? 'පිටපත් විය!' : 'Copied!') : (isSinhala ? 'බෙදාගන්න' : 'Share')}</span>
-              <div className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100/80 flex items-center justify-center group-hover:scale-110 transition-transform shrink-0">
-                {copiedLink ? (
-                  <Check size={14} className="text-emerald-700 stroke-[2.5]" />
-                ) : (
-                  <Share2 size={13} className="stroke-[2.5]" />
-                )}
-              </div>
-            </button>
-
-            {/* Share Popover Menu */}
-            {showShareMenu && (
-              <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl shadow-xl border border-gray-100 p-2 z-50 animate-fadeIn space-y-1">
-                <button
-                  type="button"
-                  onClick={() => handleShare('whatsapp')}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-emerald-50/80 rounded-xl transition cursor-pointer text-left"
-                >
-                  <WhatsAppIcon className="w-4 h-4 text-emerald-600" />
-                  <span>WhatsApp හරහා</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleShare('facebook')}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-700 hover:text-blue-700 hover:bg-blue-50/80 rounded-xl transition cursor-pointer text-left"
-                >
-                  <svg className="w-4 h-4 text-blue-600 fill-current" viewBox="0 0 24 24">
-                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                  </svg>
-                  <span>Facebook හි</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleShare('copy')}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-gray-700 hover:text-gray-900 hover:bg-gray-100/80 rounded-xl transition cursor-pointer text-left"
-                >
-                  <Copy size={15} className="text-gray-500" />
-                  <span>{isSinhala ? 'සබැඳිය පිටපත් කරන්න' : 'Copy Link'}</span>
-                </button>
-              </div>
-            )}
-            </div>
-          </div>
-        </div>
+        )}
 
         {/* Main Content Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
