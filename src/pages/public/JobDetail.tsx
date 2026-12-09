@@ -352,7 +352,7 @@ export default function JobDetail() {
                 <div
                   className="prose prose-sm max-w-none text-gray-700 leading-relaxed rich-content"
                   dangerouslySetInnerHTML={{
-                    __html: sanitizeHtml(((isSi && job.sinhalaDescription ? job.sinhalaDescription : job.description) || '').replace(/&nbsp;|\u00a0/g, ' '))
+                    __html: sanitizeHtml(((isSi ? (job.sinhalaDescription || job.description) : (job.description || job.sinhalaDescription)) || '').replace(/&nbsp;|\u00a0/g, ' '))
                   }}
                 />
               </div>
@@ -362,9 +362,13 @@ export default function JobDetail() {
             {job.salaryDetails && (
               job.salaryDetails.salaryCode ||
               job.salaryDetails.basicSalary ||
+              job.salaryDetails.basicSalarySi ||
               job.salaryDetails.salaryScale ||
+              job.salaryDetails.salaryScaleSi ||
               job.salaryDetails.allowances ||
-              job.salaryDetails.salaryDisplay
+              job.salaryDetails.allowancesSi ||
+              job.salaryDetails.salaryDisplay ||
+              job.salaryDetails.salaryDisplaySi
             ) && (
                 <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
                   <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
@@ -372,36 +376,38 @@ export default function JobDetail() {
                     <span>{isSi ? 'වැටුප් සහ දීමනා විස්තර' : 'Salary & Allowance Details'}</span>
                   </h3>
 
-                  <div className={`grid gap-4 ${job.salaryDetails.salaryCode && (job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                  <div className={`grid gap-4 ${job.salaryDetails.salaryCode && (job.salaryDetails.basicSalary || job.salaryDetails.basicSalarySi || job.salaryDetails.salaryDisplay || job.salaryDetails.salaryDisplaySi) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
                     {job.salaryDetails.salaryCode && (
                       <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
                         <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'වැටුප් කේතය' : 'Salary Code'}</span>
                         <span className="font-bold text-gray-900 text-sm">{job.salaryDetails.salaryCode}</span>
                       </div>
                     )}
-                    {(job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay) && (
+                    {(job.salaryDetails.basicSalary || job.salaryDetails.basicSalarySi || job.salaryDetails.salaryDisplay || job.salaryDetails.salaryDisplaySi) && (
                       <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
                         <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'මූලික වැටුප' : 'Basic Salary'}</span>
                         <span className="font-bold text-emerald-800 text-sm">
-                          {isSi && job.salaryDetails.basicSalarySi ? job.salaryDetails.basicSalarySi : (job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplay)}
+                          {isSi
+                            ? (job.salaryDetails.basicSalarySi || job.salaryDetails.basicSalary || job.salaryDetails.salaryDisplaySi || job.salaryDetails.salaryDisplay)
+                            : (job.salaryDetails.basicSalary || job.salaryDetails.basicSalarySi || job.salaryDetails.salaryDisplay || job.salaryDetails.salaryDisplaySi)}
                         </span>
                       </div>
                     )}
                   </div>
 
-                  {job.salaryDetails.salaryScale && (
+                  {(job.salaryDetails.salaryScale || job.salaryDetails.salaryScaleSi) && (
                     <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-medium block mb-1">{isSi ? 'වැටුප් පරිමාණය' : 'Salary Scale'}</span>
                       <span className="font-medium text-gray-800">
-                        {isSi && job.salaryDetails.salaryScaleSi ? job.salaryDetails.salaryScaleSi : job.salaryDetails.salaryScale}
+                        {isSi ? (job.salaryDetails.salaryScaleSi || job.salaryDetails.salaryScale) : (job.salaryDetails.salaryScale || job.salaryDetails.salaryScaleSi)}
                       </span>
                     </div>
                   )}
 
-                  {job.salaryDetails.allowances && (
+                  {(job.salaryDetails.allowances || job.salaryDetails.allowancesSi) && (
                     <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">{isSi ? 'හිමිවන දීමනා' : 'Allowances'}</span>
-                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.salaryDetails.allowancesSi ? job.salaryDetails.allowancesSi : job.salaryDetails.allowances) }} />
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi ? (job.salaryDetails.allowancesSi || job.salaryDetails.allowances) : (job.salaryDetails.allowances || job.salaryDetails.allowancesSi)) }} />
                     </div>
                   )}
                 </div>
@@ -410,9 +416,13 @@ export default function JobDetail() {
             {/* 3. Eligibility & Qualifications */}
             {job.eligibility && (
               job.eligibility.qualifications ||
+              job.eligibility.qualificationsSi ||
               job.eligibility.basicExperience ||
+              job.eligibility.basicExperienceSi ||
               job.eligibility.ageLimit ||
-              job.eligibility.ageRelaxation
+              job.eligibility.ageLimitSi ||
+              job.eligibility.ageRelaxation ||
+              job.eligibility.ageRelaxationSi
             ) && (
                 <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
                   <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
@@ -420,38 +430,38 @@ export default function JobDetail() {
                     <span>{isSi ? 'සුදුසුකම් සහ සේවා කොන්දේසි' : 'Eligibility & Qualifications'}</span>
                   </h3>
 
-                  {(job.eligibility.ageLimit || job.eligibility.ageRelaxation) && (
-                    <div className={`grid gap-4 text-sm ${job.eligibility.ageLimit && job.eligibility.ageRelaxation ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-                      {job.eligibility.ageLimit && (
+                  {(job.eligibility.ageLimit || job.eligibility.ageLimitSi || job.eligibility.ageRelaxation || job.eligibility.ageRelaxationSi) && (
+                    <div className={`grid gap-4 text-sm ${(job.eligibility.ageLimit || job.eligibility.ageLimitSi) && (job.eligibility.ageRelaxation || job.eligibility.ageRelaxationSi) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                      {(job.eligibility.ageLimit || job.eligibility.ageLimitSi) && (
                         <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
                           <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1.5">{isSi ? 'වයස් සීමාව' : 'Age Limit'}</span>
-                          <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi && job.eligibility.ageLimitSi ? job.eligibility.ageLimitSi : job.eligibility.ageLimit}</div>
+                          <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi ? (job.eligibility.ageLimitSi || job.eligibility.ageLimit) : (job.eligibility.ageLimit || job.eligibility.ageLimitSi)}</div>
                         </div>
                       )}
-                      {job.eligibility.ageRelaxation && (
+                      {(job.eligibility.ageRelaxation || job.eligibility.ageRelaxationSi) && (
                         <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
                           <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1.5">{isSi ? 'වයස් ලිහිල් කිරීම්' : 'Age Relaxation'}</span>
-                          <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi && job.eligibility.ageRelaxationSi ? job.eligibility.ageRelaxationSi : job.eligibility.ageRelaxation}</div>
+                          <div className="font-semibold text-gray-900 leading-relaxed text-xs sm:text-sm">{isSi ? (job.eligibility.ageRelaxationSi || job.eligibility.ageRelaxation) : (job.eligibility.ageRelaxation || job.eligibility.ageRelaxationSi)}</div>
                         </div>
                       )}
                     </div>
                   )}
 
-                  {job.eligibility.qualifications && (
+                  {(job.eligibility.qualifications || job.eligibility.qualificationsSi) && (
                     <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
                         {isSi ? 'අධ්‍යාපනික සහ වෘත්තීය සුදුසුකම්' : 'Educational & Professional Qualifications'}
                       </span>
-                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.eligibility.qualificationsSi ? job.eligibility.qualificationsSi : job.eligibility.qualifications) }} />
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi ? (job.eligibility.qualificationsSi || job.eligibility.qualifications) : (job.eligibility.qualifications || job.eligibility.qualificationsSi)) }} />
                     </div>
                   )}
 
-                  {job.eligibility.basicExperience && (
+                  {(job.eligibility.basicExperience || job.eligibility.basicExperienceSi) && (
                     <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
                         {isSi ? 'අවශ්‍ය සේවා පළපුරුද්ද හා පුරවැසිභාවය' : 'Required Experience & Citizenship'}
                       </span>
-                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.eligibility.basicExperienceSi ? job.eligibility.basicExperienceSi : job.eligibility.basicExperience) }} />
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi ? (job.eligibility.basicExperienceSi || job.eligibility.basicExperience) : (job.eligibility.basicExperience || job.eligibility.basicExperienceSi)) }} />
                     </div>
                   )}
                 </div>
@@ -460,7 +470,9 @@ export default function JobDetail() {
             {/* 4. Selection Procedure */}
             {job.selectionProcedure && (
               job.selectionProcedure.method ||
-              job.selectionProcedure.examDetails
+              job.selectionProcedure.methodSi ||
+              job.selectionProcedure.examDetails ||
+              job.selectionProcedure.examDetailsSi
             ) && (
                 <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
                   <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
@@ -468,19 +480,19 @@ export default function JobDetail() {
                     <span>{isSi ? 'තෝරා ගැනීමේ ක්‍රමවේදය' : 'Selection Procedure'}</span>
                   </h3>
 
-                  {job.selectionProcedure.method && (
+                  {(job.selectionProcedure.method || job.selectionProcedure.methodSi) && (
                     <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-medium block mb-1">{isSi ? 'තේරීම් ක්‍රමය' : 'Method of Selection'}</span>
-                      <span className="font-semibold text-gray-900">{isSi && job.selectionProcedure.methodSi ? job.selectionProcedure.methodSi : job.selectionProcedure.method}</span>
+                      <span className="font-semibold text-gray-900">{isSi ? (job.selectionProcedure.methodSi || job.selectionProcedure.method) : (job.selectionProcedure.method || job.selectionProcedure.methodSi)}</span>
                     </div>
                   )}
 
-                  {job.selectionProcedure.examDetails && (
+                  {(job.selectionProcedure.examDetails || job.selectionProcedure.examDetailsSi) && (
                     <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-2">
                         {isSi ? 'විභාගය / සම්මුඛ පරීක්ෂණ විස්තර' : 'Examination & Interview Details'}
                       </span>
-                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.selectionProcedure.examDetailsSi ? job.selectionProcedure.examDetailsSi : job.selectionProcedure.examDetails) }} />
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi ? (job.selectionProcedure.examDetailsSi || job.selectionProcedure.examDetails) : (job.selectionProcedure.examDetails || job.selectionProcedure.examDetailsSi)) }} />
                     </div>
                   )}
                 </div>
@@ -490,9 +502,13 @@ export default function JobDetail() {
             {job.applicationInfo && (
               job.applicationInfo.gazetteNo ||
               job.applicationInfo.examFee ||
+              job.applicationInfo.examFeeSi ||
               job.applicationInfo.postalAddress ||
+              job.applicationInfo.postalAddressSi ||
               job.applicationInfo.envelopeMarking ||
-              job.applicationInfo.submissionDetails
+              job.applicationInfo.envelopeMarkingSi ||
+              job.applicationInfo.submissionDetails ||
+              job.applicationInfo.submissionDetailsSi
             ) && (
                 <div className="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 shadow-xs space-y-4">
                   <h3 className="text-lg font-bold text-[#143d4d] flex items-center gap-2 border-b border-gray-100 pb-3">
@@ -500,8 +516,8 @@ export default function JobDetail() {
                     <span>{isSi ? 'අයදුම්පත් සහ ගැසට් උපදෙස්' : 'Application & Gazette Instructions'}</span>
                   </h3>
 
-                  {(job.applicationInfo.gazetteNo || job.applicationInfo.examFee) && (
-                    <div className={`grid gap-4 text-sm ${job.applicationInfo.gazetteNo && job.applicationInfo.examFee ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                  {(job.applicationInfo.gazetteNo || job.applicationInfo.examFee || job.applicationInfo.examFeeSi) && (
+                    <div className={`grid gap-4 text-sm ${job.applicationInfo.gazetteNo && (job.applicationInfo.examFee || job.applicationInfo.examFeeSi) ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
                       {job.applicationInfo.gazetteNo && (
                         <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
                           <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'ගැසට් අංකය' : 'Gazette Number'}</span>
@@ -511,39 +527,39 @@ export default function JobDetail() {
                           </span>
                         </div>
                       )}
-                      {job.applicationInfo.examFee && (
+                      {(job.applicationInfo.examFee || job.applicationInfo.examFeeSi) && (
                         <div className="bg-gray-50 p-4 sm:p-5 rounded-2xl border border-gray-100 w-full">
                           <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">{isSi ? 'විභාග ගාස්තුව' : 'Application / Exam Fee'}</span>
-                          <span className="font-semibold text-gray-900">{isSi && job.applicationInfo.examFeeSi ? job.applicationInfo.examFeeSi : job.applicationInfo.examFee}</span>
+                          <span className="font-semibold text-gray-900">{isSi ? (job.applicationInfo.examFeeSi || job.applicationInfo.examFee) : (job.applicationInfo.examFee || job.applicationInfo.examFeeSi)}</span>
                         </div>
                       )}
                     </div>
                   )}
 
-                  {job.applicationInfo.postalAddress && (
+                  {(job.applicationInfo.postalAddress || job.applicationInfo.postalAddressSi) && (
                     <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1">
                         {isSi ? 'අයදුම්පත් යොමු කළ යුතු ලිපිනය' : 'Send Applications To (Postal Address)'}
                       </span>
-                      <div className="font-medium text-gray-800 whitespace-pre-line">{isSi && job.applicationInfo.postalAddressSi ? job.applicationInfo.postalAddressSi : job.applicationInfo.postalAddress}</div>
+                      <div className="font-medium text-gray-800 whitespace-pre-line">{isSi ? (job.applicationInfo.postalAddressSi || job.applicationInfo.postalAddress) : (job.applicationInfo.postalAddress || job.applicationInfo.postalAddressSi)}</div>
                     </div>
                   )}
 
-                  {job.applicationInfo.envelopeMarking && (
+                  {(job.applicationInfo.envelopeMarking || job.applicationInfo.envelopeMarkingSi) && (
                     <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">
                         {isSi ? 'ලිපි කවරයේ වම්පස ඉහළ කෙළවරේ සටහන' : 'Marking on the Top-Left Corner of Envelope'}
                       </span>
-                      <div className="prose prose-sm max-w-none text-gray-800 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.applicationInfo.envelopeMarkingSi ? job.applicationInfo.envelopeMarkingSi : job.applicationInfo.envelopeMarking) }} />
+                      <div className="prose prose-sm max-w-none text-gray-800 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi ? (job.applicationInfo.envelopeMarkingSi || job.applicationInfo.envelopeMarking) : (job.applicationInfo.envelopeMarking || job.applicationInfo.envelopeMarkingSi)) }} />
                     </div>
                   )}
 
-                  {job.applicationInfo.submissionDetails && (
+                  {(job.applicationInfo.submissionDetails || job.applicationInfo.submissionDetailsSi) && (
                     <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">
                       <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">
                         {isSi ? 'අමතර ඉදිරිපත් කිරීමේ විස්තර සහ උපදෙස්' : 'Additional Submission Details'}
                       </span>
-                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi && job.applicationInfo.submissionDetailsSi ? job.applicationInfo.submissionDetailsSi : job.applicationInfo.submissionDetails) }} />
+                      <div className="prose prose-sm max-w-none text-gray-700 rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isSi ? (job.applicationInfo.submissionDetailsSi || job.applicationInfo.submissionDetails) : (job.applicationInfo.submissionDetails || job.applicationInfo.submissionDetailsSi)) }} />
                     </div>
                   )}
                 </div>
