@@ -12,14 +12,19 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useAdminNotifications } from '../../context/useAdminNotifications';
+import AdminNotificationsPopover from './AdminNotificationsPopover';
 import { getAdminRouteMeta } from '../config/adminNavigation';
 
 const Topbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { unreadCount } = useAdminNotifications();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
 
   // Close profile dropdown when clicking outside (attached only while open)
   useEffect(() => {
@@ -32,6 +37,29 @@ const Topbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isProfileOpen]);
+
+  useEffect(() => {
+    if (!isNotificationsOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target as Node)
+      ) {
+        setIsNotificationsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsNotificationsOpen(false);
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isNotificationsOpen]);
 
   // Determine current route metadata from unified navigation config
   const routeInfo = getAdminRouteMeta(location.pathname);
@@ -85,18 +113,35 @@ const Topbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
         </a>
 
         {/* Notifications */}
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-          title="Notifications"
-        >
-          <Bell size={18} />
-          <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-        </button>
+        <div className="relative" ref={notificationsRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setIsNotificationsOpen((open) => !open);
+              setIsProfileOpen(false);
+            }}
+            aria-label="Notifications"
+            aria-expanded={isNotificationsOpen}
+            aria-controls="admin-notifications-popover"
+            aria-haspopup="dialog"
+            className="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            title={
+              unreadCount !== null && unreadCount > 0
+                ? `${unreadCount} unread notifications`
+                : 'Notifications'
+            }
+          >
+            <Bell size={18} />
+            {unreadCount !== null && unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[9px] font-bold leading-none">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+          {isNotificationsOpen && (
+            <AdminNotificationsPopover onClose={() => setIsNotificationsOpen(false)} />
+          )}
+        </div>
 
         {/* Subtle Divider */}
         <div className="h-6 w-px bg-slate-200 hidden sm:block" />
@@ -105,7 +150,10 @@ const Topbar = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
-            onClick={() => setIsProfileOpen(!isProfileOpen)}
+            onClick={() => {
+              setIsProfileOpen((open) => !open);
+              setIsNotificationsOpen(false);
+            }}
             className="flex items-center gap-2.5 p-1 sm:px-2 sm:py-1 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none cursor-pointer"
             aria-expanded={isProfileOpen}
           >
