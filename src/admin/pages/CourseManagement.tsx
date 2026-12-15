@@ -118,7 +118,8 @@ export const renderTypeIcon = (iconName?: string | null, size = 18, className = 
 
 const defaultFormData = {
   courseCode: '',
-  title: '',
+  titleEn: '',
+  titleSi: '',
   slug: '',
   categoryId: '',
   educationTypeId: '',
@@ -126,7 +127,8 @@ const defaultFormData = {
   courseLevel: 'NVQ Level 4 (Craft Certificate)',
   deliveryMode: 'Physical_Farm',
   mediums: ['සිංහල'],
-  description: '',
+  descriptionEn: '',
+  descriptionSi: '',
   durationValue: 3,
   durationUnit: 'Months',
   startDate: '',
@@ -475,7 +477,8 @@ export default function CourseManagement() {
   const openEditModal = (course: Course) => {
     setForm({
       courseCode: course.courseCode || '',
-      title: course.title || '',
+      titleEn: course.titleEn || course.title || '',
+      titleSi: course.titleSi || '',
       slug: course.slug || '',
       categoryId: course.categoryId || '',
       educationTypeId: course.educationTypeId || '',
@@ -483,7 +486,8 @@ export default function CourseManagement() {
       courseLevel: course.courseLevel || 'NVQ 4 (ශිල්පීය සහතිකය)',
       deliveryMode: course.deliveryMode || 'Physical_Farm',
       mediums: Array.isArray(course.mediums) ? course.mediums : ['සිංහල'],
-      description: course.description || '',
+      descriptionEn: course.descriptionEn || course.description || '',
+      descriptionSi: course.descriptionSi || '',
       durationValue: course.durationValue || 3,
       durationUnit: course.durationUnit || 'Months',
       startDate: course.startDate ? course.startDate.split('T')[0] : '',
@@ -532,7 +536,7 @@ export default function CourseManagement() {
     setIsModalOpen(true);
   };
 
-  const handleTitleChange = (val: string) => {
+  const handleEnglishTitleChange = (val: string) => {
     let slug = val
       .toLowerCase()
       .trim()
@@ -549,7 +553,7 @@ export default function CourseManagement() {
         .replace(/^-+|-+$/g, '');
     }
 
-    setForm(prev => ({ ...prev, title: val, slug: editingId ? prev.slug : slug }));
+    setForm(prev => ({ ...prev, titleEn: val, slug: editingId ? prev.slug : slug }));
   };
 
   const handleMediumToggle = (medium: string) => {
@@ -617,7 +621,7 @@ export default function CourseManagement() {
         .replace(/^-+|-+$/g, '');
 
       if (!cleanSlug) {
-        cleanSlug = (form.title || '')
+        cleanSlug = (form.titleEn || '')
           .toLowerCase()
           .trim()
           .replace(/[^a-z0-9]+/g, '-')
@@ -1732,15 +1736,27 @@ export default function CourseManagement() {
                 <div className="space-y-6">
                   <div>
                     <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
-                      Course Title *
+                      Course Title (English) *
                     </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Commercial Organic Gardening and Greenhouse Technology"
-                      value={form.title}
-                      onChange={e => handleTitleChange(e.target.value)}
+                      value={form.titleEn}
+                      onChange={e => handleEnglishTitleChange(e.target.value)}
                       className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
+                      Course Title (Sinhala)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.titleSi}
+                      onChange={e => setForm(prev => ({ ...prev, titleSi: e.target.value }))}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl text-sm font-sinhala focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 outline-none"
                     />
                   </div>
 
@@ -1981,12 +1997,22 @@ export default function CourseManagement() {
 
                   <div>
                     <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
-                      Description & Objectives
+                      Description & Objectives (English)
                     </label>
                     <RichTextEditor
-                      value={form.description || ''}
-                      onChange={value => setForm({ ...form, description: value })}
+                      value={form.descriptionEn || ''}
+                      onChange={value => setForm({ ...form, descriptionEn: value })}
                       placeholder="Enter full course description, curriculum overview, learning objectives and practical training methodology..."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
+                      Description & Objectives (Sinhala)
+                    </label>
+                    <RichTextEditor
+                      value={form.descriptionSi || ''}
+                      onChange={value => setForm({ ...form, descriptionSi: value })}
+                      placeholder="පාඨමාලා හැඳින්වීම, අරමුණු සහ පුහුණු විස්තර ඇතුළත් කරන්න..."
                     />
                   </div>
                 </div>

@@ -22,7 +22,11 @@ import Pagination from '../../components/admin/Pagination';
 import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
 import { QUALIFICATION_LEVELS } from '../../data/educationData';
-import { formatQualificationLevel, formatDurationUnit, formatCourseTitle } from '../../utils/educationFormat';
+import {
+  formatQualificationLevel,
+  formatDurationUnit,
+  getCourseTitleForLanguage,
+} from '../../utils/educationFormat';
 import SEO from '../../components/common/SEO';
 
 interface EducationTypeData {
@@ -667,7 +671,7 @@ export default function Education() {
                             </div>
                           </div>
                         }
-                        title={formatCourseTitle(course.title, isSinhala)}
+                        title={getCourseTitleForLanguage(course, isSinhala)}
                         subtitle={instituteLabel}
                         titleClassName="text-xs sm:text-base font-bold text-gray-900 leading-snug mb-1 line-clamp-2"
                         meta={[

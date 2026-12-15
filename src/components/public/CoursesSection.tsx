@@ -4,7 +4,11 @@ import { Link } from 'react-router-dom';
 import { GraduationCap, ArrowUpRight, DollarSign, Clock, Sparkles } from 'lucide-react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Card from '../ui/Card';
-import { formatQualificationLevel, formatDurationUnit } from '../../utils/educationFormat';
+import {
+  formatQualificationLevel,
+  formatDurationUnit,
+  getCourseTitleForLanguage,
+} from '../../utils/educationFormat';
 
 export default function CoursesSection() {
   const { t, i18n } = useTranslation();
@@ -120,7 +124,7 @@ export default function CoursesSection() {
                               <span className="truncate">{isSinhala ? 'අයදුම්පත් කැඳවා ඇත' : 'Application Called'}</span>
                             </div>
                           ) : null}
-                          title={course.title}
+                          title={getCourseTitleForLanguage(course, isSinhala)}
                           subtitle={categoryLabel}
                           meta={[
                             { icon: DollarSign, text: feeLabel },

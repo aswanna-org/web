@@ -13,6 +13,7 @@ export default function AgriculturalEducationalInstitutes() {
         title={isSinhala ? 'කෘෂිකාර්මික අධ්‍යාපන ආයතන නාමාවලිය | Aswanna' : 'Agricultural Educational Institutes | Aswanna'}
         description={isSinhala ? 'ශ්‍රී ලංකාවේ පිළිගත් රජයේ හා පෞද්ගලික කෘෂිකාර්මික අධ්‍යාපන හා පුහුණු ආයතන නාමාවලිය.' : 'Directory of agricultural faculties, universities, colleges and training institutes in Sri Lanka.'}
         canonical="/agricultural-educational-institutes"
+        noindex={true}
       />
 
       <PageHero
