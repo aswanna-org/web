@@ -3,8 +3,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Clock, MapPin, Award, CheckCircle2,
-  Calendar, BookOpen, Layers, Globe, Check,
-  Send, DollarSign,
+  Calendar, BookOpen, Layers, Globe, Check,DollarSign,
   GraduationCap, X, ExternalLink, FileText,
   Briefcase, Sparkles, Download
 } from 'lucide-react';
@@ -12,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
 import AgroLoader from '../../components/common/AgroLoader';
 import { useAuth } from '../../context/AuthContext';
-import { useAuthModal } from '../../context/AuthModalContext';
+// import { useAuthModal } from '../../context/AuthModalContext';
 import SEO from '../../components/common/SEO';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { formatExternalUrl } from '../../utils/urlHelper';
@@ -32,7 +31,7 @@ export default function EducationDetail() {
   const { i18n } = useTranslation();
   const isSinhala = i18n.language === 'si';
   const { isAuthenticated, user } = useAuth();
-  const { openLoginModal } = useAuthModal();
+  // const { openLoginModal } = useAuthModal();
 
   // Redirect if slug is a known category or section slug (must be exact match, not substring)
   useEffect(() => {
@@ -115,15 +114,15 @@ export default function EducationDetail() {
     }
   }, [isAuthenticated, pendingApply, openApplicationForm]);
 
-  const handleApplyClick = () => {
-    if (!isAuthenticated) {
-      setPendingApply(true);
-      openLoginModal();
-      return;
-    }
+  // const handleApplyClick = () => {
+  //   if (!isAuthenticated) {
+  //     setPendingApply(true);
+  //     openLoginModal();
+  //     return;
+  //   }
 
-    openApplicationForm();
-  };
+  //   openApplicationForm();
+  // };
 
   const handleApplicationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,7 +220,7 @@ export default function EducationDetail() {
 
   return (
     <div className="w-full min-h-screen bg-[#f8fafc] pb-20">
-      <SEO 
+      <SEO
         title={pageTitle}
         description={pageDesc}
         keywords={dynamicKeywords}
@@ -288,8 +287,8 @@ export default function EducationDetail() {
                 {course.institutionType === 'Private' || course.institutionTypeEn === 'Private'
                   ? (isSinhala ? `${course.institutionTypeSi || 'පෞද්ගලික ආයතනය'}` : `${course.institutionTypeEn || 'Private Institution'}`)
                   : course.institutionType === 'Semi-Government' || course.institutionTypeEn === 'Semi-Government'
-                  ? (isSinhala ? `${course.institutionTypeSi || 'අර්ධ රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Semi-Government Institution'}`)
-                  : (isSinhala ? `${course.institutionTypeSi || 'රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Government Institution'}`)}
+                    ? (isSinhala ? `${course.institutionTypeSi || 'අර්ධ රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Semi-Government Institution'}`)
+                    : (isSinhala ? `${course.institutionTypeSi || 'රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Government Institution'}`)}
               </span>
             </div>
 
@@ -330,8 +329,8 @@ export default function EducationDetail() {
                   {course.institutionType === 'Private' || course.institutionTypeEn === 'Private'
                     ? (isSinhala ? `${course.institutionTypeSi || 'පෞද්ගලික ආයතනය'}` : `${course.institutionTypeEn || 'Private Institution'}`)
                     : course.institutionType === 'Semi-Government' || course.institutionTypeEn === 'Semi-Government'
-                    ? (isSinhala ? `${course.institutionTypeSi || 'අර්ධ රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Semi-Government Institution'}`)
-                    : (isSinhala ? `${course.institutionTypeSi || 'රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Government Institution'}`)}
+                      ? (isSinhala ? `${course.institutionTypeSi || 'අර්ධ රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Semi-Government Institution'}`)
+                      : (isSinhala ? `${course.institutionTypeSi || 'රාජ්‍ය ආයතනය'}` : `${course.institutionTypeEn || 'Government Institution'}`)}
                 </p>
               </div>
 
@@ -650,12 +649,12 @@ export default function EducationDetail() {
                 <Download size={16} /> {isSinhala ? 'අයදුම්පත්‍රය බාගත කරන්න' : 'Download Application Form'}
               </a>
             )}
-            <button
+            {/* <button
               onClick={handleApplyClick}
               className="flex items-center justify-center gap-2.5 bg-emerald-400 hover:bg-emerald-300 text-emerald-950 px-8 py-3.5 rounded-xl font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-950/30 hover:scale-[1.02] transition-all cursor-pointer"
             >
               <Send size={18} /> {isSinhala ? 'දැන්ම අයදුම් කරන්න' : 'Apply Now'}
-            </button>
+            </button> */}
           </div>
         </div>
 
