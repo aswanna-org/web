@@ -783,14 +783,16 @@ export default function AgriNotices() {
               </div>
             </div>
 
-            <div className="pt-2">
-              <GoogleAd
-                slot="6362168210"
-                format="rectangle"
-                showLabel={true}
-                className="w-full flex flex-col items-center"
-              />
-            </div>
+            {!isLoading && notices.length > 0 && (
+              <div className="pt-2">
+                <GoogleAd
+                  slot="6362168210"
+                  format="rectangle"
+                  showLabel={true}
+                  className="w-full flex flex-col items-center"
+                />
+              </div>
+            )}
           </aside>
         </div>
       </div>

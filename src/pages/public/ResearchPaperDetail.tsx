@@ -13,6 +13,7 @@ export default function ResearchPaperDetail() {
         title={isSinhala ? 'පර්යේෂණ පත්‍රිකා විස්තර | Aswanna' : 'Research Paper Details | Aswanna'}
         description={isSinhala ? 'කෘෂිකාර්මික පර්යේෂණ පත්‍රිකා විස්තර.' : 'Scientific research paper publication details.'}
         canonical="/research-papers"
+        noindex={true}
       />
 
       <PageHero

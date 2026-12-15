@@ -196,6 +196,9 @@ export default function News() {
 
   // Fetch news articles
   useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
     setIsLoading(true);
     const section = selectedCategory ? findSection(selectedCategory) : undefined;
 
@@ -205,17 +208,28 @@ export default function News() {
       category: section?.aliases.join(',') || selectedCategory || undefined,
       search: searchQuery,
       auth: false,
+      signal: controller.signal,
     })
       .then(({ items, pagination }) => {
-        setNewsList(items);
-        setTotalStories(pagination.total);
-        setTotalPages(pagination.totalPages);
+        if (!cancelled) {
+          setNewsList(items);
+          setTotalStories(pagination.total);
+          setTotalPages(pagination.totalPages);
+        }
       })
       .catch(err => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error("Error fetching news:", err);
-        setNewsList([]);
+        if (!cancelled) setNewsList([]);
       })
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [currentPage, selectedCategory, searchQuery]);
 
   // Helper to extract clean text excerpt
@@ -751,15 +765,16 @@ export default function News() {
               </div>
             </div>
 
-            {/* Google AdSense Sidebar Placement */}
-            <div className="pt-2">
-              <GoogleAd
-                slot="6362168210"
-                format="rectangle"
-                showLabel={true}
-                className="w-full flex flex-col items-center"
-              />
-            </div>
+            {!isLoading && newsList.length > 0 && (
+              <div className="pt-2">
+                <GoogleAd
+                  slot="6362168210"
+                  format="rectangle"
+                  showLabel={true}
+                  className="w-full flex flex-col items-center"
+                />
+              </div>
+            )}
 
           </aside>
         </div>

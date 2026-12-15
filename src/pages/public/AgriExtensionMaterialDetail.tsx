@@ -13,6 +13,7 @@ export default function AgriExtensionMaterialDetail() {
         title={isSinhala ? 'කෘෂි ව්‍යාප්ති ඉගෙනුම් ද්‍රව්‍ය විස්තර | Aswanna' : 'Extension Material Details | Aswanna'}
         description={isSinhala ? 'කෘෂි ව්‍යාප්ති ඉගෙනුම් ද්‍රව්‍ය විස්තර.' : 'Agricultural extension learning material details.'}
         canonical="/agri-extension-materials"
+        noindex={true}
       />
 
       <PageHero

@@ -13,6 +13,7 @@ export default function ResearchPapers() {
         title={isSinhala ? 'කෘෂිකාර්මික පර්යේෂණ පත්‍රිකා | Aswanna' : 'Research Papers | Aswanna'}
         description={isSinhala ? 'නවතම කෘෂිකාර්මික පර්යේෂණ, විද්‍යාත්මක සොයාගැනීම් සහ විශ්ලේෂණාත්මක අධ්‍යයන වාර්තා.' : 'Agricultural research papers, scientific journal publications and case studies in Sri Lanka.'}
         canonical="/research-papers"
+        noindex={true}
       />
 
       <PageHero

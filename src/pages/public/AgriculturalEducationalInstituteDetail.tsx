@@ -13,6 +13,7 @@ export default function AgriculturalEducationalInstituteDetail() {
         title={isSinhala ? 'කෘෂිකාර්මික අධ්‍යාපන ආයතන විස්තර | Aswanna' : 'Institute Details | Aswanna'}
         description={isSinhala ? 'කෘෂිකාර්මික අධ්‍යාපන ආයතන විස්තර.' : 'Agricultural institute details and courses.'}
         canonical="/agricultural-educational-institutes"
+        noindex={true}
       />
 
       <PageHero
