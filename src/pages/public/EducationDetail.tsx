@@ -17,7 +17,8 @@ import SEO from '../../components/common/SEO';
 import { sanitizeHtml } from '../../utils/sanitize';
 import { formatExternalUrl } from '../../utils/urlHelper';
 import {
-  formatCourseTitle,
+  getCourseDescriptionForLanguage,
+  getCourseTitleForLanguage,
   formatBilingualText,
   formatDeliveryMode,
   formatDurationUnit,
@@ -210,9 +211,13 @@ export default function EducationDetail() {
   const defaultImage = 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&q=80';
   const heroImage = course.bannerImageUrl || defaultImage;
 
-  const resolvedTitle = formatCourseTitle(course.title, isSinhala);
+  const resolvedTitle = getCourseTitleForLanguage(course, isSinhala);
+  const resolvedDescription = getCourseDescriptionForLanguage(course, isSinhala);
   const pageTitle = `${resolvedTitle} | Aswanna Agro Education`;
-  const pageDesc = course.shortDescription || (course.fullDescription ? course.fullDescription.replace(/<[^>]*>?/gm, '').slice(0, 160) : `Aswanna Agro Education course on ${resolvedTitle}.`);
+  const descriptionText = resolvedDescription.replace(/<[^>]*>?/gm, '').replace(/&nbsp;|\u00a0/g, ' ').trim();
+  const pageDesc = descriptionText
+    ? descriptionText.slice(0, 160)
+    : course.shortDescription || (course.fullDescription ? course.fullDescription.replace(/<[^>]*>?/gm, '').slice(0, 160) : `Aswanna Agro Education course on ${resolvedTitle}.`);
 
   return (
     <div className="w-full min-h-screen bg-[#f8fafc] pb-20">
@@ -505,7 +510,7 @@ export default function EducationDetail() {
         </div>
 
         {/* ── 2. COURSE DESCRIPTION & OBJECTIVES ── */}
-        {course.description && (
+        {resolvedDescription && (
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-8 space-y-3">
             <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
               <BookOpen size={18} className="text-emerald-700" />
@@ -514,7 +519,7 @@ export default function EducationDetail() {
             <div
               className="text-xs sm:text-sm text-gray-700 leading-relaxed bg-gray-50/60 p-5 rounded-xl border border-gray-100 prose max-w-none prose-emerald rich-content"
               dangerouslySetInnerHTML={{
-                __html: sanitizeHtml(course.description.replace(/&nbsp;|\u00a0/g, ' '))
+                __html: sanitizeHtml(resolvedDescription.replace(/&nbsp;|\u00a0/g, ' '))
               }}
             />
           </div>

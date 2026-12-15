@@ -94,6 +94,8 @@ export interface Course {
   id: string;
   courseCode: string;
   title: string;
+  titleEn?: string | null;
+  titleSi?: string | null;
   slug: string;
   categoryId: string;
   educationTypeId?: string | null;
@@ -102,6 +104,8 @@ export interface Course {
   deliveryMode: string;
   mediums: string[];
   description?: string | null;
+  descriptionEn?: string | null;
+  descriptionSi?: string | null;
   durationValue: number;
   durationUnit: string;
   startDate?: string | null;

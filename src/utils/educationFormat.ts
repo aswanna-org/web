@@ -43,6 +43,31 @@ export const formatCourseTitle = (title: string | undefined | null, isSinhala: b
   return trimmed;
 };
 
+export interface LocalizedCourseContentSource {
+  title?: string | null;
+  titleEn?: string | null;
+  titleSi?: string | null;
+  description?: string | null;
+  descriptionEn?: string | null;
+  descriptionSi?: string | null;
+}
+
+export const getCourseTitleForLanguage = (
+  course: LocalizedCourseContentSource,
+  isSinhala: boolean,
+): string => {
+  const localizedTitle = isSinhala ? course.titleSi : course.titleEn;
+  return localizedTitle?.trim() || formatCourseTitle(course.title, isSinhala);
+};
+
+export const getCourseDescriptionForLanguage = (
+  course: LocalizedCourseContentSource,
+  isSinhala: boolean,
+): string => {
+  const localizedDescription = isSinhala ? course.descriptionSi : course.descriptionEn;
+  return localizedDescription?.trim() ? localizedDescription : (course.description || '');
+};
+
 export const formatBilingualText = (text: string | undefined | null, isSinhala: boolean): string => {
   if (!text) return '';
   const match = text.match(/^(.*?)\s*\((.*?)\)$/);
