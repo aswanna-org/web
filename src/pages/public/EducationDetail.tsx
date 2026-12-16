@@ -524,11 +524,11 @@ export default function EducationDetail() {
           </div>
         )}
 
-        {/* ── 3. ENTRY REQUIREMENTS ── */}
+        {/* ── 3. ENTRY REQUIREMENTS & FURTHER INFORMATION ── */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3">
           <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
             <CheckCircle2 size={18} className="text-emerald-700" />
-            {isSinhala ? 'ඇතුළත් වීමේ අවම සුදුසුකම්' : 'Entry Requirements'}
+            {isSinhala ? 'ඇතුළත් වීමේ සුදුසුකම් සහ වැඩිදුර තොරතුරු' : 'Entry Requirements & Further Information'}
           </h3>
           <div
             className="text-xs sm:text-sm text-gray-700 leading-relaxed bg-gray-50/60 p-4 rounded-xl border border-gray-100 prose max-w-none prose-emerald rich-content"

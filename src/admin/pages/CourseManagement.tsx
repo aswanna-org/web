@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Plus, Edit, Trash2, X, Search, BookOpen, Upload,
   Clock, MapPin, Award, CheckCircle, DollarSign, Users, ExternalLink,
@@ -6,7 +6,7 @@ import {
   ChevronUp, ChevronDown, Check, UserCheck, AlertCircle,
   Phone, Mail, MessageSquare, CheckCircle2, XCircle,
   Briefcase, Sparkles, Lock, Megaphone, Globe,
-  GraduationCap, Landmark
+  GraduationCap, Landmark, RotateCcw
 } from 'lucide-react';
 import Pagination from '../../components/admin/Pagination';
 import RichTextEditor from '../components/RichTextEditor';
@@ -155,6 +155,38 @@ const defaultFormData = {
   internalNotes: '',
 };
 
+const COURSE_DRAFT_CREATE_KEY = 'aswanna_course_draft_create';
+const getCourseDraftKey = (courseId: string | null) =>
+  courseId ? `aswanna_course_draft_edit_${courseId}` : COURSE_DRAFT_CREATE_KEY;
+
+type CourseModalTab = 'basic' | 'classification' | 'schedule' | 'requirements' | 'modules';
+
+interface CourseDraftPayload {
+  form: typeof defaultFormData;
+  modules: CourseModule[];
+  activeTab: CourseModalTab;
+  updatedAt: string;
+}
+
+const readCourseDraft = (key: string): CourseDraftPayload | null => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CourseDraftPayload>;
+    if (!parsed || typeof parsed !== 'object' || !parsed.form) return null;
+    return {
+      form: { ...defaultFormData, ...parsed.form },
+      modules: Array.isArray(parsed.modules) && parsed.modules.length > 0
+        ? parsed.modules
+        : [{ moduleOrder: 1, moduleTitle: '', moduleDescription: '' }],
+      activeTab: parsed.activeTab || 'basic',
+      updatedAt: parsed.updatedAt || new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+};
+
 export default function CourseManagement() {
   const { confirm } = useConfirm();
   // Top View Mode
@@ -216,12 +248,16 @@ export default function CourseManagement() {
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'basic' | 'classification' | 'schedule' | 'requirements' | 'modules'>('basic');
+  const [editingCourseSnapshot, setEditingCourseSnapshot] = useState<Course | null>(null);
+  const [activeTab, setActiveTab] = useState<CourseModalTab>('basic');
   const [form, setForm] = useState(defaultFormData);
   const [modules, setModules] = useState<CourseModule[]>([]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [applicationFile, setApplicationFile] = useState<File | null>(null);
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
+  const [hasCreateDraft, setHasCreateDraft] = useState(() => Boolean(readCourseDraft(COURSE_DRAFT_CREATE_KEY)));
+  const isDraftHydratedRef = useRef(false);
 
   // Quick Modals for Category, Instructor, & Related Jobs
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -453,87 +489,198 @@ export default function CourseManagement() {
     });
   };
 
-  const openCreateModal = () => {
-    setForm({
-      ...defaultFormData,
-      categoryId: categories.length > 0 ? categories[0].id : '',
-      educationTypeId: '',
-      instructorId: instructors.length > 0 ? instructors[0].id : '',
-      applicationCalled: false,
-      relatedJobIds: [],
-    });
-    setModules([
-      { moduleOrder: 1, moduleTitle: '', moduleDescription: '' }
-    ]);
-    setImageFile(null);
-    setImagePreview(null);
-    setApplicationFile(null);
-    setEditingId(null);
-    setActiveTab('basic');
-    setErrorMsg('');
-    setIsModalOpen(true);
-  };
+  const buildFormFromCourse = (course: Course) => ({
+    courseCode: course.courseCode || '',
+    titleEn: course.titleEn || course.title || '',
+    titleSi: course.titleSi || '',
+    slug: course.slug || '',
+    categoryId: course.categoryId || '',
+    educationTypeId: course.educationTypeId || '',
+    instructorId: course.instructorId || '',
+    courseLevel: course.courseLevel || 'NVQ 4 (ශිල්පීය සහතිකය)',
+    deliveryMode: course.deliveryMode || 'Physical_Farm',
+    mediums: Array.isArray(course.mediums) ? course.mediums : ['සිංහල'],
+    descriptionEn: course.descriptionEn || course.description || '',
+    descriptionSi: course.descriptionSi || '',
+    durationValue: course.durationValue || 3,
+    durationUnit: course.durationUnit || 'Months',
+    startDate: course.startDate ? course.startDate.split('T')[0] : '',
+    deadlineDate: course.deadlineDate ? course.deadlineDate.split('T')[0] : '',
+    applicationCallingMonth: course.applicationCallingMonth || '',
+    enrollmentMonth: course.enrollmentMonth || '',
+    startMonth: course.startMonth || '',
+    classSchedule: course.classSchedule || '',
+    venueLocation: course.venueLocation || '',
+    venueLocations: (course.venueLocations && Array.isArray(course.venueLocations) && course.venueLocations.length > 0)
+      ? course.venueLocations
+      : (course.venueLocation ? [course.venueLocation] : ['']),
+    entryRequirements: course.entryRequirements || '',
+    certificateType: course.certificateType || 'රජයේ පිළිගත් නිපුණතා සහතිකය',
+    accreditedBy: course.accreditedBy || 'TVEC / කෘෂිකර්ම දෙපාර්තමේන්තුව',
+    courseFee: course.courseFee || 0,
+    applyUrl: course.applyUrl || '',
+    applicationFileUrl: course.applicationFileUrl || '',
+    bannerImageUrl: course.bannerImageUrl || '',
+    status: course.status || 'Draft',
+    institutionType: course.institutionType || 'Government',
+    institutionTypeSi: course.institutionTypeSi || (course.institutionType === 'Private' ? 'පුද්ගලික' : course.institutionType === 'Semi-Government' ? 'අර්ධ රාජ්‍ය' : 'රාජ්‍ය'),
+    institutionTypeEn: course.institutionTypeEn || course.institutionType || 'Government',
+    applicationCalled: Boolean(course.applicationCalled),
+    relatedJobIds: course.relatedJobs?.map(j => j.id) || [],
+    internalNotes: course.internalNotes || '',
+  });
 
-  const openEditModal = (course: Course) => {
-    setForm({
-      courseCode: course.courseCode || '',
-      titleEn: course.titleEn || course.title || '',
-      titleSi: course.titleSi || '',
-      slug: course.slug || '',
-      categoryId: course.categoryId || '',
-      educationTypeId: course.educationTypeId || '',
-      instructorId: course.instructorId || '',
-      courseLevel: course.courseLevel || 'NVQ 4 (ශිල්පීය සහතිකය)',
-      deliveryMode: course.deliveryMode || 'Physical_Farm',
-      mediums: Array.isArray(course.mediums) ? course.mediums : ['සිංහල'],
-      descriptionEn: course.descriptionEn || course.description || '',
-      descriptionSi: course.descriptionSi || '',
-      durationValue: course.durationValue || 3,
-      durationUnit: course.durationUnit || 'Months',
-      startDate: course.startDate ? course.startDate.split('T')[0] : '',
-      deadlineDate: course.deadlineDate ? course.deadlineDate.split('T')[0] : '',
-      applicationCallingMonth: course.applicationCallingMonth || '',
-      enrollmentMonth: course.enrollmentMonth || '',
-      startMonth: course.startMonth || '',
-      classSchedule: course.classSchedule || '',
-      venueLocation: course.venueLocation || '',
-      venueLocations: (course.venueLocations && Array.isArray(course.venueLocations) && course.venueLocations.length > 0)
-        ? course.venueLocations
-        : (course.venueLocation ? [course.venueLocation] : ['']),
-      entryRequirements: course.entryRequirements || '',
-      certificateType: course.certificateType || 'රජයේ පිළිගත් නිපුණතා සහතිකය',
-      accreditedBy: course.accreditedBy || 'TVEC / කෘෂිකර්ම දෙපාර්තමේන්තුව',
-      courseFee: course.courseFee || 0,
-      applyUrl: course.applyUrl || '',
-      applicationFileUrl: course.applicationFileUrl || '',
-      bannerImageUrl: course.bannerImageUrl || '',
-      status: course.status || 'Draft',
-      institutionType: course.institutionType || 'Government',
-      institutionTypeSi: course.institutionTypeSi || (course.institutionType === 'Private' ? 'පුද්ගලික' : course.institutionType === 'Semi-Government' ? 'අර්ධ රාජ්‍ය' : 'රාජ්‍ය'),
-      institutionTypeEn: course.institutionTypeEn || course.institutionType || 'Government',
-      applicationCalled: Boolean(course.applicationCalled),
-      relatedJobIds: course.relatedJobs?.map(j => j.id) || [],
-      internalNotes: course.internalNotes || '',
-    });
-
+  const buildModulesFromCourse = (course: Course): CourseModule[] => {
     if (course.modules && course.modules.length > 0) {
-      setModules(course.modules.map(m => ({
+      return course.modules.map(m => ({
         id: m.id,
         moduleOrder: m.moduleOrder,
         moduleTitle: m.moduleTitle,
         moduleDescription: m.moduleDescription || ''
-      })));
-    } else {
-      setModules([{ moduleOrder: 1, moduleTitle: '', moduleDescription: '' }]);
+      }));
     }
+    return [{ moduleOrder: 1, moduleTitle: '', moduleDescription: '' }];
+  };
 
-    setImageFile(null);
-    setImagePreview(course.bannerImageUrl || null);
-    setApplicationFile(null);
-    setEditingId(course.id);
+  // Continuously persist entered form data to localStorage until submitted or explicitly cleared
+  useEffect(() => {
+    if (!isModalOpen || !isDraftHydratedRef.current) return;
+    const key = getCourseDraftKey(editingId);
+    try {
+      const payload: CourseDraftPayload = {
+        form,
+        modules,
+        activeTab,
+        updatedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(key, JSON.stringify(payload));
+      setHasSavedDraft(true);
+      if (!editingId) {
+        setHasCreateDraft(true);
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [isModalOpen, editingId, form, modules, activeTab]);
+
+  const clearCurrentDraft = () => {
+    const key = getCourseDraftKey(editingId);
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // ignore storage errors
+    }
+    setHasSavedDraft(false);
+    if (!editingId) {
+      setHasCreateDraft(false);
+    }
+  };
+
+  const handleResetDraft = () => {
+    isDraftHydratedRef.current = false;
+    clearCurrentDraft();
+    if (editingId && editingCourseSnapshot) {
+      setForm(buildFormFromCourse(editingCourseSnapshot));
+      setModules(buildModulesFromCourse(editingCourseSnapshot));
+      setImageFile(null);
+      setImagePreview(editingCourseSnapshot.bannerImageUrl || null);
+      setApplicationFile(null);
+    } else {
+      setForm({
+        ...defaultFormData,
+        categoryId: categories.length > 0 ? categories[0].id : '',
+        educationTypeId: '',
+        instructorId: instructors.length > 0 ? instructors[0].id : '',
+        applicationCalled: false,
+        relatedJobIds: [],
+      });
+      setModules([{ moduleOrder: 1, moduleTitle: '', moduleDescription: '' }]);
+      setImageFile(null);
+      setImagePreview(null);
+      setApplicationFile(null);
+    }
     setActiveTab('basic');
     setErrorMsg('');
+    setTimeout(() => {
+      isDraftHydratedRef.current = true;
+    }, 0);
+  };
+
+  const openCreateModal = () => {
+    isDraftHydratedRef.current = false;
+    const savedDraft = readCourseDraft(COURSE_DRAFT_CREATE_KEY);
+    if (savedDraft) {
+      setForm({
+        ...savedDraft.form,
+        categoryId: savedDraft.form.categoryId || (categories.length > 0 ? categories[0].id : ''),
+      });
+      setModules(savedDraft.modules);
+      setActiveTab(savedDraft.activeTab);
+      setHasSavedDraft(true);
+      setHasCreateDraft(true);
+      if (editingId !== null) {
+        setImageFile(null);
+        setImagePreview(savedDraft.form.bannerImageUrl || null);
+        setApplicationFile(null);
+      } else if (!imageFile) {
+        setImagePreview(savedDraft.form.bannerImageUrl || null);
+      }
+    } else {
+      setForm({
+        ...defaultFormData,
+        categoryId: categories.length > 0 ? categories[0].id : '',
+        educationTypeId: '',
+        instructorId: instructors.length > 0 ? instructors[0].id : '',
+        applicationCalled: false,
+        relatedJobIds: [],
+      });
+      setModules([
+        { moduleOrder: 1, moduleTitle: '', moduleDescription: '' }
+      ]);
+      setImageFile(null);
+      setImagePreview(null);
+      setApplicationFile(null);
+      setActiveTab('basic');
+      setHasSavedDraft(false);
+    }
+    setEditingId(null);
+    setEditingCourseSnapshot(null);
+    setErrorMsg('');
     setIsModalOpen(true);
+    setTimeout(() => {
+      isDraftHydratedRef.current = true;
+    }, 0);
+  };
+
+  const openEditModal = (course: Course) => {
+    isDraftHydratedRef.current = false;
+    const savedDraft = readCourseDraft(getCourseDraftKey(course.id));
+    if (savedDraft) {
+      setForm(savedDraft.form);
+      setModules(savedDraft.modules);
+      setActiveTab(savedDraft.activeTab);
+      setHasSavedDraft(true);
+      if (editingId !== course.id) {
+        setImageFile(null);
+        setImagePreview(savedDraft.form.bannerImageUrl || course.bannerImageUrl || null);
+        setApplicationFile(null);
+      }
+    } else {
+      setForm(buildFormFromCourse(course));
+      setModules(buildModulesFromCourse(course));
+      setImageFile(null);
+      setImagePreview(course.bannerImageUrl || null);
+      setApplicationFile(null);
+      setActiveTab('basic');
+      setHasSavedDraft(false);
+    }
+    setEditingId(course.id);
+    setEditingCourseSnapshot(course);
+    setErrorMsg('');
+    setIsModalOpen(true);
+    setTimeout(() => {
+      isDraftHydratedRef.current = true;
+    }, 0);
   };
 
   const handleEnglishTitleChange = (val: string) => {
@@ -610,6 +757,11 @@ export default function CourseManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.courseCode.trim() || !form.titleEn.trim() || !form.categoryId) {
+      setActiveTab('basic');
+      setErrorMsg('Course Code, English Title, and Category are required.');
+      return;
+    }
     setIsSubmitting(true);
     setErrorMsg('');
 
@@ -660,6 +812,13 @@ export default function CourseManagement() {
       }
 
       await courseService.saveCourse(fd, editingId);
+
+      isDraftHydratedRef.current = false;
+      clearCurrentDraft();
+      setImageFile(null);
+      setImagePreview(null);
+      setApplicationFile(null);
+      setEditingCourseSnapshot(null);
 
       setSuccessMsg(editingId ? 'Course updated successfully!' : 'Course created successfully!');
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -864,7 +1023,13 @@ export default function CourseManagement() {
             onClick={openCreateModal}
             className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg font-medium text-sm shadow-sm transition-colors cursor-pointer"
           >
-            <Plus size={18} /> Add Course
+            <Plus size={18} />
+            <span>{hasCreateDraft ? 'Resume Course Draft' : 'Add Course'}</span>
+            {hasCreateDraft && (
+              <span className="bg-amber-400 text-amber-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                Draft
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -1648,22 +1813,44 @@ export default function CourseManagement() {
           <div className="bg-white rounded-2xl w-[96vw] max-w-7xl h-[94vh] relative z-10 shadow-2xl overflow-hidden flex flex-col border border-gray-200 animate-in fade-in zoom-in-95 duration-150">
 
             {/* Clean Modal Header */}
-            <div className="flex items-center justify-between px-8 py-4 border-b border-gray-200 bg-white shrink-0">
+            <div className="flex items-center justify-between px-8 py-4 border-b border-gray-200 bg-white shrink-0 gap-4">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">
-                  {editingId ? 'Edit Course Details' : 'Add New Course'}
-                </h2>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h2 className="text-xl font-bold text-gray-900">
+                    {editingId ? 'Edit Course Details' : 'Add New Course'}
+                  </h2>
+                  {hasSavedDraft && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                      Draft auto-saved
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-gray-500 mt-0.5">
                   Enter curriculum details, NVQ/SLQF qualification standards, syllabus modules, schedule and fees.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition-colors"
-              >
-                <X size={22} />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {hasSavedDraft && (
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleResetDraft}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:text-red-700 hover:bg-red-50 border border-gray-200 hover:border-red-200 rounded-lg transition-colors cursor-pointer"
+                    title={editingId ? 'Discard unsaved draft changes' : 'Clear saved draft and reset form'}
+                  >
+                    <RotateCcw size={13} />
+                    {editingId ? 'Discard Draft' : 'Clear Draft'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition-colors"
+                >
+                  <X size={22} />
+                </button>
+              </div>
             </div>
 
             {/* Error Message */}
@@ -2465,7 +2652,7 @@ export default function CourseManagement() {
 
                     <div className="md:col-span-2">
                       <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
-                        Entry Requirements
+                        Entry Requirements &amp; Further Information (ඇතුළත් වීමේ සුදුසුකම් සහ වැඩිදුර තොරතුරු)
                       </label>
                       <RichTextEditor
                         value={form.entryRequirements || ''}
@@ -2878,10 +3065,12 @@ export default function CourseManagement() {
                 </div>
               )}
 
-              {/* ── Entry Requirements ── */}
+              {/* ── Entry Requirements & Further Information ── */}
               {previewCourse.entryRequirements && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase text-gray-600 tracking-wider">Entry Requirements</h4>
+                  <h4 className="text-xs font-bold uppercase text-gray-600 tracking-wider">
+                    Entry Requirements &amp; Further Information (ඇතුළත් වීමේ සුදුසුකම් සහ වැඩිදුර තොරතුරු)
+                  </h4>
                   <div
                     className="p-5 bg-gray-50 rounded-2xl border border-gray-200 text-xs sm:text-sm text-gray-800 leading-relaxed max-w-none prose prose-emerald"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewCourse.entryRequirements) }}
