@@ -37,6 +37,20 @@
   mask-mode: alpha;
 }
 
+.torn-paper-card-divider {
+  background-color: #ffffff;
+  -webkit-mask-image: url('/images/torn-paper-mask.svg');
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-position: top center;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: url('/images/torn-paper-mask.svg');
+  mask-size: 100% 100%;
+  mask-position: top center;
+  mask-repeat: no-repeat;
+  mask-mode: alpha;
+  transform: scaleY(-1);
+}
+
 html {
   transition: font-size 0.2s ease-in-out;
 }
@@ -710,4 +724,149 @@ a:hover .btn-circle-icon {
 .animate-knight-rider-fast {
   animation: knightRiderSpin 2.8s linear infinite;
   will-change: transform;
+}
+
+/* ── Apple Liquid Glass (iOS 26) Secondary Navigation Pills ── */
+.liquid-glass-pill {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  text-decoration: none;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--tint), 0.48) 0%,
+    rgba(var(--tint), 0.24) 55%,
+    rgba(var(--tint), 0.36) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.08);
+  backdrop-filter: blur(20px) saturate(190%) brightness(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.70),
+    inset 0 -1.5px 1px rgba(255, 255, 255, 0.18),
+    inset 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 18px rgba(255, 255, 255, 0.10),
+    0 10px 24px rgba(0, 0, 0, 0.30),
+    0 2px 5px rgba(0, 0, 0, 0.20);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+    box-shadow 0.35s ease;
+}
+
+.liquid-glass-pill::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 2px;
+  height: 46%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.liquid-glass-pill--hero {
+  gap: 14px;
+  padding: 10px 22px 10px 10px;
+}
+
+.liquid-glass-pill--dock {
+  gap: 10px;
+  padding: 7px 18px 7px 7px;
+  /* Slightly deeper tint so white text remains crisp even over white page sections */
+  background: linear-gradient(
+    135deg,
+    rgba(var(--tint), 0.68) 0%,
+    rgba(var(--tint), 0.46) 55%,
+    rgba(var(--tint), 0.58) 100%
+  );
+}
+
+.liquid-glass-pill:hover {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 1px rgba(255, 255, 255, 0.24),
+    inset 1px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 20px rgba(255, 255, 255, 0.14),
+    0 16px 32px rgba(0, 0, 0, 0.34),
+    0 4px 10px rgba(0, 0, 0, 0.22);
+}
+
+.liquid-glass-pill--hero:hover {
+  transform: translateY(-3px) scale(1.02);
+}
+
+.liquid-glass-pill--dock:hover {
+  transform: translateX(-6px) scale(1.03);
+}
+
+.liquid-glass-pill:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.liquid-glass-orb {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #ffffff;
+  background: radial-gradient(
+    circle at 30% 22%,
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0.14) 62%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.80),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.liquid-glass-orb--hero {
+  width: 46px;
+  height: 46px;
+}
+
+.liquid-glass-orb--dock {
+  width: 34px;
+  height: 34px;
+}
+
+.liquid-glass-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  min-width: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+}
+
+.liquid-glass-title {
+  color: #ffffff;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.liquid-glass-subtitle {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass-pill {
+    transition: none;
+  }
+
+  .liquid-glass-pill--hero:hover,
+  .liquid-glass-pill--dock:hover {
+    transform: none;
+  }
 }

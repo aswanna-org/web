@@ -17,7 +17,7 @@ import {
   Building2
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
-import Card from '../../components/ui/Card';
+import Card, { CardWaveDivider } from '../../components/ui/Card';
 import Pagination from '../../components/admin/Pagination';
 import CustomDropdown from '../../components/ui/CustomDropdown';
 import AgroLoader from '../../components/common/AgroLoader';
@@ -43,17 +43,6 @@ interface EducationTypeData {
   coursesCount?: number;
   _count?: { courses: number };
 }
-
-// Reusable SVG for wavy card divider matching reference UI
-const CardWaveDivider = () => (
-  <svg
-    className="absolute -bottom-1 left-0 right-0 w-full h-8 text-white fill-current pointer-events-none z-10 translate-y-0.5"
-    viewBox="0 0 500 62"
-    preserveAspectRatio="none"
-  >
-    <path d="M0,25 C150,55 350,0 500,25 L500,75 L0,75 Z" />
-  </svg>
-);
 
 // Reusable stylized leaf watermark badge matching reference UI
 const AswannaLeafBadge = () => (

@@ -14,6 +14,7 @@ import {
   Clock
 } from 'lucide-react';
 import PageHero from '../../components/public/PageHero';
+import { CardWaveDivider } from '../../components/ui/Card';
 import Pagination from '../../components/admin/Pagination';
 import AgroLoader from '../../components/common/AgroLoader';
 import SEO from '../../components/common/SEO';
@@ -82,17 +83,6 @@ const MANUAL_SPECIAL_CATEGORIES: MarketplaceCategory[] = [
     targetUrl: '/plant-finder'
   }
 ];
-
-// Reusable SVG for wavy card divider matching reference UI
-const CardWaveDivider = () => (
-  <svg
-    className="absolute -bottom-1 left-0 right-0 w-full h-8 sm:h-9 text-white fill-white pointer-events-none z-10 translate-y-0.5"
-    viewBox="0 0 500 70"
-    preserveAspectRatio="none"
-  >
-    <path d="M0,25 C150,55 350,0 500,25 L500,80 L0,80 Z" />
-  </svg>
-);
 
 // Leaf watermark matching reference UI
 const AswannaLeafBadge = () => (

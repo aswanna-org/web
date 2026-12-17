@@ -3,6 +3,7 @@ import { Landmark, Building2, MapPin, Globe2, ArrowUpRight, X, Phone, Mail, Glob
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
+import { CardWaveDivider } from '../../components/ui/Card';
 import SEO from '../../components/common/SEO';
 
 interface DirectoryItem {
@@ -355,14 +356,8 @@ export default function AgriInfoHub() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60"></div>
                   </div>
 
-                  {/* Organic Wave Divider */}
-                  <svg
-                    className="absolute -bottom-[1px] left-0 right-0 w-full h-6 sm:h-8 lg:h-10 text-white fill-current pointer-events-none z-10"
-                    viewBox="0 0 500 80"
-                    preserveAspectRatio="none"
-                  >
-                    <path d="M0,35 C150,75 350,0 500,40 L500,80 L0,80 Z" />
-                  </svg>
+                  {/* Torn Paper Mask Divider */}
+                  <CardWaveDivider />
 
                   {/* Circular Badge Icon - Fully Visible & Not Clipped */}
                   <div className={`absolute -bottom-3 sm:-bottom-4 lg:-bottom-5 left-3 sm:left-4 lg:left-6 ${card.badgeBg} w-8 h-8 sm:w-11 sm:h-11 lg:w-13 lg:h-13 rounded-full flex items-center justify-center text-white shadow-md sm:shadow-lg border-2 sm:border-[3.5px] border-white z-20 transition-transform duration-300 group-hover:scale-110`}>

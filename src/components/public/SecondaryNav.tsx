@@ -1,9 +1,70 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import { Store, Sprout, Map, Building, ShoppingBag } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../../context/CartContext';
 import { useLocalizedPath } from '../../utils/language';
+
+type AgroServiceIconId = 'marketplace' | 'plant-finder' | 'agro-lands' | 'govijana-sewa';
+
+/** Inline Tabler-style stroke SVG icons (stroke-width 1.9, round caps & joins) */
+function LiquidGlassIcon({ id, size }: { id: AgroServiceIconId; size: number }) {
+  const commonProps = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.9,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true as const,
+  };
+
+  switch (id) {
+    case 'marketplace':
+      return (
+        <svg {...commonProps}>
+          <path d="M3 21l18 0" />
+          <path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" />
+          <path d="M5 21l0 -10.15" />
+          <path d="M19 21l0 -10.15" />
+          <path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" />
+        </svg>
+      );
+    case 'plant-finder':
+      return (
+        <svg {...commonProps}>
+          <path d="M7 15h10v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-4z" />
+          <path d="M12 15v-6" />
+          <path d="M12 11a4 4 0 0 0 -4 -4h-1v1a4 4 0 0 0 4 4" />
+          <path d="M12 9a4 4 0 0 1 4 -4h1v1a4 4 0 0 1 -4 4" />
+        </svg>
+      );
+    case 'agro-lands':
+      return (
+        <svg {...commonProps}>
+          <path d="M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13" />
+          <path d="M9 4v13" />
+          <path d="M15 7v13" />
+        </svg>
+      );
+    case 'govijana-sewa':
+      return (
+        <svg {...commonProps}>
+          <path d="M4 21h16" />
+          <path d="M6 21v-16a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1v16" />
+          <path d="M9 8h1" />
+          <path d="M14 8h1" />
+          <path d="M9 12h1" />
+          <path d="M14 12h1" />
+          <path d="M9 16h1" />
+          <path d="M14 16h1" />
+          <path d="M11 21v-2a1 1 0 0 1 2 0v2" />
+        </svg>
+      );
+  }
+}
 
 export default function SecondaryNav() {
   const { i18n } = useTranslation();
@@ -13,52 +74,52 @@ export default function SecondaryNav() {
   const isSinhala = i18n.language === 'si';
   const isHomePage = location.pathname === '/' || location.pathname === '/en' || location.pathname === '/si';
 
-  // Desktop 4 main services
-  const desktopLinks = [
+  // Desktop 4 main services with Apple Liquid Glass RGB tints
+  const desktopLinks: {
+    id: AgroServiceIconId;
+    to: string;
+    titleSi: string;
+    titleEn: string;
+    descSi: string;
+    descEn: string;
+    tint: string;
+  }[] = [
     {
-      id: 1,
+      id: 'marketplace',
       to: '/marketplace',
-      icon: Store,
       titleSi: 'අලෙවිසැල',
       titleEn: 'Marketplace',
       descSi: 'බීජ, පොහොර, උපකරණ',
       descEn: 'Seeds, Fertilizers',
-      bgColor: 'bg-[#f6a847]/40 backdrop-blur-xl bg-gradient-to-br from-white/30 to-transparent border border-white/40 shadow-[0_8px_32px_0_rgba(0,0,0,0.1)]',
-      textColor: 'text-white drop-shadow-md',
+      tint: '196, 142, 58',
     },
     {
-      id: 2,
+      id: 'plant-finder',
       to: '/plant-finder',
-      icon: Sprout,
       titleSi: 'පැළ සොයන්න',
       titleEn: 'Plant Finder',
       descSi: 'පසට ගැළපෙන බෝග',
       descEn: 'Suitable crops',
-      bgColor: 'bg-[#5bc07c]/40 backdrop-blur-xl bg-gradient-to-br from-white/30 to-transparent border border-white/40 shadow-[0_8px_32px_0_rgba(0,0,0,0.1)]',
-      textColor: 'text-white drop-shadow-md',
+      tint: '96, 170, 120',
     },
     {
-      id: 3,
+      id: 'agro-lands',
       to: '/agro-lands',
-      icon: Map,
       titleSi: 'කෘෂි ඉඩම්',
       titleEn: 'Agro Lands',
       descSi: 'විකිණීමට හා බද්දට',
       descEn: 'Sale and lease',
-      bgColor: 'bg-[#679fe4]/40 backdrop-blur-xl bg-gradient-to-br from-white/30 to-transparent border border-white/40 shadow-[0_8px_32px_0_rgba(0,0,0,0.1)]',
-      textColor: 'text-white drop-shadow-md',
+      tint: '88, 130, 172',
     },
     {
-      id: 5,
+      id: 'govijana-sewa',
       to: '/govijana-sewa',
-      icon: Building,
       titleEn: 'Govijana Sewa',
       titleSi: 'ගොවිජන සේවා',
       descEn: 'Find Agrarian Centers',
       descSi: 'මධ්‍යස්ථාන සොයන්න',
-      bgColor: 'bg-[#0f5132]/50 backdrop-blur-xl bg-gradient-to-br from-white/20 to-transparent border border-white/30 shadow-[0_8px_32px_0_rgba(0,0,0,0.15)]',
-      textColor: 'text-white drop-shadow-md',
-    }
+      tint: '34, 110, 72',
+    },
   ];
 
   // Mobile 5 navigation tabs including the Cart
@@ -134,46 +195,61 @@ export default function SecondaryNav() {
 
   return (
     <>
-      {/* Desktop Navigation (Hero Grid on Home Top, or Floating Right Sidebar when scrolled / inner pages) */}
-      <div className={`hidden lg:block fixed z-40 transition-all duration-500 ease-in-out
-        lg:top-[110px] xl:top-[125px] lg:left-0 lg:right-auto lg:w-full
-        ${isFloating ? 'lg:!top-[130px] lg:!right-4 lg:!left-auto lg:!w-[185px]' : ''}
-      `}>
-        <div className={`w-full ${!isFloating ? 'lg:container lg:mx-auto lg:px-6 xl:px-8 lg:py-4' : 'lg:py-2'}`}>
-          <div className={`flex flex-col gap-2 ${!isFloating ? 'lg:grid lg:grid-cols-4 lg:gap-4 xl:gap-5' : 'lg:flex lg:flex-col lg:gap-1.5'}`}>
-            {desktopLinks.map((link) => (
-              <Link
-                key={link.id}
-                to={l(link.to)}
-                title={isSinhala ? `${link.titleSi} - ${link.descSi}` : `${link.titleEn} - ${link.descEn}`}
-                className={`relative overflow-hidden ${link.bgColor} rounded-full transition-all duration-300 group hover:shadow-[0_8px_32px_0_rgba(255,255,255,0.25)] hover:-translate-y-0.5 flex items-center justify-start ${
-                  isFloating
-                    ? 'lg:w-full lg:py-2.5 lg:px-3.5'
-                    : 'lg:w-full lg:py-4 lg:px-5 xl:py-5 xl:px-6 lg:min-h-[68px] xl:min-h-[76px]'
-                }`}
-              >
-                {/* Background Decorative Icon */}
-                <link.icon className={`absolute -bottom-4 -right-4 text-white opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500 ${isFloating ? 'w-10 h-10' : 'w-20 h-20 xl:w-24 xl:h-24'}`} />
+      {/* Desktop Navigation (Liquid Glass Hero Grid on Home Top, or Floating Right Side Dock when scrolled / inner pages) */}
+      <nav
+        aria-label="Agro services"
+        className={`hidden lg:block fixed z-40 transition-all duration-500 ease-in-out
+          lg:top-[110px] xl:top-[125px] lg:left-0 lg:right-auto lg:w-full
+          ${isFloating ? 'lg:!top-[128px] lg:!right-[28px] lg:!left-auto lg:!w-[212px]' : ''}
+        `}
+      >
+        <div className={`w-full ${!isFloating ? 'lg:container lg:mx-auto lg:px-6 xl:px-8 lg:py-4' : ''}`}>
+          <div className={!isFloating ? 'lg:grid lg:grid-cols-4 lg:gap-4 xl:gap-5' : 'flex flex-col gap-[10px]'}>
+            {desktopLinks.map((link) => {
+              const title = isSinhala ? link.titleSi : link.titleEn;
+              const desc = isSinhala ? link.descSi : link.descEn;
+              const pillStyle = { '--tint': link.tint } as CSSProperties;
 
-                <div className={`relative z-10 flex items-center justify-start ${isFloating ? 'lg:gap-2.5' : 'lg:gap-4 xl:gap-5'} w-full`}>
-                  <div className="flex-shrink-0 flex items-center justify-center">
-                    <link.icon className={`text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] ${!isFloating ? 'lg:w-9 lg:h-9 xl:w-10 xl:h-10' : 'lg:w-5 lg:h-5'}`} />
-                  </div>
+              return (
+                <Link
+                  key={link.id}
+                  to={l(link.to)}
+                  title={`${title} - ${desc}`}
+                  style={pillStyle}
+                  className={`liquid-glass-pill w-full ${
+                    isFloating ? 'liquid-glass-pill--dock' : 'liquid-glass-pill--hero'
+                  }`}
+                >
+                  <span
+                    className={`liquid-glass-orb ${
+                      isFloating ? 'liquid-glass-orb--dock' : 'liquid-glass-orb--hero'
+                    }`}
+                  >
+                    <LiquidGlassIcon id={link.id} size={isFloating ? 18 : 22} />
+                  </span>
 
-                  <div className="flex flex-col text-left min-w-0">
-                    <h3 className={`${link.textColor} font-bold leading-tight ${isFloating ? 'text-xs mb-0.5' : 'text-[16px] xl:text-[17px] mb-1'} drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)] truncate`}>
-                      {isSinhala ? link.titleSi : link.titleEn}
-                    </h3>
-                    <p className={`${link.textColor} opacity-90 font-medium drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)] ${isFloating ? 'text-[10px]' : 'text-[12.5px] xl:text-[13.5px]'} leading-tight truncate`}>
-                      {isSinhala ? link.descSi : link.descEn}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            ))}
+                  <span className="liquid-glass-copy">
+                    <span
+                      className={`liquid-glass-title truncate ${
+                        isFloating ? 'text-[13px]' : 'text-[15.5px] xl:text-[16.5px]'
+                      }`}
+                    >
+                      {title}
+                    </span>
+                    <span
+                      className={`liquid-glass-subtitle truncate ${
+                        isFloating ? 'text-[11px]' : 'text-[12.5px] xl:text-[13px]'
+                      }`}
+                    >
+                      {desc}
+                    </span>
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </div>
-      </div>
+      </nav>
 
       {/* Mobile Bottom Navigation Bar (Elevated Active Tab, Aswanna Green Theme, Full Width, No Rounded Corners) */}
       <nav

@@ -31,15 +31,15 @@ export interface CardProps {
   titleClassName?: string;
 }
 
-// Reusable SVG for wavy card divider matching reference Careers UI
+// Reusable torn-paper divider matching hero torn-paper-mask.svg
 export const CardWaveDivider = () => (
-  <svg
-    className="absolute -bottom-1 left-0 right-0 w-full h-8 sm:h-9 text-white fill-white pointer-events-none z-10 translate-y-0.5"
-    viewBox="0 0 500 70"
-    preserveAspectRatio="none"
+  <div
+    aria-hidden="true"
+    className="absolute -bottom-0.5 -inset-x-[1px] h-5 sm:h-6 pointer-events-none z-10 overflow-hidden"
   >
-    <path d="M0,25 C150,55 350,0 500,25 L500,80 L0,80 Z" />
-  </svg>
+    <div className="torn-paper-card-divider absolute inset-x-0 top-0 h-[calc(100%-3px)]" />
+    <div className="absolute inset-x-0 bottom-0 h-[5px] bg-white" />
+  </div>
 );
 
 // Reusable stylized leaf watermark badge matching reference Careers UI
@@ -150,7 +150,7 @@ export default function Card({
           )}
         </div>
 
-        {/* Smooth Organic Wave Divider */}
+        {/* Torn Paper Mask Divider */}
         <CardWaveDivider />
 
         {/* Floating Round Icon Badge */}
