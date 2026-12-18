@@ -106,6 +106,7 @@ const MushroomManagement = lazy(() => import('./admin/pages/MushroomManagement')
 const LoanManagement = lazy(() => import('./admin/pages/LoanManagement'));
 const AgriOpportunityManagement = lazy(() => import('./admin/pages/AgriOpportunityManagement'));
 const AgriNoticeManagement = lazy(() => import('./admin/pages/AgriNoticeManagement'));
+const SeasonalEffectManagement = lazy(() => import('./admin/pages/SeasonalEffectManagement'));
 
 // Lazy-loaded User Dashboard
 const UserDashboardLayout = lazy(() => import('./user/layouts/UserDashboardLayout'));
@@ -324,6 +325,7 @@ function App() {
                         <Route path="agri-opportunities" element={<AgriOpportunityManagement />} />
                         <Route path="agri-notices" element={<AgriNoticeManagement />} />
                         <Route path="notices" element={<AgriNoticeManagement />} />
+                        <Route path="seasonal-effects" element={<SeasonalEffectManagement />} />
                       </Route>
 
                       {/* 

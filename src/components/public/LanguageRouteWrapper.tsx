@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
-import { useParams, Outlet, Navigate, useLocation } from 'react-router-dom';
+import { useParams, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../../utils/language';
 import { useLanguage } from '../../context/LanguageContext';
+import { useCart } from '../../context/CartContext';
 import Header from './Header';
 import SecondaryNav from './SecondaryNav';
+import SeasonalEffectOverlay from '../common/SeasonalEffectOverlay';
 
 /**
  * Validates the :lang param, synchronizes i18n, and sets document lang attribute.
@@ -15,6 +17,8 @@ export default function LanguageRouteWrapper() {
   const { lang } = useParams<{ lang?: string }>();
   const { i18n } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { setIsCartOpen } = useCart();
   const { currentLang: contextLang } = useLanguage();
 
   const isValidLang = lang && SUPPORTED_LANGUAGES.includes(lang.toLowerCase() as SupportedLanguage);
@@ -26,6 +30,16 @@ export default function LanguageRouteWrapper() {
     }
     document.documentElement.lang = currentLang;
   }, [currentLang, isValidLang, i18n]);
+
+  useEffect(() => {
+    if (!isValidLang || ![`/${currentLang}/marketplace`, `/${currentLang}/marketplace/`].includes(location.pathname)) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get('cart') !== '1') return;
+
+    setIsCartOpen(true);
+    params.delete('cart');
+    navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true });
+  }, [currentLang, isValidLang, location.pathname, location.search, location.hash, navigate, setIsCartOpen]);
 
   if (!isValidLang) {
     const pathname = location.pathname;
@@ -57,6 +71,7 @@ export default function LanguageRouteWrapper() {
 
   return (
     <>
+      <SeasonalEffectOverlay />
       <Header />
       <SecondaryNav />
       <div className={`min-h-screen flex flex-col ${!isHomePage ? 'pb-24 sm:pb-28 lg:pb-0' : ''}`}>

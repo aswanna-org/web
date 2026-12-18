@@ -23,6 +23,7 @@ import {
   Sparkles,
   Coins,
   Megaphone,
+  Snowflake,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -147,6 +148,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { name: 'Social Links Management', path: '/admin/social-links', icon: Share2 },
       { name: 'Career Management', path: '/admin/careers', icon: Briefcase },
       { name: 'Gallery Management', path: '/admin/gallery', icon: ImageIcon },
+      { name: 'Seasonal Effects', path: '/admin/seasonal-effects', icon: Snowflake },
     ],
   },
   {
